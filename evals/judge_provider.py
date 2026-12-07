@@ -35,9 +35,11 @@ log = get_logger("evals.judge_provider")
 
 JudgeProviderName = Literal["gemini", "anthropic", "kimi"]
 
-#: Pinned rather than ``gemini-pro-latest`` so a judge score means the same thing from
-#: one week to the next. Checked 2026-10-31: the alias served this model.
-DEFAULT_GEMINI_MODEL = "gemini-3.1-pro-preview"
+#: Pinned so a judge score means the same thing from one week to the next. Google
+#: retired ``gemini-3.1-pro-preview`` (the default until 2026-12-07; 404 from then on) and
+#: points callers here; ``gemini-2.5-pro`` and ``gemini-4-*`` are closed to new users, and the
+#: key serves no 3.x Pro text model. Judge scores before and after the switch don't compare.
+DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 
 #: Gemini counts thinking tokens against ``max_output_tokens``. The judge's own answer
 #: is a few hundred tokens, so the caller's cap is raised by this much to leave room to

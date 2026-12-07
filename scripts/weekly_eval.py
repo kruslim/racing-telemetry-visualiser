@@ -247,6 +247,8 @@ HEADLINES: tuple[tuple[str, str, str], ...] = (
     ("golden.mean_score", "golden-set mean score", "higher"),
     ("real.new_mean_score", "real-case mean score (live)", "higher"),
     ("real_offline.mean_check_score", "real-case mean score (recorded)", "higher"),
+    ("real.judge_errors", "real-case judge errors", "lower"),
+    ("coach.judge_errors", "coach judge errors", "lower"),
     ("real.judge_gemini.usefulness", "real-case judge usefulness", "higher"),
     ("real.judge_gemini.grounding", "real-case judge grounding", "higher"),
     ("coach.outcome_accuracy", "coach outcome accuracy", "higher"),
@@ -411,6 +413,7 @@ async def step_real_live(watch: QuotaWatch) -> dict[str, Any]:
             rows.append(_failed_real_row(case, exc))
     summary = aggregate(rows) if rows else {"cases": 0}
     metrics = real_metrics(summary)
+    metrics["judge_errors"] = sum(len(r.get("judge_errors") or []) for r in rows)
     drift: dict[str, int] = {}
     for row in rows:
         for item in row.get("spec_drift") or []:
@@ -575,6 +578,7 @@ async def step_coach_live(watch: QuotaWatch, findings: dict[str, dict]) -> dict[
             scores.append(j.model_dump())
         cases.append({"case": name, "score": score, "judge": j.model_dump() if j else None})
     metrics: dict[str, Any] = dict(aggregate(rows))
+    metrics["judge_errors"] = sum(1 for c in cases if c.get("judge_error"))
     if scores:
         metrics[f"judge_{JUDGE}"] = {
             k: round(sum(s[k] for s in scores) / len(scores), 3)

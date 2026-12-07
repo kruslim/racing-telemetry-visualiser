@@ -165,7 +165,17 @@ async def run_case(
         refused=message.refused,
     )
     if judges:
-        out["judges"] = [await judge_answer(new_case, backend) for backend in judges]
+        out["judges"], out["judge_errors"] = [], []
+        for backend in judges:
+            # The judge is advisory: a judge outage (a retired model id, a quota) must
+            # never cost the re-executed answer, which is the expensive part.
+            try:
+                out["judges"].append(await judge_answer(new_case, backend))
+            except Exception as exc:
+                out["judges"].append(None)
+                out["judge_errors"].append(
+                    f"{getattr(backend, 'label', backend)}: {type(exc).__name__}: {exc}"[:300]
+                )
     return out
 
 
