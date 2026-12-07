@@ -241,3 +241,43 @@ def test_real_judge_metrics_are_keyed_by_provider():
     assert we.real_metrics({"judge_gemini:m": 1}) == {"judge_gemini": 1}
     flat = we.flat_metrics({"real": {"metrics": metrics}})
     assert "real.judge_gemini.grounding" in {k for k, *_ in we.HEADLINES} & set(flat)
+
+
+def test_a_judge_outage_keeps_the_new_answer(monkeypatch):
+    """A retired judge model must not cost the re-executed (paid) answer."""
+    import asyncio
+
+    import evals.real.live as live
+    from evals.real.cases import load_case_set
+
+    case = load_case_set("spa_run")[0]
+
+    async def fake_invoke(self, event, state, **_kw):
+        return None
+
+    async def broken_judge(new_case, backend):
+        raise RuntimeError("404 NOT_FOUND models/gemini-x is not found")
+
+    monkeypatch.setattr(live, "judge_answer", broken_judge)
+    # Re-use the recorded answer as the "new" one: rerun_case only needs the trace.
+    monkeypatch.setattr(live, "rerun_case", lambda c, _collected: c)
+    monkeypatch.setattr(live.AgentRuntime, "invoke", fake_invoke)
+
+    class Backend:
+        label = "gemini:gemini-x"
+
+    row = asyncio.run(live.run_case(case, provider=None, judges=[Backend()]))
+    # invoke returned None, so there is no new answer and the judge is never asked.
+    assert row["new"] is None and "judge_errors" not in row
+
+    from rtv.pitwall.framework import EventRef, RadioMessage
+
+    async def answering_invoke(self, event, state, **_kw):
+        return RadioMessage(agent=case["agent"], priority="info", spoken_text="Box this lap.",
+                            detail_text="", event_ref=EventRef.of(event))
+
+    monkeypatch.setattr(live.AgentRuntime, "invoke", answering_invoke)
+    row = asyncio.run(live.run_case(case, provider=None, judges=[Backend()]))
+    assert row["new"] is not None and row["new_spoken"] == "Box this lap."
+    assert row["judges"] == [None]
+    assert row["judge_errors"][0].startswith("gemini:gemini-x: RuntimeError: 404")
