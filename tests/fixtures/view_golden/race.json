@@ -529,7 +529,7 @@
      "t": 1611.46666666702,
      "timing": "39 s late",
      "timing_tone": "warn",
-     "because": "off track at T4",
+     "because": "off track at Speaker's Corner",
      "text": "Speaker's Corner again — that's four times now. Brake earlier, bleed the speed before turn-in, keep it on the track.",
      "call_id": "c1879"
     },
@@ -540,7 +540,7 @@
      "t": 1573.4833333337212,
      "timing": "instant",
      "timing_tone": "muted",
-     "because": "incident at T4",
+     "because": "incident at Speaker's Corner",
      "text": "Incident, that's 1x.",
      "call_id": "c1881"
     },
@@ -595,7 +595,7 @@
      "t": 1042.9000000008705,
      "timing": "36 s late",
      "timing_tone": "warn",
-     "because": "recurring issue at T4",
+     "because": "recurring issue at Speaker's Corner",
      "text": "Car's clean at Speaker's Corner - tyres flat, no lock-up. Those three offs are entry speed, not the car. Keep it tidy.",
      "call_id": "c1223"
     },
@@ -606,7 +606,7 @@
      "t": 1027.6833333342177,
      "timing": "on time",
      "timing_tone": "good",
-     "because": "recurring issue at T4",
+     "because": "recurring issue at Speaker's Corner",
      "text": "Speaker's Corner again — three laps running wide. Brake earlier, carry more speed in, hold 139 at the apex.",
      "call_id": "c1223"
     }
@@ -632,7 +632,7 @@
      "t": 2483.683333338837,
      "timing": "instant",
      "timing_tone": "muted",
-     "because": "incident at T7",
+     "because": "incident at Campus",
      "text": "Incident, that's 4x.",
      "call_id": "c2996"
     },
@@ -643,7 +643,7 @@
      "t": 2385.73333333759,
      "timing": "43 s late",
      "timing_tone": "warn",
-     "because": "off track at T7",
+     "because": "off track at Campus",
      "text": "T7 Campus — that's three offs there now. Brake earlier, then get to full throttle sooner. You're nine metres late on the brakes.",
      "call_id": "c2835"
     },
@@ -654,7 +654,7 @@
      "t": 2114.900000000808,
      "timing": "35 s late",
      "timing_tone": "warn",
-     "because": "off track at T8",
+     "because": "off track at Chicane",
      "text": "T8 Chicane, you're braking 14 metres late and locking up. Brake earlier, get it stopped, then pick the throttle up.",
      "call_id": "c2549"
     },
@@ -665,7 +665,7 @@
      "t": 2080.950000000376,
      "timing": "instant",
      "timing_tone": "muted",
-     "because": "incident at T8",
+     "because": "incident at Chicane",
      "text": "Incident, that's 3x.",
      "call_id": "c2551"
     },
@@ -687,7 +687,7 @@
      "t": 1930.6666666667297,
      "timing": "46 s late",
      "timing_tone": "warn",
-     "because": "recurring issue at T4",
+     "because": "recurring issue at Speaker's Corner",
      "text": "Car's healthy - engine clean, new tyres settling. Speaker's Corner is three offs in three laps now, that's driving not the car. Brake earlier there.",
      "call_id": "c2311"
     },
@@ -698,7 +698,7 @@
      "t": 1904.1166666667539,
      "timing": "on time",
      "timing_tone": "good",
-     "because": "recurring issue at T4",
+     "because": "recurring issue at Speaker's Corner",
      "text": "T4 Speaker's Corner, three laps running off now. Brake earlier, bleed the speed before turn-in, keep it on the road.",
      "call_id": "c2311"
     },
@@ -720,7 +720,7 @@
      "t": 1796.5166666668517,
      "timing": "82 s late",
      "timing_tone": "warn",
-     "because": "off track at T4",
+     "because": "off track at Speaker's Corner",
      "text": "Speaker's Corner again, five times now. After the stop: brake earlier, bleed speed before turn-in, keep it on the road.",
      "call_id": "c2074"
     },
@@ -731,7 +731,7 @@
      "t": 1779.5166666668672,
      "timing": "9 s late",
      "timing_tone": "warn",
-     "because": "incident at T8",
+     "because": "incident at Chicane",
      "text": "Incident, that's 2x.",
      "call_id": "c2156"
     },
@@ -786,7 +786,7 @@
      "t": 1611.46666666702,
      "timing": "39 s late",
      "timing_tone": "warn",
-     "because": "off track at T4",
+     "because": "off track at Speaker's Corner",
      "text": "Speaker's Corner again — that's four times now. Brake earlier, bleed the speed before turn-in, keep it on the track.",
      "call_id": "c1879"
     },
@@ -797,7 +797,7 @@
      "t": 1573.4833333337212,
      "timing": "instant",
      "timing_tone": "muted",
-     "because": "incident at T4",
+     "because": "incident at Speaker's Corner",
      "text": "Incident, that's 1x.",
      "call_id": "c1881"
     },

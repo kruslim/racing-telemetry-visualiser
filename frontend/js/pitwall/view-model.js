@@ -524,6 +524,14 @@ export class FuelHistory {
 // --------------------------------------------------------------------------
 // event ticker
 // --------------------------------------------------------------------------
+// Where an event happened: the circuit's name, else the label (T labels count RTV's
+// detected corners, not the official turns). Mirrors view_model.place_title.
+function placeTitle(p) {
+  const place = p.place;
+  if (!place || typeof place !== 'object' || !place.label) return null;
+  return place.name ? String(place.name) : String(place.label);
+}
+
 const EVENT_TEXT = {
   flag_change: (p) => `flag ${p.from || '?'} → ${p.to || '?'}`,
   lap_completed: (p) => `lap ${p.lap ?? '?'} in ${lapTime(p.lap_time)}${p.green === false ? ' (not green)' : ''}`,
@@ -545,7 +553,7 @@ const EVENT_TEXT = {
   stint_lap_milestone: (p) => `${p.laps_on_tyres ?? '?'} laps on this set`,
   rival_pitted: (p) => `car #${p.car_idx ?? '?'} (P${p.position ?? '?'}) pitted`,
   blue_flag: (p) => `blue flag: car #${p.car_idx ?? '?'} at ${gap(p.gap)}`,
-  recurring_issue: (p) => `${p.issue || 'issue'} ×${p.occurrences ?? '?'} at ${p.corner || '?'}`,
+  recurring_issue: (p) => `${p.issue || 'issue'} ×${p.occurrences ?? '?'} at ${placeTitle(p) || p.corner || '?'}`,
   tyre_out_of_band: (p) => `${p.measure || 'tyre'} ${p.corner || ''} = ${num(p.value, 1)}`.trim(),
   car_health_warning: (p) =>
     `${p.measure || 'health'}${p.value === undefined ? '' : ` ${num(p.value, 1)}`}` +
