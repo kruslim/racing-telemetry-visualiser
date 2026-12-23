@@ -499,7 +499,7 @@ class FindingsPanel(Panel):
     corner_picked = Signal(dict)
 
     def __init__(self, parent: QWidget | None = None):
-        super().__init__("Coaching findings", parent)
+        super().__init__("Sectors, corners and driver inputs", parent)
         self.meta.setText("deterministic, from the telemetry (Layer 1)")
         cards = QHBoxLayout()
         cards.setSpacing(10)
@@ -560,7 +560,10 @@ class FindingsPanel(Panel):
         self.error.hide()
         if not f:
             return
-        self.title.setText(f"Coaching findings · lap {f.get('main_lap')} vs lap {f.get('ref_lap')}")
+        self.title.setText(
+            "Sectors, corners and driver inputs · "
+            f"lap {f.get('main_lap')} vs lap {f.get('ref_lap')}"
+        )
         chief = f.get("chief") or {}
         net = chief.get("net_lap")
         self.c_delta.set(

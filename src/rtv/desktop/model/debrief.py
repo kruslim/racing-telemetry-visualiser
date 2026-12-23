@@ -217,3 +217,221 @@ def empty_text(run_id: str | None) -> str:
         "No debrief for this run yet. One is written when a race segment ends; "
         "Regenerate writes one now."
     )
+
+
+# --- the Debrief board (December 2026 redesign) -----------------------------------------
+# The board is ``GET /api/v1/sessions/{id}/debrief/board?run=`` (``rtv.debrief.board``):
+# the server picks the three things to work on; these helpers only format it, join it to
+# the run's calls (``model.calls``) and to the Layer-1 findings of the lap pair on screen.
+
+RANK_TONE = {"most_repeated": "warn", "time_loss": "warn", "keep_doing": "good"}
+
+
+def board_header(board: dict | None, track: str | None = None) -> dict:
+    """The result row: positions, best and typical lap, the stop, incidents."""
+    res = _d(_d(board).get("result"))
+
+    def pos(value: Any) -> str:
+        return f"P{int(value)}" if is_num(value) and value else NA
+
+    start, finish = pos(res.get("start_position")), pos(res.get("finish_position"))
+    stop = _d(res.get("stop"))
+    stop_laps = [n for n in stop.get("laps") or [] if is_num(n)]
+    if stop_laps:
+        stop_text = ", ".join(f"Lap {int(n)}" for n in stop_laps)
+    elif is_num(stop.get("count")) and stop["count"]:
+        stop_text = f"{int(stop['count'])} stop{'s' if stop['count'] != 1 else ''}"
+    else:
+        stop_text = "None"
+    fuel = stop.get("fuel_added_l")
+    session = _d(board).get("session_type")
+    where = ", ".join(p for p in (track, f"{session} session" if session else "") if p)
+    return {
+        "result": f"{start} → {finish}" if NA not in (start, finish) else finish,
+        "best": lap_time(res.get("best_time")),
+        "best_lap": f"lap {int(res['best_lap'])}" if is_num(res.get("best_lap")) else "",
+        "typical": lap_time(res.get("median_time")),
+        "stop": stop_text,
+        "stop_fuel": f"+{num(fuel, 1)} L" if is_num(fuel) and fuel > 0 else "",
+        "incidents": integer(res.get("incidents"), "x"),
+        "offs": f"{integer(res.get('offs'))} offs" if is_num(res.get("offs")) else "",
+        "laps": f"{integer(res.get('laps'))} laps · {integer(res.get('clean_laps'))} clean",
+        "where": where,
+    }
+
+
+def mentions(calls: list, corner: str | None, name: str | None, agent: str = "coach") -> int:
+    """How many on-air lines of one agent named this corner (by name or label)."""
+    if not corner and not name:
+        return 0
+    words = [w for w in (name, corner) if w]
+    pattern = re.compile(
+        "|".join(rf"\b{re.escape(w)}\b" if w == corner else re.escape(w) for w in words),
+        re.IGNORECASE,
+    )
+    count = 0
+    for call in calls or []:
+        for line in getattr(call, "radio", []) or []:
+            if line.get("agent") != agent or line.get("status") not in ("on_time", "late"):
+                continue
+            if pattern.search(line.get("text") or ""):
+                count += 1
+    return count
+
+
+def focus_cards(board: dict | None, calls: list | None = None) -> list[dict]:
+    """The three things to work on, ready to paint (rank, tone, footer line)."""
+    out = []
+    for i, item in enumerate(_d(board).get("focus") or [], start=1):
+        foot = item.get("source") or ""
+        if item.get("kind") == "most_repeated":
+            n = mentions(calls or [], item.get("corner"), item.get("name"))
+            if n:
+                foot = f"The coach called this {'once' if n == 1 else f'{n} times'} on the radio."
+        lap = item.get("lap")
+        out.append(
+            {
+                "rank": f"{i} · {str(item.get('label') or '').upper()}",
+                "tone": RANK_TONE.get(item.get("kind"), "muted"),
+                "title": item.get("title") or "",
+                "meta": item.get("meta") or "",
+                "body": item.get("body") or "",
+                "foot": foot,
+                "ref": (
+                    {"kind": "corner", "corner": item.get("corner"), "lap": lap,
+                     "text": f"Open lap {lap}"}
+                    if is_num(lap)
+                    else None
+                ),
+            }
+        )
+    return out
+
+
+def lap_bars(board: dict | None) -> list[dict]:
+    """One bar per timed lap: height = seconds off the best, a tag, a dot for an off."""
+    bars = []
+    for lap in _d(board).get("laps") or []:
+        delta = lap.get("delta_s")
+        tag = lap.get("tag")
+        if tag == "best":
+            text = "best"
+        elif tag in ("start", "in", "out"):
+            text = tag
+        else:
+            text = f"+{num(delta, 1)}" if is_num(delta) else NA
+        bars.append(
+            {
+                "lap": lap.get("lap"),
+                "delta": delta if is_num(delta) else None,
+                "text": text,
+                "tag": tag,
+                "clean": bool(lap.get("clean")),
+                "off": bool(lap.get("offs") or lap.get("incidents")),
+                "incident": bool(lap.get("incidents")),
+                "time": lap_time(lap.get("lap_time_s")),
+            }
+        )
+    return bars
+
+
+def pitwall_stats(calls: list | None, board: dict | None = None) -> dict:
+    """The "How the pitwall did" card: on air, late, fixed, questions; the stop line."""
+    from . import calls as cm
+
+    calls = calls or []
+    s = cm.summary(calls)
+    late = [
+        line.get("late_by_s")
+        for call in calls
+        for line in call.radio
+        if line.get("status") == "late" and is_num(line.get("late_by_s"))
+    ]
+    questions = [c for c in calls if c.event_type == "driver_question"]
+    answered = [
+        c for c in questions if any(r["status"] in ("on_time", "late") for r in c.radio)
+    ]
+    instant = [c for c in answered if c.route == "instant"]
+    stop = _d(_d(_d(board).get("result")).get("stop"))
+    stop_line = ""
+    laps = [int(n) for n in stop.get("laps") or [] if is_num(n)]
+    if laps:
+        fuel = stop.get("fuel_added_l")
+        stop_line = (
+            f"{'One stop' if len(laps) == 1 else f'{len(laps)} stops'}, on lap "
+            + ", ".join(str(n) for n in laps)
+            + (f", {num(fuel, 1)} L of fuel added." if is_num(fuel) and fuel > 0 else ".")
+        )
+    return {
+        "has_calls": bool(calls),
+        "tiles": [
+            ("on_air", integer(s["on_air"]), "calls on air", "plain"),
+            (
+                "late",
+                integer(s["late"]),
+                "aired late" + (f", worst by {integer(max(late))} s" if late else ""),
+                "warn" if s["late"] else "plain",
+            ),
+            ("fixed", integer(s["fixed"]), "wrong numbers caught and fixed before airing",
+             "plain"),
+            (
+                "questions",
+                integer(len(answered)),
+                "of your questions answered"
+                + (f", {len(instant)} instantly" if instant else ""),
+                "plain",
+            ),
+        ],
+        "stop": stop_line,
+    }
+
+
+def corner_rows(findings: dict | None) -> list[dict]:
+    """The corner table of one lap pair, worst first: time and what changed.
+
+    Renders ``/coaching/lap-findings`` (Layer 1) as it is: the time is the corner's net
+    delta, "what changed" its two biggest diagnostics (losses first, else what went well).
+    """
+    rows = []
+    for c in _d(findings).get("corners") or []:
+        if c.get("off_map"):
+            continue
+        diags = [d for d in c.get("diags") or [] if not d.get("variance")]
+        bad = sorted(
+            (d for d in diags if not d.get("good")), key=lambda d: -(d.get("time_loss") or 0)
+        )
+        good = [d for d in diags if d.get("good")]
+        dt = c.get("net_dt")
+        picked = (bad if is_num(dt) and dt > 0 else good + bad)[:2] or bad[:2]
+        text = "; ".join(_driver_words(d.get("text")) for d in picked if d.get("text"))
+        name = c.get("name")
+        rows.append(
+            {
+                "corner": c,
+                "title": f"{c.get('label')} {name}" if name else str(c.get("label") or NA),
+                "time": signed(dt, 3),
+                "tone": "bad" if is_num(dt) and dt > 0 else "good",
+                "text": text[:1].upper() + text[1:] if text else "",
+                "dt": dt if is_num(dt) else 0.0,
+            }
+        )
+    rows.sort(key=lambda r: -r["dt"])
+    return rows
+
+
+def _driver_words(text: Any) -> str:
+    out = str(text or "").replace(" than ref", " than on your best lap")
+    return out.replace(" vs reference", " vs your best lap").replace(" - ref ", ", best lap ")
+
+
+def corner_head(findings: dict | None, best_lap: Any = None) -> tuple[str, str]:
+    """The corner table's title and meta: which lap pair, the lap delta."""
+    f = _d(findings)
+    main, ref = f.get("main_lap"), f.get("ref_lap")
+    if not is_num(main) or not is_num(ref):
+        return "Corners", ""
+    against = f"your best (lap {int(ref)})" if ref == best_lap else f"lap {int(ref)}"
+    title = f"Corners: lap {int(main)} vs {against}"
+    net = _d(f.get("chief")).get("net_lap")
+    meta = f"{signed(net, 3)} s over the lap · worst first" if is_num(net) else "worst first"
+    return title, meta
