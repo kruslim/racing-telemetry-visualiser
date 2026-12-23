@@ -475,7 +475,7 @@ function because(call) {
   }
   const lap = call.lap != null ? `, lap ${call.lap}` : '';
   const found = place(call.payload);
-  const where = found ? ` at ${found[0]}` : '';
+  const where = found ? ` at ${found[1]}` : '';
   const title = EVENT_WORDS[call.eventType] || (call.title ? call.title.toLowerCase() : humanise(call.eventType));
   return [`Because: ${title}${where}${lap}`, `${title}${where}`];
 }

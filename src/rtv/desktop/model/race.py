@@ -546,7 +546,7 @@ def _because(call: cm.Call) -> tuple[str, str]:
         return "Because you asked", "your question"
     lap = f", lap {call.lap}" if call.lap is not None else ""
     found = _place(call.payload)
-    where = f" at {found[0]}" if found else ""
+    where = f" at {found[1]}" if found else ""
     title = EVENT_WORDS.get(call.event_type) or (
         call.title.lower() if call.title else humanise(call.event_type)
     )

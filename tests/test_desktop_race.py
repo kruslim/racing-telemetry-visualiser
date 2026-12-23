@@ -191,7 +191,7 @@ def test_the_pitwall_column(state, calls):
     aired = race.on_air(calls)
     assert aired[0]["name"] == "Coach"
     assert aired[0]["timing"] == "39 s late"
-    assert aired[0]["because"] == "off track at T4"
+    assert aired[0]["because"] == "off track at Speaker's Corner"
     instant = next(a for a in aired if a["timing"] == "instant")
     assert instant["name"] == "Spotter"
     assert race.field_note(state).startswith("No field data in this recording")
@@ -267,3 +267,17 @@ def test_in_the_window_the_engineering_panels_go_to_diagnostics(qapp):
         assert window.live.flow_panel.window() is window
     finally:
         window.close()
+
+
+def test_a_call_reason_names_the_corner_not_its_label():
+    """Phillip Island re-run: the trigger said "recurring issue at T2", the radio Honda."""
+    from rtv.desktop.model import calls as cm
+
+    payload = {"issue": "lockup", "occurrences": 5,
+               "place": {"label": "T2", "name": "Honda corner", "lap_dist_pct": 0.2}}
+    call = cm.Call(
+        id="c1", seq=1, session_time=None, lap=6, event_type="recurring_issue",
+        event_key=None, severity=None, title="", detail="", payload=payload,
+    )
+    long, short = race._because(call)
+    assert "Honda corner" in long and "T2" not in long and "T2" not in short
