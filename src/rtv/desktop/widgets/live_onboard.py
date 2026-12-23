@@ -26,6 +26,7 @@ from .common import Panel, clear_layout, label
 from .vision import CONFIDENCE_COLOR
 
 FRAME_W, FRAME_H = 432, 243
+EMPTY_H = 56
 STATUS_MS = 1000
 
 
@@ -71,6 +72,8 @@ class LiveOnboardPanel(Panel):
         self.meta.setText(view["source_line"] if view["mode"] != "empty" else "")
         self.toggle.setText("■ Stop video" if view["capture_running"] else "● Capture video")
         self.vlm_line.setText(view["vlm_line"])
+        # No camera: a one-line note, not an empty 16:9 box on the Race screen.
+        self.frame.setFixedHeight(EMPTY_H if view["mode"] == "empty" else FRAME_H)
         if view["mode"] == "empty":
             self.set_frame(None, view["source_line"])
         ids = tuple(n["id"] for n in view["notes"])

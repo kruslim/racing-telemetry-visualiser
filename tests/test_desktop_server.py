@@ -90,8 +90,8 @@ def test_embedded_server_and_window_on_an_empty_store(tmp_path, monkeypatch):
         app.processEvents()
         window.live._render()
         shown = [lab.text() for lab in window.live.findChildren(QLabel)]
-        assert "AI OFF" in shown
-        assert "waiting for telemetry" in shown
+        assert any(s.startswith("Agents off: ") for s in shown)  # the Race screen says why
+        assert "Waiting for telemetry" in shown
         assert not window.live.replay.start.isEnabled()  # nothing to replay yet
         window.grab()
     finally:

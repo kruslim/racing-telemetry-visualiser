@@ -123,7 +123,18 @@ under it, and a long base path runs into Windows' 260-character limit on import.
 
 The window has three screens, each answering one question, and a drawer:
 
-- **Race** (`views/live_view.py`): what matters right now.
+- **Race** (`views/live_view.py`): what matters right now. A header (lap, position,
+  time left, last and best lap, flag); the **next action** from the race plan's rules
+  (box this lap, box on lap N, no stop needed, yellow flag, penalty, pit lane) with
+  which agent is on it; three cards (fuel margin, tyres, car health); a **watch** list
+  (corners with repeat offs and what the coach said about them, track limits); the
+  tower when there is field data; the onboard camera. On the right, the pitwall: who
+  is working on what and why, what aired (on time, instant or N s late, and what
+  triggered it), and Ask. Every block comes from `model/race.py` over the race state,
+  the detector events and the calls, never from an agent's words. The flow graph,
+  timeline, agent runs, status strip, full plan table, fuel window, raw telemetry and
+  event ticker are Diagnostics sections (`race-*`), added once the view is in the
+  window.
 - **Pitwall** (`views/pitwall_view.py`): why did they say that. Every call of the
   session as a call strip, filterable by agent.
 - **Debrief** (`views/review_view.py`): what do I work on. A board leads: the result
@@ -173,6 +184,7 @@ src/rtv/desktop/
     debrief.py         the Debrief board (header, cards, bars, pitwall card, corner
                        table) and the written debrief: sections, lap/corner links
     calls.py           ← js/shared/call-model.js: journal -> call strips (2026-12 redesign)
+    race.py            the Race screen: next action, cards, watch list, pitwall column
   client/            Api (QtNetwork REST) and JsonSocket (QtWebSockets, backoff)
   theme/             tokens.py (the palette) and qss.py (the stylesheet)
   widgets/           data-free panels and QPainter drawings
