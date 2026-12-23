@@ -440,11 +440,15 @@ def corner_span(corner: dict | None) -> tuple[float, float] | None:
 
 
 def corner_title(corner: dict | None) -> str:
-    """``T1 La Source`` where the circuit's name is mapped, else just ``T1``."""
+    """The circuit's name (``La Source``) where it is mapped, else the label (``T1``).
+
+    Labels count the corners RTV detected, not the circuit's official turns, so a label is
+    never shown next to a name the driver knows.
+    """
     if not corner:
         return NA
     name = corner.get("name")
-    return f"{corner.get('label')} {name}" if name else str(corner.get("label"))
+    return str(name) if name else str(corner.get("label"))
 
 
 def priority_title(item: dict, corners: list[dict] | None) -> str:
@@ -484,6 +488,8 @@ def track_facts(track: dict | None) -> str:
         line += " · corner names © OpenStreetMap contributors"
     elif track.get("reference") is None:
         line += " · no corner names for this venue"
+    # T1, T2... number only the corners RTV detected, so they rarely match the circuit's.
+    line += " · T numbers count detected corners, not official turns"
     return line
 
 

@@ -41,8 +41,7 @@ lap being driven, resampled the way the store resamples a lap, and runs Layer 1'
 apex detector and the same name lookup on each clean lap. Once two clean laps agree
 on their apexes it becomes `RaceState.track`, and every event that happened
 somewhere (lock-up, wheelspin, off-track, incident, recurring issue) carries
-`place: {label, name, lap_dist_pct, provisional}`: `T1 La Source`, as the review
-shows it. Until then the label is the lap-distance bucket (`C00`-`C19`) with
+`place: {label, name, lap_dist_pct, provisional}` (`T1`, `La Source`). Until then the label is the lap-distance bucket (`C00`-`C19`) with
 `provisional: true`. Two laps rather than one because Layer 1 numbers each lap on
 its own and one odd lap (a start in traffic, a lift) can add or lose an apex. On
 the Spa race the map is ready after lap 5 and equals the review's T1-T8. A live
@@ -68,8 +67,21 @@ laps 3-4 ran under yellow, which the live engine skips), with the same T1-T8 and
 names as the live map built on lap 5.
 
 In RTV Desktop's review, the findings table and top opportunities show
-`T1 La Source` where a name is mapped, the track map letters each named corner
-beside the line, and a line under the map gives the header facts.
+`La Source` where a name is mapped and the label (`T4`) only where none is, the
+track map letters each named corner beside the line, and a line under the map gives
+the header facts.
+
+## T numbers are not the official turn numbers
+
+A label counts the corners Layer 1 detected, so it rarely matches the circuit's own
+turn numbers: an F4 at Phillip Island shows 5 corners, which makes Honda (officially
+Turn 4) `T2`. The numbering stays trace-based (no table of official turns), but a
+label is never shown or spoken next to a name the driver knows: every screen (desktop
+and web, the Debrief board included) titles a named corner by its name alone, and the
+coach and engineer prompts say a named corner by its name ("Honda corner") and use
+the label only for an unnamed one. The structured `corner` field of a call still
+carries both (`T2 Honda corner`), which is what the checks and the review match on.
+The review's header line says "T numbers count detected corners, not official turns".
 
 ## Names are checked facts
 

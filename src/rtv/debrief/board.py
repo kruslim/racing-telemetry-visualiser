@@ -109,7 +109,9 @@ def offs_by_corner(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _title(corner: str, name: str | None) -> str:
-    return f"{name} ({corner})" if name else corner
+    # A circuit name alone: RTV's T labels count the corners it detected, so next to a
+    # name the driver knows they read as a wrong official turn number ("T2 Honda").
+    return name or corner
 
 
 def _lap_list(laps: list[int]) -> str:

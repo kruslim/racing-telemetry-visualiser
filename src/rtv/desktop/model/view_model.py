@@ -546,7 +546,7 @@ def _lap_completed(p: dict) -> str:
 
 
 def place_title(p: dict) -> str | None:
-    """Where an event happened, labelled as the review labels it: ``T1 La Source``, ``T4``.
+    """Where an event happened: the circuit's name (``La Source``), else the label (``T4``).
 
     The engine puts ``place`` on every event that names a spot on the lap. Before the first
     clean lap is mapped its label is a lap-distance bucket (``C09``), shown as it is.
@@ -555,7 +555,7 @@ def place_title(p: dict) -> str | None:
     if not isinstance(place, dict) or not place.get("label"):
         return None
     name = place.get("name")
-    return f"{place['label']} {name}" if name else str(place["label"])
+    return str(name) if name else str(place["label"])
 
 
 def _at(p: dict) -> str:

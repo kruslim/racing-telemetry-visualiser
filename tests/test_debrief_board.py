@@ -154,6 +154,8 @@ def test_the_three_things_come_from_offs_then_time_loss_then_a_steadier_stint():
     assert first["lap"] == 3  # the comparison's worst lap at that corner
     # T4 is taken and T1 lost time on a single lap only: Campus is the biggest loss.
     assert second["kind"] == "time_loss" and second["corner"] == "T7"
+    # A name alone: the T label is RTV's own count, not the official turn number.
+    assert second["title"] == "Campus" and second["corner"] == "T7"
     assert "on 6 of 6 laps" in second["body"]
     assert "full throttle 28 m later than on your best lap" in second["body"]
     assert "You also went off here once." in second["body"]

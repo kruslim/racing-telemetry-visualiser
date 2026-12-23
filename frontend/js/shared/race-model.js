@@ -327,7 +327,7 @@ export function carCard(state) {
 function place(payload) {
   const p = d(d(payload).place);
   if (!p.label) return null;
-  const title = p.name ? `${p.name} (${p.label})` : String(p.label);
+  const title = p.name ? String(p.name) : String(p.label);
   return [String(p.label), title];
 }
 

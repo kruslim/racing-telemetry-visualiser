@@ -355,8 +355,13 @@ def findings_digest(
     session_id: str,
     laps: list[dict[str, Any]],
     corner_map: list[dict[str, Any]] | None = None,
+    start_lap: int | None = None,
 ) -> dict[str, Any]:
     """Layer-1 findings of every clean lap against the best one, compacted.
+
+    ``start_lap`` (a race's lap 1) is left out: a standing or rolling start is no lap to
+    learn corners from, and against the best lap it would top every loss and open the
+    Debrief corner table on the start.
 
     The analysis itself is :meth:`CoachingService.lap_findings`, unchanged; this only
     counts what it found per corner across the race (DB1: reuse, do not re-implement).
@@ -369,6 +374,9 @@ def findings_digest(
     """
     clean = [lap for lap in laps if is_clean(lap)]
     notes: list[str] = []
+    if start_lap is not None and any(lap["lap"] == start_lap for lap in clean):
+        clean = [lap for lap in clean if lap["lap"] != start_lap]
+        notes.append(f"Lap {start_lap} (the start) is left out of the lap comparison.")
     if coaching is None or len(clean) < 2:
         notes.append(
             "Fewer than two clean laps were recorded, so there is no lap-against-lap "
@@ -515,7 +523,12 @@ def build_inputs(
     laps = journal.laps_for_run(all_laps, records)
     # The unfinished last segment and lap 0 are not race laps.
     laps = [lap for lap in laps if lap.get("lap")]
-    findings = findings_digest(coaching, session_id, laps, run.pop("corner_map"))
+    session_type = summary.get("session_type") or meta.get("session_type")
+    # A race's lap 1 is the start (lap 0 is the grid and is already gone).
+    start_lap = 1 if "race" in str(session_type or "").lower() else None
+    findings = findings_digest(
+        coaching, session_id, laps, run.pop("corner_map"), start_lap=start_lap
+    )
     corner_names = {
         c["corner"]: c.get("name") for c in run["events"] if c.get("corner") and c.get("name")
     }

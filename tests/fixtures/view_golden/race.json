@@ -159,12 +159,12 @@
    ],
    "expect": [
     {
-     "title": "Speaker's Corner (T4): 3 offs and 1 incident this race",
+     "title": "Speaker's Corner: 3 offs and 1 incident this race",
      "detail": "Coach has called it 5 times, last: \"Speaker's Corner again — that's four times now. Brake earlier, bleed the…\"",
      "tone": "warn"
     },
     {
-     "title": "Campus (T7): 2 offs this race",
+     "title": "Campus: 2 offs this race",
      "detail": "No coach call about it yet.",
      "tone": "muted"
     },
@@ -189,12 +189,12 @@
    ],
    "expect": [
     {
-     "title": "Speaker's Corner (T4): 3 offs and 1 incident this race",
+     "title": "Speaker's Corner: 3 offs and 1 incident this race",
      "detail": "No coach call about it yet.",
      "tone": "warn"
     },
     {
-     "title": "Campus (T7): 2 offs this race",
+     "title": "Campus: 2 offs this race",
      "detail": "No coach call about it yet.",
      "tone": "muted"
     },
