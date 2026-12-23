@@ -20,11 +20,17 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Any
 
-from rtv.desktop.model import activity, review, view_model
+from rtv.desktop.model import activity, calls, review, view_model
 from rtv.desktop.model import format as fmt
 
 GOLDEN_DIR = Path(__file__).resolve().parent / "fixtures" / "view_golden"
-MODULES = {"format": fmt, "view_model": view_model, "activity": activity, "review": review}
+MODULES = {
+    "format": fmt,
+    "view_model": view_model,
+    "activity": activity,
+    "review": review,
+    "calls": calls,
+}
 
 
 def snake(name: str) -> str:
@@ -51,6 +57,11 @@ def resolve_arg(arg: Any, inputs: dict) -> Any:
         return {snake(k): resolve_arg(v, inputs) for k, v in arg["$opts"].items()}
     if "$model" in arg:
         return activity.reduce(resolve_arg(arg["$model"], inputs), arg.get("up_to"))
+    if "$calls" in arg:
+        return calls.build(resolve_arg(arg["$calls"], inputs), arg.get("up_to"))
+    if "$call" in arg:
+        built = calls.build(resolve_arg(arg["$call"], inputs), arg.get("up_to"))
+        return next(c for c in built if c.id == arg["id"])
     if "$trends" in arg:
         tracker = view_model.GapTrendTracker()
         for state in resolve_arg(arg["$trends"], inputs):

@@ -23,7 +23,7 @@ INPUTS, CASES = view_golden.load_golden()
 
 def test_the_golden_file_covers_every_shared_module():
     modules = {case["module"] for _, case in CASES}
-    assert modules == {"format", "view_model", "activity", "review"}
+    assert modules == {"format", "view_model", "activity", "review", "calls"}
     assert len(CASES) > 200
 
 

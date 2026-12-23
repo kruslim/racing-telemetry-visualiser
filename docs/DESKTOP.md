@@ -119,6 +119,30 @@ The exe keeps its store in `%LOCALAPPDATA%\RTV\data` unless `RTV_DATA_DIR` is se
 Keep the data directory short: the Parquet layout nests a session id and a lap
 under it, and a long base path runs into Windows' 260-character limit on import.
 
+## Screens and call strips (December 2026 redesign)
+
+The window has three screens, each answering one question, and a drawer:
+
+- **Race** (`views/live_view.py`): what matters right now.
+- **Pitwall** (`views/pitwall_view.py`): why did they say that. Every call of the
+  session as a call strip, filterable by agent.
+- **Debrief** (`views/review_view.py`): what do I work on.
+- **Diagnostics** (`views/diagnostics.py`, `Ctrl+D`): models, tools, timings, ids and
+  connection details, out of the way of the race. `window.diagnostics.add_section(key,
+  title, widget)` adds or replaces a section; `show_call(call)` opens one call.
+
+The unit on every screen is the **call**: `model/calls.py` (JS twin
+`frontend/js/shared/call-model.js`, both pinned by `tests/fixtures/view_golden/calls.json`)
+joins the journal's `race_event`, `dispatch`, `inbox_superseded`, run, `template_call`
+and radio records into one `Call` per moment the race engine noticed.
+`calls.strip(call)` gives the five steps as text (what happened, who took it, what it
+checked, fact check, on air), `calls.summary(calls)` the funnel, `calls.visible(calls,
+agent)` the strips worth showing. `widgets/call_strip.py` draws them (`CallStrip`,
+`CallList`, both emitting `step_clicked(call_id, step_key)`). Live, `Hub.calls()` builds
+the calls from the three socket feeds (`calls.merge_live`) and `Hub.calls_changed`
+fires, debounced; a recorded session is `calls.build(journal, up_to=cursor)`. A screen
+that shows calls emits `call_opened(Call)` and the main window opens it in the drawer.
+
 ## Architecture
 
 ```
@@ -136,10 +160,12 @@ src/rtv/desktop/
     vision.py          onboard video sync, visual-note rows, camera lane (docs/VISION.md)
     plan.py            race plan card, revisions, plan lane (stage 08)
     debrief.py         the review's Debrief panel: sections, lap/corner links (stage 09)
+    calls.py           ← js/shared/call-model.js: journal -> call strips (2026-12 redesign)
   client/            Api (QtNetwork REST) and JsonSocket (QtWebSockets, backoff)
   theme/             tokens.py (the palette) and qss.py (the stylesheet)
   widgets/           data-free panels and QPainter drawings
-  views/             Hub (sockets, polls, radio), LiveView, ReviewView,
+  views/             Hub (sockets, polls, radio, live calls), LiveView (Race),
+                     PitwallView, ReviewView (Debrief), DiagnosticsDrawer,
                      RadioWindow, MainWindow
   tts.py             QTextToSpeech speaker driven by the audio rules
   voice.py           push-to-talk: key / wheel-button watcher, mic, faster-whisper
@@ -157,8 +183,8 @@ drives the review's add/sync/plan/analyse flow against a fake API. CI runs the Q
 
 The visual design is the "RTV Desktop" Design canvas made for this work (six
 artboards: live pitwall, live states, review, radio window, component sheet,
-tokens). `theme/tokens.py` mirrors its Tokens artboard; agent and severity token
-names match `frontend/css/pitwall.css`.
+tokens). The December 2026 redesign kept the token names and set new values from its
+mockups; agent and severity token names match `frontend/css/pitwall.css`.
 
 ## Brief → desktop
 

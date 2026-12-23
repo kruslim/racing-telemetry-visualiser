@@ -23,10 +23,11 @@ import * as format from './pitwall/format.js';
 import * as viewModel from './pitwall/view-model.js';
 import * as activity from './shared/activity-model.js';
 import * as review from './review/review-model.js';
+import * as calls from './shared/call-model.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const GOLDEN = resolve(HERE, '../../tests/fixtures/view_golden');
-const MODULES = { format, view_model: viewModel, activity, review };
+const MODULES = { format, view_model: viewModel, activity, review, calls };
 
 const camel = (key) => key.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase());
 const snake = (key) => key.replace(/([a-z0-9])([A-Z])/g, (_, a, b) => `${a}_${b.toLowerCase()}`);
@@ -47,6 +48,11 @@ function resolveArg(arg, inputs) {
   }
   if ('$model' in arg) {
     return activity.reduce(resolveArg(arg.$model, inputs), arg.up_to ?? null);
+  }
+  if ('$calls' in arg) return calls.build(resolveArg(arg.$calls, inputs), arg.up_to ?? null);
+  if ('$call' in arg) {
+    const built = calls.build(resolveArg(arg.$call, inputs), arg.up_to ?? null);
+    return built.find((c) => c.id === arg.id);
   }
   if ('$trends' in arg) {
     const tracker = new viewModel.GapTrendTracker();
