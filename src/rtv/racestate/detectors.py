@@ -102,6 +102,14 @@ class DetectorConfig:
         "oil_temp_warning",
         "engine_stalled",
     )
+    #: The subset of fault bits iRacing raises whenever the engine is simply not
+    #: running (no revs means no oil or fuel pressure). They are a fault only while
+    #: the car should be running; see ``detect_car_health(engine_off_expected=)``.
+    engine_off_bits: tuple[str, ...] = (
+        "engine_stalled",
+        "oil_pressure_warning",
+        "fuel_pressure_warning",
+    )
 
     # --- traffic (the spotter's wake-up) ---------------------------------
     #: A car is "close" inside this many seconds of track-position gap.
@@ -585,16 +593,26 @@ def _axle_imbalance(temps: Mapping[str, float], threshold: float) -> dict | None
     return worst
 
 
-def detect_car_health(health, cfg: DetectorConfig = DEFAULT_CONFIG) -> dict | None:
+def detect_car_health(
+    health, cfg: DetectorConfig = DEFAULT_CONFIG, *, engine_off_expected: bool = False
+) -> dict | None:
     """Engine faults, a tow, or a temperature over its limit -- worst one wins.
 
     The sim's own warning bits come first because they are the car saying it, not
     us inferring it. ``pit_speed_limiter`` and ``rev_limiter_active`` are normal
     driving and are excluded by ``cfg.engine_fault_bits``.
+
+    ``engine_off_expected`` is the caller saying the engine may simply be switched
+    off (before the start, after the flag, parked in the pit stall): then the bits
+    an engine that is not running always raises (``cfg.engine_off_bits``) are not
+    a fault. Every other check still runs.
     """
     if health is None:
         return None
-    faults = [w for w in health.engine_warnings if w in cfg.engine_fault_bits]
+    ignored = cfg.engine_off_bits if engine_off_expected else ()
+    faults = [
+        w for w in health.engine_warnings if w in cfg.engine_fault_bits and w not in ignored
+    ]
     if faults:
         return {
             "measure": "engine_warning",

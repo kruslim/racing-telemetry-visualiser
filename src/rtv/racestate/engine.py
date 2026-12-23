@@ -73,6 +73,13 @@ _FUEL_EPS_LAPS = 1e-3
 #: Frame-window bounds: no detector looks back further than a handful of frames.
 _WINDOW_KEEP = 32
 _WINDOW_TRIM_AT = 64
+#: Where a switched-off engine is normal, not a stall (``TRK_LOC`` labels)...
+_ENGINE_OFF_SURFACES = frozenset({"not_in_world", "in_pit_stall"})
+#: ...the session states before the start (``SESSION_STATE`` labels), in which it
+#: is normal until the engine has first been seen running this session...
+_PRE_START_SESSION_STATES = frozenset({"invalid", "get_in_car", "warmup", "parade_laps"})
+#: ...and the ones after the flag, in which it is always normal.
+_POST_RACE_SESSION_STATES = frozenset({"cool_down"})
 
 
 def _lstsq_slope(xs: list[float], ys: list[float]) -> float | None:
@@ -208,6 +215,9 @@ class RaceStateEngine:
             #: Last decoded ``CarLeftRight`` state (``None`` = off or unknown).
             self._alongside: str | None = None
             self._health_latched: str | None = None
+            #: The engine has been seen running in this segment (see
+            #: :meth:`_engine_off_expected`).
+            self._engine_has_run = False
             self._tyre_latched: str | None = None
 
             # race control (stage 09): incidents vs limit, offs, penalty flags
@@ -1208,7 +1218,11 @@ class RaceStateEngine:
 
     def _check_car_health(self, events: list[RaceEvent]) -> None:
         """Latched by *measure*: a water-temp warning after an oil one still fires."""
-        payload = det.detect_car_health(self._state.car_health, self.config)
+        payload = det.detect_car_health(
+            self._state.car_health,
+            self.config,
+            engine_off_expected=self._engine_off_expected(),
+        )
         if payload is None:
             self._health_latched = None
             return
@@ -1222,6 +1236,29 @@ class RaceStateEngine:
                 payload,
             )
         )
+
+    def _engine_off_expected(self) -> bool:
+        """True while the engine may simply be switched off, so "stalled" is no fault.
+
+        iRacing raises ``engine_stalled`` and the oil/fuel pressure bits whenever
+        the engine is not running: in the car before it is started, parked after
+        the flag, or sitting in the pit stall or garage. A stall is real only once
+        the engine has run: on the grid after start-up, racing, or still on the
+        last lap after the leader has taken the flag.
+        """
+        health = self._state.car_health
+        if not any(w in self.config.engine_off_bits for w in health.engine_warnings):
+            rpm = self._state.player.rpm
+            if rpm is None or rpm > 0:
+                self._engine_has_run = True
+        if self._state.player.track_surface in _ENGINE_OFF_SURFACES:
+            return True
+        label = self._state.session.state
+        if label in _PRE_START_SESSION_STATES:
+            return not self._engine_has_run
+        if label in _POST_RACE_SESSION_STATES:
+            return True
+        return label == "checkered" and self._lifecycle.player_finished is True
 
     def _latching(
         self,
