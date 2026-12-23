@@ -491,3 +491,52 @@ async def test_a_prose_answer_is_asked_for_again_in_the_contract(state):
 
     assert message is not None and message.data["recommendation"] == "stay_out"
     assert offered[1] == []  # the retry withdrew the tools, forcing the contract
+
+
+async def test_a_call_a_word_or_two_over_airs_whole_without_a_repair_turn(state):
+    """A repair is a second model call; in the replays most length repairs were 26 words."""
+    calls: list[int] = []
+    text = " ".join(["standby"] * 27)
+
+    def handler(*, call_index, **_):
+        calls.append(call_index)
+        return _answer(spoken_text=text)
+
+    runtime = AgentRuntime(STRATEGIST, ScriptedProvider(handler))
+    message = await runtime.invoke(_event(), state)
+    assert calls == [0]  # no repair turn
+    assert message.spoken_text == text  # aired whole, not cut mid-sentence
+    assert message.grounded is True
+    assert message.refused is False
+
+
+async def test_a_call_well_past_the_limit_still_gets_its_repair_turn(state):
+    calls: list[int] = []
+
+    def handler(*, call_index, messages, **_):
+        calls.append(call_index)
+        if call_index == 0:
+            return _answer(spoken_text=" ".join(["standby"] * 40))
+        assert "the limit is 25" in messages[-1]["content"]
+        return _answer(spoken_text="Box this lap.")
+
+    runtime = AgentRuntime(STRATEGIST, ScriptedProvider(handler))
+    message = await runtime.invoke(_event(), state)
+    assert calls == [0, 1]
+    assert message.spoken_text == "Box this lap."
+
+
+def test_word_slack_scales_with_the_limit():
+    from rtv.pitwall.framework import word_slack
+
+    assert word_slack(25) == 5
+    assert word_slack(14) == 2  # the spotter speaks shorter, so less slack
+    assert word_slack(3) == 1
+
+
+def test_the_contract_asks_for_a_short_detail_text():
+    from rtv.pitwall.framework import DETAIL_WORD_TARGET, GROUNDING_RULES, AgentOutput
+
+    schema = AgentOutput.model_json_schema()
+    assert f"under {DETAIL_WORD_TARGET} words" in schema["properties"]["detail_text"]["description"]
+    assert f"under {DETAIL_WORD_TARGET} words" in GROUNDING_RULES
