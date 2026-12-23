@@ -866,7 +866,9 @@ function renderBoard() {
     renderFocus(q('focus'), focusCards(view.board, view.calls), openRef);
     renderLapBars(q('lap-bars'), q('lap-axis'), lapBars(view.board), view.main, pickLap);
   }
-  renderStats(q('pitwall-stats'), q('pitwall-note'), pitwallStats(view.calls, view.board));
+  const stats = pitwallStats(view.calls, view.board);
+  if (!view.hasAgents) stats.hasCalls = false; // the engine ran alone: nothing to grade
+  renderStats(q('pitwall-stats'), q('pitwall-note'), stats);
 }
 
 /** A focus card's "Open lap N": that lap against the best, the corner highlighted. */
