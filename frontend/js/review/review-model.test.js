@@ -193,6 +193,10 @@ test('static plan: the file layout scripts/export_session.py writes', () => {
   eq(staticPlan(`/sessions/${S}/pitwall-log/state?run=${R}&t=12.5`), {
     state: { file: `sessions/${S}/pitwall-log/${R}-state.json`, t: 12.5 },
   });
+  eq(staticPlan(`/sessions/${S}/debrief/board?run=${R}`), {
+    file: `sessions/${S}/debrief-board/${R}.json`,
+  });
+  eq(staticPlan(`/sessions/${S}/debrief/board`), null);
   eq(staticPlan(`/sessions/${S}/trackmap?lap=6&max_points=1500`), { file: `sessions/${S}/trackmap/6.json` });
   eq(staticPlan(`/sessions/${S}/compare?name=Speed&laps=9,6&grid=1000`), {
     compare: { name: 'Speed', laps: ['9', '6'], files: [`sessions/${S}/compare/Speed/9.json`, `sessions/${S}/compare/Speed/6.json`] },

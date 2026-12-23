@@ -404,3 +404,14 @@ body.rtv .card-head .meta { text-align: right; }
 body.rtv #session-status { font-size: 12px; margin-top: -10px; }
 body.rtv .drawer .flow-host { min-height: 360px; }
 body.rtv main.screen[hidden] { display: none; }
+body.rtv .drawer .audit-wrap { overflow-x: auto; } body.rtv .drawer table.audit { min-width: 1100px; }
+.drawer.wide { width: min(1400px, 100vw); }
+.race-replay { margin: 12px 24px 0; padding: 10px 14px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.race-replay[hidden] { display: none; }
+.ask-ptt { display: flex; gap: 10px; align-items: center; padding: 0 16px 14px; font-size: 12px; color: var(--muted); }
+.side h2.card-title { margin: 0; font-size: 16px; }
+.race-head .figure .v.big { font-size: 40px; }
+body.rtv #panel-tower[hidden], body.rtv [data-role="watch-card"][hidden] { display: none; }
+body.rtv .onboard-frame:has(img[hidden]):has(video[hidden]) { min-height: 0; height: auto; aspect-ratio: auto; background: none; }
+body.rtv .drawer .live-grid { display: flex; flex-direction: column; gap: 14px; }
+body.rtv .drawer .left-column, body.rtv .drawer .right-column { display: flex; flex-direction: column; gap: 14px; width: 100%; }

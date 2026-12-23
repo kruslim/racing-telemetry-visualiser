@@ -1,5 +1,7 @@
 /**
- * The live pitwall: race state, and the agent layer visibly at work.
+ * The live pitwall: the Race screen of the December 2026 redesign on top (what
+ * matters now: shared/race-model.js over the snapshot, the events and the call
+ * strips), and the engineering panels below it in the Diagnostics drawer.
  *
  * Architecture, such as it is:
  *
@@ -49,6 +51,8 @@ import { Timeline } from './shared/timeline.js';
 import { RunsPanel } from './live/runs-panel.js';
 import { TelemetryStrip } from './live/telemetry-strip.js';
 import { OnboardPanel } from './live/onboard-panel.js';
+import { renderRace } from './live/race-screen.js';
+import { build as buildCalls, mergeLive } from './shared/call-model.js';
 
 const API = '/api/v1';
 /** The screen is redrawn at most this often, whatever the socket does. */
@@ -124,7 +128,15 @@ const trends = new GapTrendTracker();
 const warnings = new TowerWarnings();
 const fuelHistory = new FuelHistory();
 
+/** The three live feeds the call strips are built from (mergeLive), and how many to keep. */
+const FEED_LIMIT = { activity: 4000, events: 500, radio: 500 };
+const CALLS_MS = 500;
+
 const app = {
+  feeds: { activity: [], events: [], radio: [] },
+  calls: [],
+  callsDirty: false,
+  callsAt: 0,
   state: null,
   dirty: false,
   socket: null,
@@ -204,7 +216,16 @@ function onState(state) {
   app.dirty = true; // painted by the render tick, never straight from the socket
 }
 
+function feed(name, item) {
+  const list = app.feeds[name];
+  list.push(item);
+  if (list.length > FEED_LIMIT[name]) list.splice(0, list.length - FEED_LIMIT[name]);
+  app.callsDirty = true;
+  app.dirty = true;
+}
+
 function onRadio(message) {
+  feed('radio', message);
   // Dropped before airing (no longer true, or superseded on its decision): never said.
   if (message.expired || message.superseded) return;
   const result = manager.push(message);
@@ -216,6 +237,7 @@ function onRadio(message) {
 }
 
 function onEvent(event) {
+  feed('events', event);
   warnings.observe(event);
   tickerPanel.push(eventLine(event));
   flow.pulse({ from: 'detectors', to: 'bus' });
@@ -230,6 +252,7 @@ function onEvent(event) {
 }
 
 function onActivity(record) {
+  feed('activity', record);
   apply(app.activity, record);
   for (const edge of edgesFor(record)) flow.pulse(edge);
   placeOnTimeline(record);
@@ -280,6 +303,28 @@ function render() {
   renderFlow(state);
   const replay = app.replay || {};
   onboardPanel.follow(state.session_time, !!replay.running, replay.speed);
+  renderRaceScreen(state);
+}
+
+/** The Race screen. The call strips are rebuilt at most twice a second. */
+function renderRaceScreen(state) {
+  const now = performance.now();
+  if (app.callsDirty && now - app.callsAt > CALLS_MS) {
+    app.calls = buildCalls(mergeLive(app.feeds.activity, app.feeds.events, app.feeds.radio));
+    app.callsDirty = false;
+    app.callsAt = now;
+  } else if (app.callsDirty) {
+    app.dirty = true; // come back on the next tick for the rebuild
+  }
+  const events = [...app.feeds.events].sort((a, b) => (b.session_time || 0) - (a.session_time || 0));
+  renderRace({
+    state,
+    events,
+    calls: app.calls,
+    status: app.status,
+    now: Number.isFinite(state.session_time) ? state.session_time : null,
+  });
+  $('panel-tower').hidden = !(state.capabilities && state.capabilities.standings);
 }
 
 function renderActivity() {
@@ -476,6 +521,9 @@ function resetDerived() {
   timeline.clear();
   app.recommendation = null;
   strategyPanel.renderRecommendation(null);
+  app.feeds = { activity: [], events: [], radio: [] };
+  app.calls = [];
+  app.callsDirty = true;
 }
 
 function wireReplay() {
@@ -675,19 +723,23 @@ async function pollStatus() {
 
 async function seedHistory() {
   try {
-    const response = await fetch(`${API}/racestate/events?limit=60`);
+    const response = await fetch(`${API}/racestate/events?limit=500`);
     const body = await response.json();
     const events = (body && body.events) || [];
+    app.feeds.events = [...events, ...app.feeds.events];
+    app.callsDirty = true;
     events.forEach((event) => warnings.observe(event));
     tickerPanel.seed(events.map(eventLine).filter(Boolean));
   } catch (_) {
     /* an empty ticker is honest before the first event */
   }
   try {
-    const response = await fetch(`${API}/pitwall/radio?limit=40`);
+    const response = await fetch(`${API}/pitwall/radio?limit=200`);
     if (!response.ok) return; // 503 = agent layer not mounted; the panel says so
     const body = await response.json();
     const messages = (body && body.messages) || [];
+    app.feeds.radio = [...messages, ...app.feeds.radio];
+    app.callsDirty = true;
     radioPanel.seed(messages);
     // Seeded history is *shown*, never spoken: the driver has already driven
     // past it. The manager still learns the ids so a reconnect cannot repeat it.
@@ -708,6 +760,8 @@ async function seedActivity() {
     if (!response.ok) return;
     const body = await response.json();
     // Folded into the model, not animated: these already happened.
+    app.feeds.activity = [...((body && body.records) || []), ...app.feeds.activity];
+    app.callsDirty = true;
     for (const record of (body && body.records) || []) {
       apply(app.activity, record);
       placeOnTimeline(record);
@@ -744,6 +798,19 @@ function clamp01(value) {
 // --------------------------------------------------------------------------
 wireRadioControls();
 wireDriverInput();
+$('diagnostics').onclick = () => {
+  const open = $('drawer').hidden;
+  $('drawer').hidden = !open;
+  $('diagnostics').setAttribute('aria-expanded', String(open));
+  if (open) renderNow();
+};
+$('drawer-close').onclick = () => {
+  $('drawer').hidden = true;
+  $('diagnostics').setAttribute('aria-expanded', 'false');
+};
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !$('drawer').hidden) $('drawer-close').click();
+});
 wireReplay();
 buildMutes();
 strategyPanel.renderRecommendation(null);

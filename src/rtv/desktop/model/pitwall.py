@@ -10,7 +10,8 @@ The Pitwall answers "why did an agent say that?". Its unit is the call strip
 - ``TOPICS``, ``filter_calls`` and ``topic_counts``: the filter list beside the strips.
 
 Pure: no Qt, no clock. Built only from ``Call`` objects, so a live session and a
-recorded journal read the same.
+recorded journal read the same. The web review's Pitwall screen runs a JS twin
+(``frontend/js/shared/pitwall-model.js``); both pass ``view_golden/pitwall.json``.
 """
 
 from __future__ import annotations
