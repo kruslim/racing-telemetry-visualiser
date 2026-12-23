@@ -284,6 +284,39 @@ def _live_corner_events(ctx: ToolContext, pct: float | None, *, by_bucket: bool)
     return out
 
 
+def layer1_lap_pair(
+    coaching: Any, repo: Any, session_id: str | None
+) -> tuple[Any, int, int] | str:
+    """Layer-1 findings for the latest clean lap against the best one, or why there are none.
+
+    ``(findings, main_lap, ref_lap)``: ``ref_lap`` is the fastest clean timed lap and
+    ``main_lap`` the latest other one, so the comparison is always "your recent lap against
+    your best". Lap 1 is left out: in a race it is the start (a standing start puts seconds
+    into the first corners that are no driving lesson). Shared by ``get_corner_detail`` and
+    the driver's "where am I losing time?" template (:mod:`rtv.pitwall.questions`), so both
+    read the same pair.
+    """
+    if coaching is None or repo is None or not session_id:
+        return "No stored session is attached, so no corner telemetry to read."
+    try:
+        laps = [
+            row
+            for row in repo.get_laps(session_id)
+            if row.get("is_valid") and not row.get("is_out_lap") and not row.get("is_in_lap")
+        ]
+        timed = [row for row in laps if row.get("lap_time") and (row.get("lap") or 0) > 1]
+        if len(timed) < 2:
+            return f"Session {session_id} has fewer than two clean timed laps after lap 1."
+        main = max(timed, key=lambda r: r["lap"])["lap"]
+        ref = min(timed, key=lambda r: r["lap_time"])["lap"]
+        if main == ref:
+            others = [r for r in timed if r["lap"] != ref]
+            main = max(others, key=lambda r: r["lap"])["lap"]
+        return coaching.lap_findings(session_id, main, ref), main, ref
+    except Exception as exc:
+        return f"Corner telemetry unavailable: {exc}"
+
+
 def _layer1_corner(ctx: ToolContext, pct: float | None) -> dict[str, Any]:
     """The Layer-1 coach's corner findings for the nearest stored corner.
 
@@ -292,34 +325,11 @@ def _layer1_corner(ctx: ToolContext, pct: float | None) -> dict[str, Any]:
     It needs a *written* session, so it is unavailable during the opening laps and
     in any deployment that is not recording; that is reported, never papered over.
     """
-    coaching = ctx.extras.get("coaching")
-    repo = ctx.extras.get("repo")
     session_id = ctx.extras.get("session_id") or ctx.state.session.session_id
-    if coaching is None or repo is None or not session_id:
-        return {
-            "available": False,
-            "unavailable": "No stored session is attached, so no corner telemetry to read.",
-        }
-    try:
-        laps = [
-            row
-            for row in repo.get_laps(session_id)
-            if row.get("is_valid") and not row.get("is_out_lap") and not row.get("is_in_lap")
-        ]
-        timed = [row for row in laps if row.get("lap_time")]
-        if len(timed) < 2:
-            return {
-                "available": False,
-                "unavailable": f"Session {session_id} has fewer than two clean timed laps.",
-            }
-        main = max(timed, key=lambda r: r["lap"])["lap"]
-        ref = min(timed, key=lambda r: r["lap_time"])["lap"]
-        if main == ref:
-            others = [r for r in timed if r["lap"] != ref]
-            main = max(others, key=lambda r: r["lap"])["lap"]
-        findings = coaching.lap_findings(session_id, main, ref)
-    except Exception as exc:
-        return {"available": False, "unavailable": f"Corner telemetry unavailable: {exc}"}
+    pair = layer1_lap_pair(ctx.extras.get("coaching"), ctx.extras.get("repo"), session_id)
+    if isinstance(pair, str):
+        return {"available": False, "unavailable": pair}
+    findings, main, ref = pair
 
     length = findings.lap_length_m or 0.0
     corners = findings.corners

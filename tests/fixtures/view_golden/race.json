@@ -160,12 +160,12 @@
    "expect": [
     {
      "title": "Speaker's Corner: 3 offs and 1 incident this race",
-     "detail": "Coach has called it 5 times, last: \"Speaker's Corner again — that's four times now. Brake earlier, bleed the…\"",
+     "detail": "Coach and engineer have called it 6 times, last: \"Speaker's Corner again — that's four times now. Brake earlier, bleed the…\"",
      "tone": "warn"
     },
     {
      "title": "Campus: 2 offs this race",
-     "detail": "No coach call about it yet.",
+     "detail": "No radio call about it yet.",
      "tone": "muted"
     },
     {
@@ -190,12 +190,12 @@
    "expect": [
     {
      "title": "Speaker's Corner: 3 offs and 1 incident this race",
-     "detail": "No coach call about it yet.",
+     "detail": "No radio call about it yet.",
      "tone": "warn"
     },
     {
      "title": "Campus: 2 offs this race",
-     "detail": "No coach call about it yet.",
+     "detail": "No radio call about it yet.",
      "tone": "muted"
     },
     {
@@ -214,6 +214,112 @@
     null
    ],
    "expect": []
+  },
+  {
+   "name": "watch with repeated lockups and wheelspin",
+   "module": "race",
+   "fn": "watch",
+   "args": [
+    null,
+    [
+     {
+      "event_type": "recurring_issue",
+      "payload": {
+       "issue": "lockup",
+       "occurrences": 3,
+       "window_laps": 5,
+       "place": {
+        "label": "T2",
+        "name": "Honda corner",
+        "lap_dist_pct": 0.42,
+        "provisional": false
+       }
+      }
+     },
+     {
+      "event_type": "recurring_issue",
+      "payload": {
+       "issue": "wheelspin",
+       "occurrences": 3,
+       "window_laps": 5,
+       "place": {
+        "label": "T2",
+        "name": "Honda corner",
+        "lap_dist_pct": 0.42,
+        "provisional": false
+       }
+      }
+     },
+     {
+      "event_type": "recurring_issue",
+      "payload": {
+       "issue": "lockup",
+       "occurrences": 5,
+       "window_laps": 5,
+       "place": {
+        "label": "T2",
+        "name": "Honda corner",
+        "lap_dist_pct": 0.42,
+        "provisional": false
+       }
+      }
+     },
+     {
+      "event_type": "recurring_issue",
+      "payload": {
+       "issue": "lockup",
+       "occurrences": 4,
+       "window_laps": 5,
+       "place": {
+        "label": "C14",
+        "name": null,
+        "lap_dist_pct": 0.42,
+        "provisional": true
+       }
+      }
+     },
+     {
+      "event_type": "recurring_issue",
+      "payload": {
+       "issue": "offtrack",
+       "occurrences": 3,
+       "window_laps": 5,
+       "place": {
+        "label": "T5",
+        "name": "MG Corner",
+        "lap_dist_pct": 0.42,
+        "provisional": false
+       }
+      }
+     },
+     {
+      "event_type": "recurring_issue",
+      "payload": {
+       "issue": "toString",
+       "occurrences": 3,
+       "window_laps": 5,
+       "place": {
+        "label": "T6",
+        "name": null,
+        "lap_dist_pct": 0.42,
+        "provisional": true
+       }
+      }
+     }
+    ]
+   ],
+   "expect": [
+    {
+     "title": "Honda corner: lockups 5x in 5 laps, wheelspin 3x in 5 laps",
+     "detail": "No radio call about it yet.",
+     "tone": "warn"
+    },
+    {
+     "title": "C14: lockups 4x in 5 laps",
+     "detail": "No radio call about it yet.",
+     "tone": "warn"
+    }
+   ]
   },
   {
    "name": "fieldNote at lap 12",

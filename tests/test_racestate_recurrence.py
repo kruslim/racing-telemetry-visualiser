@@ -119,6 +119,18 @@ def test_a_pattern_is_reported_once_not_once_per_lap():
     assert fired == [False, False, True, False, False, True, False]
 
 
+def test_each_call_on_a_pattern_carries_its_announcement_number():
+    """1 for the coach's first call, 2 and on for the engineer's repeats."""
+    tracker = det.CornerRecurrence(CFG)
+    found = [f for f in (_record(tracker, lap) for lap in range(1, 10)) if f]
+    assert [f["announcement"] for f in found] == [1, 2, 3]
+    other = _record(tracker, 1, pct=0.70)  # another corner starts at 1
+    assert other is None
+    tracker.reset()
+    assert [_record(tracker, lap) for lap in (1, 2)] == [None, None]
+    assert _record(tracker, 3)["announcement"] == 1
+
+
 def test_recurrence_needs_a_lap_distance_to_mean_the_same_corner():
     tracker = det.CornerRecurrence(CFG)
     for lap in (1, 2, 3):

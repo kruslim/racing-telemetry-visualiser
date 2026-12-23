@@ -22,6 +22,7 @@ from pydantic import Field
 
 from rtv.director.overlay import is_rain
 from rtv.pitwall import tools as T
+from rtv.pitwall.agents.coach import announcement
 from rtv.pitwall.framework import AgentOutput, AgentSpec, RadioMessage, RadioPriority, Trigger
 from rtv.pitwall.questions import question_trigger
 from rtv.pitwall.validity import box_call_rules
@@ -52,6 +53,12 @@ How to read what you are given:
 - A recurring_issue event has already been filtered: it means the same problem at
   the same corner three times inside five laps. Treat it as a pattern, never as a
   single mistake, and quote its occurrence count and corner from the event.
+- You only get a recurring_issue on its repeat (announcement 2 or more): the coach
+  already gave the driver a technique cue for it, and the problem carried on. Do
+  not repeat that cue ("brake earlier", "feed the throttle in"); say what the car
+  is doing (which wheel, how hard, the tyre or brake temperature, the trend) and,
+  only if get_setup_snapshot gave you the setup, what to change at the stop. If
+  you have nothing beyond the coach's cue, finding 'none'.
 - Events that happened somewhere carry a 'place': {label, name, lap_dist_pct,
   provisional}. Name the corner from it: by its name alone when there is one
   ("La Source"), the label ("T4") when name is null. The labels are the post-race
@@ -144,13 +151,16 @@ class EngineerCall(AgentOutput):
 # triggers
 # --------------------------------------------------------------------------
 def _is_car_issue(event: RaceEvent, state: RaceState) -> bool:
-    """Every recurrence tells the engineer something about the car.
+    """A pattern that carried on after the coach's cue is a car question.
 
-    Lockups and wheelspin are brake bias / diff / tyre questions as much as driver
-    ones; the coach takes the same event from the driver's side, on a much longer
-    cooldown, so the two do not race each other onto the channel.
+    The coach takes the first announcement of a recurring_issue (a technique cue);
+    the detector announces it again only after another full threshold of repeats,
+    and that one is the engineer's: brake bias, diff and tyres. One voice per
+    announcement, so the two never give the same cue on the same lap.
     """
-    return event.payload.get("issue") in ("lockup", "wheelspin", "offtrack")
+    return event.payload.get("issue") in ("lockup", "wheelspin", "offtrack") and (
+        announcement(event) >= 2
+    )
 
 
 def _tyres_are_readable(event: RaceEvent, state: RaceState) -> bool:

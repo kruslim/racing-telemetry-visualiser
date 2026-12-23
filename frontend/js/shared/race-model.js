@@ -9,7 +9,8 @@
  * - `nextAction`: the one thing to do, from the race plan's rules (box this lap, box on
  *   lap N, no stop needed, serve a penalty...), and which agent is confirming it.
  * - `fuelCard` / `tyreCard` / `carCard`: one status word and one number each.
- * - `watch`: corners where the driver keeps going off, and track limits.
+ * - `watch`: corners where the driver keeps going off, locking up or spinning the
+ *   wheels, and track limits.
  * - `agentChips` / `working` / `onAir`: the pitwall in one column, from call-model.js.
  *
  * Missing data reads `n/a` with a reason, never zero. Pure: no DOM, no clock. The
@@ -32,6 +33,11 @@ const TYRE_SPREAD_C = 5.0;
 const PRESSURE_TREND_KPA = 1.0;
 const WATCH_OFFS = 2;
 const WATCH_LIMIT = 3;
+// Repeated problems (recurring_issue) the watch list shows, in its words. Repeated
+// offs are already counted from the offtrack events themselves.
+const REPEAT_WORDS = { lockup: 'lockups', wheelspin: 'wheelspin' };
+// The voices whose calls about a place the watch list counts.
+const WATCH_VOICES = ['coach', 'vehicle_engineer'];
 const ON_AIR_LIMIT = 8;
 const FLAG_WORD = {
   green: 'GREEN FLAG',
@@ -350,50 +356,82 @@ function trackLimitThreshold(events) {
   return null;
 }
 
+/** Who has called it on the radio, how often, and the last words. */
+function said(lines) {
+  if (!lines.length) return 'No radio call about it yet.';
+  const who = WATCH_VOICES.filter((a) => lines.some((l) => l[0] === a)).map((a) => AGENT_NAME[a]);
+  const times = lines.length === 1 ? 'once' : `${lines.length} times`;
+  const verb = who.length === 1 ? 'has' : 'have';
+  const names = who[0] + who.slice(1).map((n) => ` and ${n.toLowerCase()}`).join('');
+  return `${names} ${verb} called it ${times}, last: "${short(lines[lines.length - 1][1])}"`;
+}
+
 function short(text, words = 12) {
   const parts = String(text).split(/\s+/).filter(Boolean);
   return parts.slice(0, words).join(' ') + (parts.length > words ? '…' : '');
 }
 
-/** Up to three things to keep an eye on: [{title, detail, tone}], worst first. */
+/** Up to three things to keep an eye on: [{title, detail, tone}], worst first.
+ * A place makes the list for repeated offs, or for a recurring_issue lockup or
+ * wheelspin there; the detail says who on the radio has already called it. */
 export function watch(state, events, calls = null) {
   const s = d(state);
   const places = new Map();
   for (const event of events || []) {
     const kind = d(event).event_type;
-    if (kind !== 'offtrack' && kind !== 'incident') continue;
-    const found = place(d(event.payload));
+    const payload = d(d(event).payload);
+    const repeat = kind === 'recurring_issue' && Object.hasOwn(REPEAT_WORDS, String(payload.issue));
+    if (kind !== 'offtrack' && kind !== 'incident' && !repeat) continue;
+    const found = place(payload);
     if (!found) continue;
     const [key, title] = found;
-    if (!places.has(key)) places.set(key, { title, offs: 0, incidents: 0, coach: [] });
-    places.get(key)[kind === 'offtrack' ? 'offs' : 'incidents'] += 1;
+    if (!places.has(key)) places.set(key, { title, offs: 0, incidents: 0, repeats: {}, said: [] });
+    const entry = places.get(key);
+    if (repeat) entry.repeats[payload.issue] = payload;
+    else entry[kind === 'offtrack' ? 'offs' : 'incidents'] += 1;
   }
   const named = placeNames(events);
   for (const call of calls || []) {
     const found = place(call.payload);
     for (const line of call.radio) {
-      if (line.agent !== 'coach' || !['on_time', 'late'].includes(line.status)) continue;
+      if (!WATCH_VOICES.includes(line.agent) || !['on_time', 'late'].includes(line.status)) continue;
       const text = line.text || '';
       for (const [key, entry] of places) {
         const name = named[key] ? named[key].name : null;
         if ((found && found[0] === key) || (name && text.toLowerCase().includes(name.toLowerCase()))) {
-          entry.coach.push(text);
+          entry.said.push([line.agent, text]);
           break;
         }
       }
     }
   }
   const items = [];
-  const sorted = [...places.values()].sort((a, b) => b.offs - a.offs || b.incidents - a.incidents);
-  for (const entry of sorted) {
-    if (entry.offs < WATCH_OFFS) continue;
-    let what = `${entry.offs} offs`;
-    if (entry.incidents) what += ` and ${entry.incidents} incident${entry.incidents > 1 ? 's' : ''}`;
-    const { coach } = entry;
-    const detail = coach.length
-      ? `Coach has called it ${coach.length === 1 ? 'once' : `${coach.length} times`}, last: "${short(coach[coach.length - 1])}"`
-      : 'No coach call about it yet.';
-    items.push({ title: `${entry.title}: ${what} this race`, detail, tone: entry.incidents ? 'warn' : 'muted' });
+  const nRepeats = (e) => Object.keys(e.repeats).length;
+  const ranked = [...places.values()].sort(
+    (a, b) => b.offs - a.offs || b.incidents - a.incidents || nRepeats(b) - nRepeats(a),
+  );
+  for (const entry of ranked) {
+    const parts = [];
+    if (entry.offs >= WATCH_OFFS) {
+      let what = `${entry.offs} offs`;
+      if (entry.incidents) what += ` and ${entry.incidents} incident${entry.incidents > 1 ? 's' : ''}`;
+      parts.push(`${what} this race`);
+    }
+    for (const issue of Object.keys(entry.repeats).sort()) {
+      const repeat = entry.repeats[issue];
+      let what = REPEAT_WORDS[issue];
+      if (isNum(repeat.occurrences)) {
+        what += ` ${integer(repeat.occurrences)}x`;
+        if (isNum(repeat.window_laps)) what += ` in ${integer(repeat.window_laps)} laps`;
+      }
+      parts.push(what);
+    }
+    if (!parts.length) continue;
+    items.push({
+      title: `${entry.title}: ${parts.join(', ')}`,
+      detail: said(entry.said),
+      tone: entry.incidents || nRepeats(entry) ? 'warn' : 'muted',
+    });
   }
   const control = d(s.race_control);
   const offs = control.offs_in_window;

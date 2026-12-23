@@ -140,11 +140,42 @@ def test_watch_names_the_corner_and_what_the_coach_said(state, events, calls):
     items = race.watch(state, events, calls)
     first = items[0]
     assert first["title"] == "Speaker's Corner: 3 offs and 1 incident this race"
-    assert first["detail"].startswith("Coach has called it ")
+    assert first["detail"].startswith("Coach and engineer have called it ")
     assert "Speaker's Corner" in first["detail"]
     limits = next(i for i in items if i["title"].startswith("Track limits"))
     assert limits["title"] == "Track limits: 1 off in the last 3 laps"
     assert limits["detail"] == "Race control warns at 3. Incidents so far: 1x."
+
+
+def _repeat(issue: str, occurrences: int, announcement: int) -> dict:
+    place = {"label": "T2", "name": "Honda corner", "lap_dist_pct": 0.42, "provisional": False}
+    return {
+        "event_type": "recurring_issue",
+        "payload": {
+            "issue": issue,
+            "occurrences": occurrences,
+            "window_laps": 5,
+            "announcement": announcement,
+            "place": place,
+        },
+    }
+
+
+def test_watch_shows_a_repeated_lockup_without_any_offs():
+    """Phillip Island: T2 locked up every lap and the card still said nothing to watch."""
+    events = [_repeat("lockup", 3, 1), _repeat("wheelspin", 3, 1), _repeat("lockup", 5, 2)]
+    items = race.watch(None, events)
+    assert items == [
+        {
+            "title": "Honda corner: lockups 5x in 5 laps, wheelspin 3x in 5 laps",
+            "detail": "No radio call about it yet.",
+            "tone": "warn",
+        }
+    ]
+
+
+def test_a_repeated_off_is_counted_from_the_offs_not_twice():
+    assert race.watch(None, [_repeat("offtrack", 3, 1)]) == []
 
 
 def test_the_pitwall_column(state, calls):

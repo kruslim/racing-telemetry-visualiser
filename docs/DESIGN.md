@@ -173,7 +173,9 @@ twice.
 
 **Aggregation happens in code.** One lock-up is a driver having a moment. A
 `recurring_issue` event fires when the same issue happens at the same place three times
-within five laps, and that is what wakes the coach. Each event that happened somewhere on
+within five laps, and that is what wakes the coach. If it carries on, the next
+announcement goes to the vehicle engineer instead, so one pattern gets one voice at a time.
+Each event that happened somewhere on
 the lap carries a place label (`T1 La Source`) from a corner map built from the session's
 own laps and the OpenStreetMap corner names.
 

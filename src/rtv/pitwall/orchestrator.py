@@ -54,7 +54,12 @@ from rtv.pitwall.framework import (
     RadioPriority,
     agent_max_age,
 )
-from rtv.pitwall.questions import QuestionCaller, is_question, route_question
+from rtv.pitwall.questions import (
+    FINDINGS_INTENTS,
+    QuestionCaller,
+    is_question,
+    route_question,
+)
 from rtv.pitwall.radio import RadioFeed
 from rtv.pitwall.tts import RadioTTS
 from rtv.racestate.engine import RaceStateEngine
@@ -221,6 +226,10 @@ class PitwallOrchestrator:
         # Driver questions that are plain lookups are answered the same way.
         if not any(isinstance(c, QuestionCaller) for c in self.callers):
             self.callers.append(QuestionCaller())
+        for caller in self.callers:
+            if isinstance(caller, QuestionCaller) and not caller.extras:
+                # "Where am I losing time?" reads the same Layer-1 findings as the tools.
+                caller.extras = self.tool_extras
         self.template_calls = 0
         self.questions = 0
 
@@ -536,6 +545,18 @@ class PitwallOrchestrator:
         # agent has even been considered.
         templated = self._call_templates(event, state)
         question = is_question(event) and not templated
+        if question and event.payload.get("intent") in FINDINGS_INTENTS:
+            # The lap findings had nothing to compare yet: the owner answers instead.
+            event = event.model_copy(
+                update={
+                    "payload": {
+                        **event.payload,
+                        "intent": None,
+                        "answered_by": "agent",
+                        "template_declined": event.payload["intent"],
+                    }
+                }
+            )
         if self._standby_reason is not None:
             # Autonomy holds the model-backed agents only; templates cost nothing.
             self._trace_dispatch(event, [], {}, "standby", templated)

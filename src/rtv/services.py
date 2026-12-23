@@ -554,7 +554,9 @@ def build_pitwall(
             "driver-question lookups) still run; nothing calls a model.",
             key_env_var(settings),
         )
-        return build_template_pitwall(engine, settings, only=only, tts=tts)
+        return build_template_pitwall(
+            engine, settings, only=only, tts=tts, coaching=coaching, repo=repo
+        )
     try:
         from rtv.pitwall.provider import KimiProvider
 
@@ -564,7 +566,9 @@ def build_pitwall(
             "Pitwall agents disabled: the 'ai' extra is not installed "
             '(pip install -e ".[ai]"). Template calls still run.'
         )
-        return build_template_pitwall(engine, settings, only=only, tts=tts)
+        return build_template_pitwall(
+            engine, settings, only=only, tts=tts, coaching=coaching, repo=repo
+        )
 
     # Each agent's model: RTV_PITWALL_<NAME>_MODEL, else the rtv.llm tier default.
     agents = build_agents(only=only or None, settings=settings)
@@ -618,6 +622,8 @@ def build_template_pitwall(
     *,
     only: list[str] | None = None,
     tts: RadioTTS | None = None,
+    coaching: CoachingService | None = None,
+    repo: Repository | None = None,
 ) -> PitwallOrchestrator:
     """The radio with its deterministic callers only: no agents, no provider, no key.
 
@@ -634,6 +640,8 @@ def build_template_pitwall(
         feed=RadioFeed(history=settings.pitwall_radio_history),
         enabled=settings.pitwall_agents_live,
         callers=build_callers(settings, only=only or None),
+        # "Where am I losing time?" is answered from the Layer-1 lap findings.
+        tool_extras={"coaching": coaching, "repo": repo},
         tts=tts,
     )
 
