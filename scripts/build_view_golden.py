@@ -152,6 +152,8 @@ def _refusal_records() -> list[dict]:
 # The final agents-on Spa run (all five agents, schema 3: template calls, late radio,
 # inbox superseding), cut to the fields the call model reads. See _call_cases.
 CALLS_JOURNAL = ROOT / "tests" / "fixtures" / "journals" / "spa-final-calls.jsonl"
+# The Debrief board of that run (GET /sessions/{id}/debrief/board, as exported for Pages).
+BOARD = ROOT / "tests" / "fixtures" / "journals" / "spa-final-board.json"
 
 
 def _waiting_records() -> list[dict]:
@@ -183,6 +185,7 @@ def _waiting_records() -> list[dict]:
 
 def _inputs() -> dict:
     running = spa.load("racestate_running.json")
+    findings = spa.load("lap_findings.json")
     journal = []
     last_state = None
     for rec in spa.journal():
@@ -276,6 +279,12 @@ def _inputs() -> dict:
             json.loads(line) for line in CALLS_JOURNAL.read_text("utf-8").splitlines() if line
         ],
         "waiting": _waiting_records(),
+        "findings": {
+            **{k: findings[k] for k in ("main_lap", "ref_lap")},
+            "chief": {"net_lap": findings["chief"]["net_lap"]},
+            "corners": findings["corners"],
+        },
+        "board": json.loads(BOARD.read_text("utf-8")),
     }
 
 
@@ -561,7 +570,55 @@ def _cases(inputs: dict) -> dict[str, list[dict]]:
         "activity": act,
         "review": rev,
         "calls": _call_cases(inputs, case),
+        "pitwall": _pitwall_cases(case),
+        "debrief": _debrief_cases(case),
     }
+
+
+def _pitwall_cases(case) -> list[dict]:
+    """The Pitwall screen (model/pitwall.py, shared/pitwall-model.js)."""
+    final = {"$calls": _ref("calls_journal")}
+    early = {"$calls": _ref("calls_journal"), "up_to": 1660.0}
+    out = [
+        case("pitwall", "cards of the final run", "cards", final),
+        case("pitwall", "cards at 1660 s", "cards", early),
+        case("pitwall", "cards of the old journal", "cards", {"$calls": _ref("journal_air")}),
+        case("pitwall", "cards of nothing", "cards", {"$calls": []}),
+        case("pitwall", "lanes of the final run", "lanes", final),
+        case("pitwall", "lanes of the old journal", "lanes", {"$calls": _ref("journal_air")}),
+        case("pitwall", "lapMarks of the final run", "lapMarks", final),
+        case("pitwall", "lapMarks of the edge journal", "lapMarks", {"$calls": _ref("waiting")}),
+        case("pitwall", "topicCounts of the final run", "topicCounts", final),
+        case("pitwall", "topicCounts of the old journal", "topicCounts",
+             {"$calls": _ref("journal_air")}),
+    ]
+    for topic in ("all", "strategist", "spotter", "questions", "trouble"):
+        out.append(case("pitwall", f"filterCalls {topic}", "filterCalls", final, topic))
+    return out
+
+
+def _debrief_cases(case) -> list[dict]:
+    """The Debrief board helpers (model/debrief.py, review/debrief-model.js)."""
+    final = {"$calls": _ref("calls_journal")}
+    board = _ref("board")
+    return [
+        case("debrief", "boardHeader of the final run", "boardHeader", board,
+             "Circuit de Spa-Francorchamps"),
+        case("debrief", "boardHeader of nothing", "boardHeader", None),
+        case("debrief", "focusCards with the calls", "focusCards", board, final),
+        case("debrief", "focusCards without calls", "focusCards", board),
+        case("debrief", "lapBars of the final run", "lapBars", board),
+        case("debrief", "pitwallStats of the final run", "pitwallStats", final, board),
+        case("debrief", "pitwallStats of nothing", "pitwallStats", {"$calls": []}),
+        case("debrief", "mentions of Speaker's Corner", "mentions", final, "T4",
+             "Speaker's Corner"),
+        case("debrief", "mentions of nothing", "mentions", final, None, None),
+        case("debrief", "cornerRows of lap 9 vs 6", "cornerRows", _ref("findings")),
+        case("debrief", "cornerRows of nothing", "cornerRows", None),
+        case("debrief", "cornerHead against the best lap", "cornerHead", _ref("findings"), 6),
+        case("debrief", "cornerHead against another lap", "cornerHead", _ref("findings"), 3),
+        case("debrief", "cornerHead of nothing", "cornerHead", None),
+    ]
 
 
 def _call_cases(inputs: dict, case) -> list[dict]:

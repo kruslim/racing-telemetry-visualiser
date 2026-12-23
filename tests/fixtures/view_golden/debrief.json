@@ -1,0 +1,837 @@
+{
+ "module": "debrief",
+ "cases": [
+  {
+   "name": "boardHeader of the final run",
+   "module": "debrief",
+   "fn": "boardHeader",
+   "args": [
+    {
+     "$input": "board"
+    },
+    "Circuit de Spa-Francorchamps"
+   ],
+   "expect": {
+    "result": "P10 → P5",
+    "best": "2:20.618",
+    "best_lap": "lap 6",
+    "typical": "2:21.030",
+    "stop": "Lap 12",
+    "stop_fuel": "+21.0 L",
+    "incidents": "4x",
+    "offs": "13 offs",
+    "laps": "17 laps · 15 clean",
+    "where": "Circuit de Spa-Francorchamps, race session"
+   }
+  },
+  {
+   "name": "boardHeader of nothing",
+   "module": "debrief",
+   "fn": "boardHeader",
+   "args": [
+    null
+   ],
+   "expect": {
+    "result": "n/a",
+    "best": "n/a",
+    "best_lap": "",
+    "typical": "n/a",
+    "stop": "None",
+    "stop_fuel": "",
+    "incidents": "n/a",
+    "offs": "",
+    "laps": "n/a laps · n/a clean",
+    "where": ""
+   }
+  },
+  {
+   "name": "focusCards with the calls",
+   "module": "debrief",
+   "fn": "focusCards",
+   "args": [
+    {
+     "$input": "board"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "rank": "1 · MOST REPEATED",
+     "tone": "warn",
+     "title": "Speaker's Corner (T4)",
+     "meta": "5 offs · 1 incident",
+     "body": "You went off here 5 times (laps 6, 7, 11, 12 and 13). 1 incident came from here (lap 11). The lap comparison finds you lost time here on 5 laps, most often with min speed -8 km/h vs your best lap. Staying on the track here is the first thing to fix.",
+     "foot": "The coach called this 7 times on the radio.",
+     "ref": {
+      "kind": "corner",
+      "corner": "T4",
+      "lap": 5,
+      "text": "Open lap 5"
+     }
+    },
+    {
+     "rank": "2 · BIGGEST TIME LOSS",
+     "tone": "warn",
+     "title": "Campus (T7)",
+     "meta": "5.0 s over the race",
+     "body": "You lost time here on 13 of 14 laps, 0.38 s each on average and 5.0 s over the race. Most often: full throttle 28 m later than on your best lap. The worst was lap 8, 1.84 s down. You also went off here 4 times, with 1 incident (lap 17).",
+     "foot": "From the lap comparison against your best lap (rule-based, no AI).",
+     "ref": {
+      "kind": "corner",
+      "corner": "T7",
+      "lap": 8,
+      "text": "Open lap 8"
+     }
+    },
+    {
+     "rank": "3 · KEEP DOING",
+     "tone": "good",
+     "title": "Stint 2 was twice as steady",
+     "meta": "after the stop",
+     "body": "Lap-to-lap spread fell from 2.5 s in stint 1 to 1.1 s in stint 2, with a typical lap 0.8 s quicker (2:20.948 vs 2:21.754).",
+     "foot": "Stint 1: laps 1–12 · stint 2: laps 13–17.",
+     "ref": null
+    }
+   ]
+  },
+  {
+   "name": "focusCards without calls",
+   "module": "debrief",
+   "fn": "focusCards",
+   "args": [
+    {
+     "$input": "board"
+    }
+   ],
+   "expect": [
+    {
+     "rank": "1 · MOST REPEATED",
+     "tone": "warn",
+     "title": "Speaker's Corner (T4)",
+     "meta": "5 offs · 1 incident",
+     "body": "You went off here 5 times (laps 6, 7, 11, 12 and 13). 1 incident came from here (lap 11). The lap comparison finds you lost time here on 5 laps, most often with min speed -8 km/h vs your best lap. Staying on the track here is the first thing to fix.",
+     "foot": "From the race events (offs and incidents the race engine saw).",
+     "ref": {
+      "kind": "corner",
+      "corner": "T4",
+      "lap": 5,
+      "text": "Open lap 5"
+     }
+    },
+    {
+     "rank": "2 · BIGGEST TIME LOSS",
+     "tone": "warn",
+     "title": "Campus (T7)",
+     "meta": "5.0 s over the race",
+     "body": "You lost time here on 13 of 14 laps, 0.38 s each on average and 5.0 s over the race. Most often: full throttle 28 m later than on your best lap. The worst was lap 8, 1.84 s down. You also went off here 4 times, with 1 incident (lap 17).",
+     "foot": "From the lap comparison against your best lap (rule-based, no AI).",
+     "ref": {
+      "kind": "corner",
+      "corner": "T7",
+      "lap": 8,
+      "text": "Open lap 8"
+     }
+    },
+    {
+     "rank": "3 · KEEP DOING",
+     "tone": "good",
+     "title": "Stint 2 was twice as steady",
+     "meta": "after the stop",
+     "body": "Lap-to-lap spread fell from 2.5 s in stint 1 to 1.1 s in stint 2, with a typical lap 0.8 s quicker (2:20.948 vs 2:21.754).",
+     "foot": "Stint 1: laps 1–12 · stint 2: laps 13–17.",
+     "ref": null
+    }
+   ]
+  },
+  {
+   "name": "lapBars of the final run",
+   "module": "debrief",
+   "fn": "lapBars",
+   "args": [
+    {
+     "$input": "board"
+    }
+   ],
+   "expect": [
+    {
+     "lap": 1,
+     "delta": 8.595,
+     "text": "start",
+     "tag": "start",
+     "clean": true,
+     "off": false,
+     "incident": false,
+     "time": "2:29.213"
+    },
+    {
+     "lap": 2,
+     "delta": 3.347,
+     "text": "+3.3",
+     "tag": null,
+     "clean": true,
+     "off": true,
+     "incident": false,
+     "time": "2:23.965"
+    },
+    {
+     "lap": 3,
+     "delta": 1.136,
+     "text": "+1.1",
+     "tag": null,
+     "clean": true,
+     "off": false,
+     "incident": false,
+     "time": "2:21.754"
+    },
+    {
+     "lap": 4,
+     "delta": 1.614,
+     "text": "+1.6",
+     "tag": null,
+     "clean": true,
+     "off": false,
+     "incident": false,
+     "time": "2:22.232"
+    },
+    {
+     "lap": 5,
+     "delta": 1.265,
+     "text": "+1.3",
+     "tag": null,
+     "clean": true,
+     "off": true,
+     "incident": false,
+     "time": "2:21.883"
+    },
+    {
+     "lap": 6,
+     "delta": 0.0,
+     "text": "best",
+     "tag": "best",
+     "clean": true,
+     "off": true,
+     "incident": false,
+     "time": "2:20.618"
+    },
+    {
+     "lap": 7,
+     "delta": 0.342,
+     "text": "+0.3",
+     "tag": null,
+     "clean": true,
+     "off": true,
+     "incident": false,
+     "time": "2:20.960"
+    },
+    {
+     "lap": 8,
+     "delta": 2.818,
+     "text": "+2.8",
+     "tag": null,
+     "clean": true,
+     "off": false,
+     "incident": false,
+     "time": "2:23.436"
+    },
+    {
+     "lap": 9,
+     "delta": 0.381,
+     "text": "+0.4",
+     "tag": null,
+     "clean": true,
+     "off": false,
+     "incident": false,
+     "time": "2:20.999"
+    },
+    {
+     "lap": 10,
+     "delta": 0.18,
+     "text": "+0.2",
+     "tag": null,
+     "clean": true,
+     "off": false,
+     "incident": false,
+     "time": "2:20.798"
+    },
+    {
+     "lap": 11,
+     "delta": 0.412,
+     "text": "+0.4",
+     "tag": null,
+     "clean": true,
+     "off": true,
+     "incident": true,
+     "time": "2:21.030"
+    },
+    {
+     "lap": 12,
+     "delta": 5.64,
+     "text": "in",
+     "tag": "in",
+     "clean": false,
+     "off": true,
+     "incident": true,
+     "time": "2:26.258"
+    },
+    {
+     "lap": 13,
+     "delta": 23.38,
+     "text": "out",
+     "tag": "out",
+     "clean": false,
+     "off": true,
+     "incident": false,
+     "time": "2:43.998"
+    },
+    {
+     "lap": 14,
+     "delta": 0.288,
+     "text": "+0.3",
+     "tag": null,
+     "clean": true,
+     "off": true,
+     "incident": true,
+     "time": "2:20.906"
+    },
+    {
+     "lap": 15,
+     "delta": 0.371,
+     "text": "+0.4",
+     "tag": null,
+     "clean": true,
+     "off": false,
+     "incident": false,
+     "time": "2:20.989"
+    },
+    {
+     "lap": 16,
+     "delta": 2.39,
+     "text": "+2.4",
+     "tag": null,
+     "clean": true,
+     "off": true,
+     "incident": false,
+     "time": "2:23.008"
+    },
+    {
+     "lap": 17,
+     "delta": 0.104,
+     "text": "+0.1",
+     "tag": null,
+     "clean": true,
+     "off": true,
+     "incident": true,
+     "time": "2:20.722"
+    }
+   ]
+  },
+  {
+   "name": "pitwallStats of the final run",
+   "module": "debrief",
+   "fn": "pitwallStats",
+   "args": [
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    },
+    {
+     "$input": "board"
+    }
+   ],
+   "expect": {
+    "has_calls": true,
+    "tiles": [
+     [
+      "on_air",
+      "39",
+      "calls on air",
+      "plain"
+     ],
+     [
+      "late",
+      "15",
+      "aired late, worst by 82 s",
+      "warn"
+     ],
+     [
+      "fixed",
+      "4",
+      "wrong numbers caught and fixed before airing",
+      "plain"
+     ],
+     [
+      "questions",
+      "10",
+      "of your questions answered, 6 instantly",
+      "plain"
+     ]
+    ],
+    "stop": "One stop, on lap 12, 21.0 L of fuel added."
+   }
+  },
+  {
+   "name": "pitwallStats of nothing",
+   "module": "debrief",
+   "fn": "pitwallStats",
+   "args": [
+    {
+     "$calls": []
+    }
+   ],
+   "expect": {
+    "has_calls": false,
+    "tiles": [
+     [
+      "on_air",
+      "0",
+      "calls on air",
+      "plain"
+     ],
+     [
+      "late",
+      "0",
+      "aired late",
+      "plain"
+     ],
+     [
+      "fixed",
+      "0",
+      "wrong numbers caught and fixed before airing",
+      "plain"
+     ],
+     [
+      "questions",
+      "0",
+      "of your questions answered",
+      "plain"
+     ]
+    ],
+    "stop": ""
+   }
+  },
+  {
+   "name": "mentions of Speaker's Corner",
+   "module": "debrief",
+   "fn": "mentions",
+   "args": [
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    },
+    "T4",
+    "Speaker's Corner"
+   ],
+   "expect": 7
+  },
+  {
+   "name": "mentions of nothing",
+   "module": "debrief",
+   "fn": "mentions",
+   "args": [
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    },
+    null,
+    null
+   ],
+   "expect": 0
+  },
+  {
+   "name": "cornerRows of lap 9 vs 6",
+   "module": "debrief",
+   "fn": "cornerRows",
+   "args": [
+    {
+     "$input": "findings"
+    }
+   ],
+   "expect": [
+    {
+     "corner": {
+      "index": 2,
+      "label": "T3",
+      "distance": 3051.887384588068,
+      "sector": 2,
+      "type": "Hairpin",
+      "min_main": 91.0238190390847,
+      "min_ref": 92.42544042413886,
+      "net_dt": 0.14338765828602362,
+      "diags": [],
+      "entry_m": 2904.16650390625,
+      "exit_m": 3222.7014508928573
+     },
+     "title": "T3",
+     "time": "+0.143",
+     "tone": "bad",
+     "text": "",
+     "dt": 0.14338765828602362
+    },
+    {
+     "corner": {
+      "index": 3,
+      "label": "T4",
+      "distance": 3269.065987723214,
+      "sector": 2,
+      "type": "Slow corner",
+      "min_main": 131.871609715053,
+      "min_ref": 139.02258911132813,
+      "net_dt": 0.12482061542674927,
+      "diags": [
+       {
+        "agent": "speed",
+        "text": "Min speed -7 km/h vs reference",
+        "distance": 3269.065987723214,
+        "magnitude": 7.150979396275119,
+        "good": false,
+        "time_loss": 0.08654281639362688,
+        "lockup": false,
+        "variance": false
+       },
+       {
+        "agent": "brake",
+        "text": "Brake point 9 m early",
+        "distance": 3195.0615583147323,
+        "magnitude": 3.1628708612350542,
+        "good": false,
+        "time_loss": 0.03827779903312238,
+        "lockup": false,
+        "variance": false
+       },
+       {
+        "agent": "throttle",
+        "text": "Full throttle 18 m earlier than ref",
+        "distance": 3292.1627197265625,
+        "magnitude": 6.110031854538647,
+        "good": true,
+        "time_loss": 0.0,
+        "lockup": false,
+        "variance": false
+       },
+       {
+        "agent": "consistency",
+        "text": "+-15 km/h min-speed spread over stint",
+        "distance": 3269.065987723214,
+        "magnitude": 5.1511085782732335,
+        "good": false,
+        "time_loss": 0.0,
+        "lockup": false,
+        "variance": true
+       }
+      ],
+      "entry_m": 3116.7082248263887,
+      "exit_m": 3435.52880859375
+     },
+     "title": "T4",
+     "time": "+0.125",
+     "tone": "bad",
+     "text": "Min speed -7 km/h vs your best lap; Brake point 9 m early",
+     "dt": 0.12482061542674927
+    },
+    {
+     "corner": {
+      "index": 6,
+      "label": "T7",
+      "distance": 4914.0994873046875,
+      "sector": 3,
+      "type": "Slow corner",
+      "min_main": 121.34930362701417,
+      "min_ref": 118.79953479766846,
+      "net_dt": 0.08537823359149854,
+      "diags": [
+       {
+        "agent": "speed",
+        "text": "Min speed +3 km/h vs reference",
+        "distance": 4914.0994873046875,
+        "magnitude": 2.549768829345709,
+        "good": true,
+        "time_loss": 0.0,
+        "lockup": false,
+        "variance": false
+       },
+       {
+        "agent": "brake",
+        "text": "Brake point 9 m late",
+        "distance": 4807.758382161458,
+        "magnitude": 3.082953559027677,
+        "good": false,
+        "time_loss": 0.017031413497440095,
+        "lockup": false,
+        "variance": false
+       },
+       {
+        "agent": "throttle",
+        "text": "Full throttle 37 m later than ref",
+        "distance": 4960.4554443359375,
+        "magnitude": 12.37184877748829,
+        "good": false,
+        "time_loss": 0.06834682009405844,
+        "lockup": false,
+        "variance": false
+       },
+       {
+        "agent": "consistency",
+        "text": "+-46 km/h min-speed spread over stint",
+        "distance": 4914.0994873046875,
+        "magnitude": 15.432591002328058,
+        "good": false,
+        "time_loss": 0.0,
+        "lockup": false,
+        "variance": true
+       }
+      ],
+      "entry_m": 4766.54052734375,
+      "exit_m": 5085.236409505208
+     },
+     "title": "T7",
+     "time": "+0.085",
+     "tone": "bad",
+     "text": "Full throttle 37 m later than on your best lap; Brake point 9 m late",
+     "dt": 0.08537823359149854
+    },
+    {
+     "corner": {
+      "index": 0,
+      "label": "T1",
+      "distance": 390.45628547668457,
+      "sector": 1,
+      "type": "Hairpin",
+      "min_main": 61.61031918525696,
+      "min_ref": 62.3897403717041,
+      "net_dt": 0.0731172656198602,
+      "diags": [],
+      "entry_m": 242.88807678222656,
+      "exit_m": 561.5562744140625
+     },
+     "title": "T1",
+     "time": "+0.073",
+     "tone": "bad",
+     "text": "",
+     "dt": 0.0731172656198602
+    },
+    {
+     "corner": {
+      "index": 4,
+      "label": "T5",
+      "distance": 3823.7794596354165,
+      "sector": 2,
+      "type": "Medium corner",
+      "min_main": 166.9977035522461,
+      "min_ref": 166.06635360717775,
+      "net_dt": 0.039063502766794045,
+      "diags": [
+       {
+        "agent": "throttle",
+        "text": "Full throttle 23 m later than ref",
+        "distance": 3869.738728841146,
+        "magnitude": 7.583875868055657,
+        "good": false,
+        "time_loss": 0.039063502766794045,
+        "lockup": false,
+        "variance": false
+       }
+      ],
+      "entry_m": 3671.3232421875,
+      "exit_m": 3989.971728515625
+     },
+     "title": "T5",
+     "time": "+0.039",
+     "tone": "bad",
+     "text": "Full throttle 23 m later than on your best lap",
+     "dt": 0.039063502766794045
+    },
+    {
+     "corner": {
+      "index": 1,
+      "label": "T2",
+      "distance": 2474.3564181857637,
+      "sector": 2,
+      "type": "Slow corner",
+      "min_main": 107.8373420715332,
+      "min_ref": 105.11500549316406,
+      "net_dt": 0.03527074767612959,
+      "diags": [
+       {
+        "agent": "speed",
+        "text": "Min speed +3 km/h vs reference",
+        "distance": 2474.3564181857637,
+        "magnitude": 2.722336578369138,
+        "good": true,
+        "time_loss": 0.0,
+        "lockup": false,
+        "variance": false
+       },
+       {
+        "agent": "brake",
+        "text": "Brake point 9 m late",
+        "distance": 2252.1838989257812,
+        "magnitude": 2.94012451171875,
+        "good": false,
+        "time_loss": 0.02861704444213367,
+        "lockup": false,
+        "variance": false
+       },
+       {
+        "agent": "grip",
+        "text": "Peak 1.66g lateral - ref held 1.89g",
+        "distance": 2474.3564181857637,
+        "magnitude": 0.6836036478725587,
+        "good": false,
+        "time_loss": 0.006653703233995915,
+        "lockup": false,
+        "variance": false
+       }
+      ],
+      "entry_m": 2331.222998046875,
+      "exit_m": 2650.0815778459823
+     },
+     "title": "T2",
+     "time": "+0.035",
+     "tone": "bad",
+     "text": "Brake point 9 m late; Peak 1.66g lateral, best lap held 1.89g",
+     "dt": 0.03527074767612959
+    },
+    {
+     "corner": {
+      "index": 5,
+      "label": "T6",
+      "distance": 4502.969055175781,
+      "sector": 2,
+      "type": "Slow corner",
+      "min_main": 120.69509010314941,
+      "min_ref": 121.75616512298585,
+      "net_dt": -0.12820047764439835,
+      "diags": [
+       {
+        "agent": "brake",
+        "text": "Brake point 10 m late",
+        "distance": 4327.5303955078125,
+        "magnitude": 3.247802734375,
+        "good": false,
+        "time_loss": 0.0,
+        "lockup": false,
+        "variance": false
+       }
+      ],
+      "entry_m": 4355.02607421875,
+      "exit_m": 4674.060546875
+     },
+     "title": "T6",
+     "time": "−0.128",
+     "tone": "good",
+     "text": "Brake point 10 m late",
+     "dt": -0.12820047764439835
+    },
+    {
+     "corner": {
+      "index": 7,
+      "label": "T8",
+      "distance": 6748.449772135416,
+      "sector": 3,
+      "type": "Hairpin",
+      "min_main": 66.4117918395996,
+      "min_ref": 66.04148082733154,
+      "net_dt": -0.14316701972069268,
+      "diags": [
+       {
+        "agent": "brake",
+        "text": "Brake point 23 m late",
+        "distance": 6531.8021240234375,
+        "magnitude": 7.788289388020833,
+        "good": false,
+        "time_loss": 0.0,
+        "lockup": false,
+        "variance": false
+       },
+       {
+        "agent": "throttle",
+        "text": "Full throttle 18 m later than ref",
+        "distance": 6780.736638849432,
+        "magnitude": 6.151120201413202,
+        "good": false,
+        "time_loss": 0.0,
+        "lockup": false,
+        "variance": false
+       },
+       {
+        "agent": "gear",
+        "text": "Apex in gear 1 - reference used 2",
+        "distance": 6748.449772135416,
+        "magnitude": 1.3,
+        "good": false,
+        "time_loss": 0.0,
+        "lockup": false,
+        "variance": false
+       }
+      ],
+      "entry_m": 6600.594807942708,
+      "exit_m": 6919.333902994792
+     },
+     "title": "T8",
+     "time": "−0.143",
+     "tone": "good",
+     "text": "Brake point 23 m late; Full throttle 18 m later than on your best lap",
+     "dt": -0.14316701972069268
+    }
+   ]
+  },
+  {
+   "name": "cornerRows of nothing",
+   "module": "debrief",
+   "fn": "cornerRows",
+   "args": [
+    null
+   ],
+   "expect": []
+  },
+  {
+   "name": "cornerHead against the best lap",
+   "module": "debrief",
+   "fn": "cornerHead",
+   "args": [
+    {
+     "$input": "findings"
+    },
+    6
+   ],
+   "expect": [
+    "Corners: lap 9 vs your best (lap 6)",
+    "+0.381 s over the lap · worst first"
+   ]
+  },
+  {
+   "name": "cornerHead against another lap",
+   "module": "debrief",
+   "fn": "cornerHead",
+   "args": [
+    {
+     "$input": "findings"
+    },
+    3
+   ],
+   "expect": [
+    "Corners: lap 9 vs lap 6",
+    "+0.381 s over the lap · worst first"
+   ]
+  },
+  {
+   "name": "cornerHead of nothing",
+   "module": "debrief",
+   "fn": "cornerHead",
+   "args": [
+    null
+   ],
+   "expect": [
+    "Corners",
+    ""
+   ]
+  }
+ ]
+}

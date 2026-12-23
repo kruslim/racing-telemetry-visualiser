@@ -13,6 +13,7 @@ client), so the static page shows exactly what the live API would:
     sessions/<id>/summary/<run|none>.json           /sessions/<id>/summary[?run=]
     sessions/<id>/pitwall-log/<run>.json            /sessions/<id>/pitwall-log?run=
     sessions/<id>/pitwall-log/<run>-state.json      ...?run=&kinds=state (for the cursor)
+    sessions/<id>/debrief-board/<run>.json          /sessions/<id>/debrief/board?run=
     sessions/<id>/trackmap/<lap>.json               /sessions/<id>/trackmap?lap=
     sessions/<id>/compare/<channel>/<lap>.json      /sessions/<id>/compare?name=&laps=<lap>
     sessions/<id>/lap-findings/<main>-<ref>.json    /coaching/lap-findings
@@ -185,6 +186,9 @@ def export(data_dir: Path, session_id: str, out: Path) -> dict[str, Any]:
                 f"{d}/pitwall-log/{_seg(run)}-state.json",
                 api.get(f"{base}/pitwall-log?run={q}&kinds=state&limit={LOG_LIMIT}"),
             )
+            board = api.get(f"{base}/debrief/board?run={q}", ok404=True)
+            if board is not None:
+                put(f"{d}/debrief-board/{_seg(run)}.json", board)
 
         timed = [lap["lap"] for lap in laps.get("laps", []) if (lap.get("lap_time") or 0) > 0]
         for lap in timed:

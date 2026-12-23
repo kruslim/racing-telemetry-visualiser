@@ -1,6 +1,15 @@
 /**
- * The post-race review: pick a recorded session, replay what the pitwall saw,
- * did and said, and dig into the laps.
+ * The post-race review, two screens of the December 2026 redesign (as in RTV Desktop):
+ *
+ *   Debrief (?screen=debrief)  what do I work on? The board (/debrief/board: result,
+ *                              three things to work on, lap bars), the corner table of
+ *                              one lap pair and how the pitwall did; lap traces, replay
+ *                              and the race summary fold away underneath.
+ *   Pitwall (?screen=pitwall)  why did they say that? The recorded journal folded into
+ *                              call strips (shared/call-model.js), the funnel, every
+ *                              call across the race and a topic filter.
+ *
+ * The flow graph, agent runs and the agent audit live in the Diagnostics drawer.
  *
  *   /sessions, /laps, /summary          ─► session bar + race summary
  *   /pitwall-runs, /pitwall-log         ─► timeline, flow graph, runs, radio, audit
@@ -29,6 +38,20 @@ import { NA, humanise, isNum, lapTime, num, signed } from '../pitwall/format.js'
 import { clear, el, setText } from '../pitwall/dom.js';
 import { TraceStack, TrackMap } from './charts.js';
 import { mergeCompare, stateAt, staticBase, staticPlan } from './static-data.js';
+import { build as buildCalls } from '../shared/call-model.js';
+import { filterCalls, cards as funnelCards } from '../shared/pitwall-model.js';
+import { boardHeader, cornerHead, cornerRows, focusCards, lapBars, pitwallStats } from './debrief-model.js';
+import {
+  renderBoardHeader,
+  renderCorners,
+  renderFocus,
+  renderFunnel,
+  renderLanes,
+  renderLapBars,
+  renderStats,
+  renderStrips,
+  renderTopics,
+} from './screens.js';
 import {
   airBadge,
   auditRows,
@@ -62,7 +85,13 @@ const TRACE_CHANNELS = [
 const params = new URLSearchParams(window.location.search);
 /** The exported-session folder in static mode, else null (talk to the API). */
 const STATIC = staticBase(params.get('static'));
+const SCREENS = ['debrief', 'pitwall'];
 const view = {
+  screen: SCREENS.includes(params.get('screen')) ? params.get('screen') : 'debrief',
+  topic: params.get('topic') || 'all',
+  calls: [],
+  board: null,
+  openCall: null,
   sessions: [],
   sessionId: params.get('session') || '',
   runs: [],
@@ -164,6 +193,8 @@ function saveUrl() {
   urlTimer = setTimeout(() => {
     const next = new URLSearchParams();
     if (STATIC) next.set('static', params.get('static'));
+    if (view.screen !== 'debrief') next.set('screen', view.screen);
+    if (view.topic !== 'all') next.set('topic', view.topic);
     if (view.sessionId) next.set('session', view.sessionId);
     if (view.runId) next.set('run', view.runId);
     if (isNum(view.main)) next.set('main', String(view.main));
@@ -304,6 +335,10 @@ async function loadRun() {
     }
   }
   view.hasAgents = !!(run && run.has_agents);
+  view.calls = buildCalls(view.records);
+  view.openCall = null;
+  renderPitwall();
+  loadBoard();
   view.audit = auditRows(view.records);
   view.range = bounds(run, view.laps);
 
@@ -643,6 +678,7 @@ function renderLapTable() {
 
 async function loadLapAnalysis() {
   const { sessionId, main, ref } = view;
+  if (view.board) renderLapBars(q('lap-bars'), q('lap-axis'), lapBars(view.board), main, pickLap);
   setText(q('main-label'), isNum(main) ? `${main}` : NA);
   setText(q('ref-label'), isNum(ref) ? `${ref}` : NA);
   if (!sessionId || !isNum(main) || !isNum(ref)) {
@@ -719,8 +755,13 @@ function renderFindings(f, missing) {
   const kpis = q('kpis');
   const notes = q('findings-notes');
   [chief, corners, sectors, kpis, notes].forEach(clear);
+  const best = view.board && view.board.result ? view.board.result.best_lap : null;
+  const [title, meta] = cornerHead(f && !f.error ? f : null, best);
+  setText(q('corner-title'), title);
+  setText(q('corner-meta'), meta);
   for (const name of missing || []) notes.append(el('li', '', `${name} is not in this session's telemetry.`));
   if (!f || f.error) {
+    renderCorners(corners, [], () => {});
     chief.append(el('div', 'muted', `No findings for this pair: ${(f && f.error) || 'unavailable'}`));
     return;
   }
@@ -741,32 +782,7 @@ function renderFindings(f, missing) {
     chief.append(d);
   }
 
-  head(corners, ['', 'type', ['min speed', 'num'], ['Δt', 'num'], 'what the analysts saw']);
-  for (const corner of f.corners || []) {
-    const diags = el('td', 'diags');
-    for (const dg of corner.diags || []) {
-      const line = el('span', `diag ${dg.good ? 'good' : 'bad'}`);
-      line.append(el('span', 'tag', dg.agent), document.createTextNode(dg.text));
-      diags.append(line);
-    }
-    const tr = row(
-      [
-        corner.label,
-        { text: corner.type, cls: 'muted' },
-        { text: `${num(corner.min_main, 0)} / ${num(corner.min_ref, 0)}`, cls: 'num' },
-        { text: signed(corner.net_dt, 3), cls: `num ${corner.net_dt > 0 ? 'loss' : 'gain'}` },
-      ],
-      'clickable'
-    );
-    tr.append(diags);
-    tr.onclick = () => {
-      corners.querySelectorAll('tr.selected').forEach((r) => r.classList.remove('selected'));
-      tr.classList.add('selected');
-      traces.highlight(cornerSpan(corner));
-      if (view.lapLength) trackMap.setDot(pointAtPct(view.mapPoints, corner.distance / view.lapLength));
-    };
-    corners.append(tr);
-  }
+  renderCorners(corners, cornerRows(f), (r, tr) => highlightCorner(r.corner, tr));
 
   head(sectors, ['', ['lap', 'num'], ['ref', 'num'], ['Δ', 'num']]);
   for (const s of f.sectors || []) {
@@ -793,6 +809,136 @@ function renderFindings(f, missing) {
     kpis.append(row([label, { text: num(m[key], digits, unit), cls: 'num' }, { text: num(r[key], digits, unit), cls: 'num' }]));
   }
   for (const n of f.notes || []) notes.append(el('li', '', n));
+}
+
+function highlightCorner(corner, tr) {
+  q('corners').querySelectorAll('tr.selected').forEach((r) => r.classList.remove('selected'));
+  if (tr) tr.classList.add('selected');
+  traces.highlight(cornerSpan(corner));
+  if (view.lapLength && isNum(corner.distance)) {
+    trackMap.setDot(pointAtPct(view.mapPoints, corner.distance / view.lapLength));
+  }
+  $('more-laps').open = true;
+}
+
+// --------------------------------------------------------------------------
+// the Debrief board and the Pitwall screen
+// --------------------------------------------------------------------------
+let boardSeq = 0;
+async function loadBoard() {
+  const mine = ++boardSeq;
+  view.board = null;
+  if (view.runId) {
+    try {
+      view.board = await getJson(
+        `/sessions/${view.sessionId}/debrief/board?run=${encodeURIComponent(view.runId)}`
+      );
+    } catch (_) {
+      view.board = null;
+    }
+  }
+  if (mine !== boardSeq) return;
+  renderBoard();
+  // The board names the best lap: compare against it unless the URL chose a pair.
+  if (view.board && isNum(view.board.compare_lap) && isNum(view.board.reference_lap)
+    && !params.has('main') && !params.has('lap')) {
+    if (view.main !== view.board.compare_lap || view.ref !== view.board.reference_lap) {
+      view.main = view.board.compare_lap;
+      view.ref = view.board.reference_lap;
+      setupLapPickers();
+      loadLapAnalysis();
+      return;
+    }
+  }
+  // the corner title says "your best" once the board is known
+  if (view.findings) renderFindings(view.findings, []);
+}
+
+function renderBoard() {
+  const session = view.sessions.find((x) => x.session_id === view.sessionId) || {};
+  const track = session.track_name || session.track_id || null;
+  if (!view.board) {
+    renderBoardHeader(q('board-header'), null);
+    renderFocus(q('focus'), [], openRef);
+    renderLapBars(q('lap-bars'), q('lap-axis'), [], null, pickLap);
+  } else {
+    renderBoardHeader(q('board-header'), boardHeader(view.board, track));
+    renderFocus(q('focus'), focusCards(view.board, view.calls), openRef);
+    renderLapBars(q('lap-bars'), q('lap-axis'), lapBars(view.board), view.main, pickLap);
+  }
+  renderStats(q('pitwall-stats'), q('pitwall-note'), pitwallStats(view.calls, view.board));
+}
+
+/** A focus card's "Open lap N": that lap against the best, the corner highlighted. */
+function openRef(ref) {
+  if (isNum(ref.lap)) view.main = ref.lap;
+  if (view.board && isNum(view.board.reference_lap) && view.board.reference_lap !== view.main) {
+    view.ref = view.board.reference_lap;
+  }
+  setupLapPickers();
+  $('more-laps').open = true;
+  loadLapAnalysis().then(() => {
+    const corner = ((view.findings && view.findings.corners) || []).find((c) => c.label === ref.corner);
+    if (corner) {
+      const tr = [...q('corners').querySelectorAll('tr.clickable')]
+        .find((row) => row.firstChild && row.firstChild.textContent.startsWith(`${corner.label} `));
+      highlightCorner(corner, tr);
+    }
+    $('more-laps').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
+
+function pickLap(lap) {
+  if (!isNum(lap)) return;
+  view.main = lap;
+  if (view.ref === lap && view.board && isNum(view.board.reference_lap)) view.ref = view.board.reference_lap;
+  setupLapPickers();
+  loadLapAnalysis();
+  renderBoard();
+}
+
+function renderPitwall() {
+  renderFunnel(q('funnel'), funnelCards(view.calls));
+  renderLanes(q('lanes'), view.calls, view.topic, (id) => openCallStrip(id));
+  renderTopics(q('topics'), q('rules'), view.calls, view.topic, (topic) => {
+    view.topic = topic;
+    view.openCall = null;
+    renderPitwall();
+    saveUrl();
+  });
+  renderStrips(q('strips'), filterCalls(view.calls, view.topic), view.openCall, (id) => {
+    view.openCall = view.openCall === id ? null : id;
+    renderPitwall();
+  });
+}
+
+function openCallStrip(id) {
+  const shown = filterCalls(view.calls, view.topic);
+  if (!shown.some((c) => c.id === id)) view.topic = 'all';
+  view.openCall = id;
+  renderPitwall();
+  saveUrl();
+  const node = q('strips').querySelector(`[data-call="${id}"]`);
+  if (node) {
+    node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    node.classList.add('flash');
+    setTimeout(() => node.classList.remove('flash'), 1200);
+  }
+}
+
+function showScreen(screen) {
+  view.screen = SCREENS.includes(screen) ? screen : 'debrief';
+  for (const name of SCREENS) $(`screen-${name}`).hidden = name !== view.screen;
+  for (const a of document.querySelectorAll('nav.screens a[data-screen]')) {
+    if (a.dataset.screen === view.screen) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  saveUrl();
+}
+
+function setDrawer(open) {
+  $('drawer').hidden = !open;
+  $('diagnostics').setAttribute('aria-expanded', String(open));
 }
 
 // --------------------------------------------------------------------------
@@ -860,7 +1006,10 @@ function renderAudit() {
     tr.title = r.contextFrom.length ? `heard on the radio first: ${r.contextFrom.join(', ')}` : '';
     tr.onclick = () => {
       seek(r.t);
-      $('panel-replay').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setDrawer(false);
+      showScreen('debrief');
+      $('more-replay').open = true;
+      $('more-replay').scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
     table.append(tr);
   }
@@ -985,6 +1134,19 @@ if (STATIC) {
   notice('A published export of a recorded session: the real telemetry and the pitwall run as recorded. Nothing here is re-run.');
 }
 for (const id of ['audit-agent', 'audit-outcome', 'audit-sort']) $(id).onchange = () => renderAudit();
+for (const a of document.querySelectorAll('a[data-screen]')) {
+  a.onclick = (event) => {
+    event.preventDefault();
+    showScreen(a.dataset.screen);
+    window.scrollTo(0, 0);
+  };
+}
+$('diagnostics').onclick = () => setDrawer($('drawer').hidden);
+$('drawer-close').onclick = () => setDrawer(false);
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') setDrawer(false);
+});
+showScreen(view.screen);
 
 loadSessions();
 
