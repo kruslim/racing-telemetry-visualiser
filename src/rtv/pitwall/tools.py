@@ -292,8 +292,9 @@ def layer1_lap_pair(
     ``(findings, main_lap, ref_lap)``: ``ref_lap`` is the fastest clean timed lap and
     ``main_lap`` the latest other one, so the comparison is always "your recent lap against
     your best". Lap 1 is left out: in a race it is the start (a standing start puts seconds
-    into the first corners that are no driving lesson). Shared by ``get_corner_detail`` and the driver's "where am I losing time?"
-    template (:mod:`rtv.pitwall.questions`), so both read the same pair.
+    into the first corners that are no driving lesson). Shared by ``get_corner_detail`` and
+    the driver's "where am I losing time?" template (:mod:`rtv.pitwall.questions`), so both
+    read the same pair.
     """
     if coaching is None or repo is None or not session_id:
         return "No stored session is attached, so no corner telemetry to read."
