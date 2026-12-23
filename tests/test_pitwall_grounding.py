@@ -229,3 +229,26 @@ def test_a_swapped_fact_is_caught(case):
 def test_the_any_number_check_let_the_swap_through(case):
     """Why A1 exists: the old check grounds the swapped number on the wrong fact."""
     assert _score(case, case.swapped, typed=False)["grounding_ok"], case.describe()
+
+
+# --------------------------------------------------------------------------
+# "Two spots:" opens a list of places; it is no race position
+# --------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Two spots: Honda exit, then MG Corner.",
+        "Two places. (1) T2 Honda corner: wheelspin on exit.",
+        "Honda first. Three spots - T1, T2, T3.",
+    ],
+)
+def test_a_count_of_places_opening_a_list_is_not_a_position(text):
+    assert not [f for f in read_figures(text) if f.family == "position"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["You lost two places.", "Two places lost at the start.", "Up two positions: good.", "P2."],
+)
+def test_a_position_said_with_places_is_still_a_position(text):
+    assert [f.value for f in read_figures(text) if f.family == "position"] == [2.0]
