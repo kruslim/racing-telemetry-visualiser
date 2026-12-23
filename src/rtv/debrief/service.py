@@ -192,6 +192,8 @@ class DebriefService:
         self._lock = threading.Lock()
         #: Completed debriefs, for status and tests.
         self.generated = 0
+        #: (session, run) -> (journal mtime, board): the board is free but not instant.
+        self._boards: dict[tuple[str, str], tuple[float, dict[str, Any]]] = {}
 
     # ---- configuration ---------------------------------------------------
     @property
@@ -266,6 +268,35 @@ class DebriefService:
                 "sections": {s["name"]: s["status"] for s in doc["sections"]},
             },
         )
+
+    # ---- the Debrief board -----------------------------------------------
+    def board(self, session_id: str, run_id: str) -> dict[str, Any]:
+        """The Debrief screen's board of one run (:mod:`rtv.debrief.board`); no model call.
+
+        Reuses the inputs of a stored debrief written after the journal last changed,
+        else builds them from the journal (the Layer-1 findings of every clean lap).
+        """
+        from rtv.debrief.board import board
+
+        path = self.run_file(session_id, run_id)
+        if not path.is_file():
+            raise FileNotFoundError(f"Unknown journal run {run_id} for session {session_id}")
+        # The debrief record appended by _store changes the journal, so compare against
+        # the stored debrief's own file rather than requiring it to be newer.
+        mtime = path.stat().st_mtime
+        cached = self._boards.get((session_id, run_id))
+        if cached is not None and cached[0] == mtime:
+            return cached[1]
+        doc = self.load(session_id, run_id)
+        stored = journal.debrief_path(path)
+        inputs = (doc or {}).get("inputs")
+        if not inputs or stored.stat().st_mtime + 5 < mtime:
+            inputs = build_inputs(
+                session_id=session_id, path=path, repo=self.repo, coaching=self.coaching
+            )
+        out = board(inputs, deterministic_half(inputs))
+        self._boards[(session_id, run_id)] = (mtime, out)
+        return out
 
     # ---- generation ------------------------------------------------------
     def generate(
