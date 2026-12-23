@@ -255,7 +255,12 @@ to the spotter, driving and corners to the coach, incidents, penalties and track
 to race control, anything else to the strategist with `matched=False`. A plain lookup (`fuel_laps`, `gap_ahead`, `gap_behind`, `last_lap`,
 `best_lap`, `position`, `laps_to_go`, `tyre_temps`, `incidents`) is answered by `QuestionCaller` (a
 `DeterministicCaller`, in the owner's name) from the engine state, or with an honest "No
-... data" answer when the state lacks the value. Anything else wakes the owner's
+... data" answer when the state lacks the value. "Where am I losing time?" (intent
+`time_loss`, the coach's) is answered the same way from the Layer-1 lap findings: the
+latest clean lap against the best one (`tools.layer1_lap_pair`, lap 1 left out as the
+start), the corner that cost most with its worst diagnostic, then the next one. Until
+there is such a pair the caller declines, the orchestrator clears the intent on its copy
+of the event (`template_declined`), and the coach agent answers. Anything else wakes the owner's
 `Trigger("driver_question")` (cooldown 0, its own questions only); the run's first message
 starts `THE DRIVER ASKED: "..."` and the answer goes through the validator as usual. Every
 answer has `in_reply_to` = the question id and subject `answer:<id>`. A question nobody can
