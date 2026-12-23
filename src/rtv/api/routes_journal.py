@@ -174,6 +174,20 @@ def get_debrief(
     return {**doc, "can_analyse": service.can_analyse()}
 
 
+@router.get(
+    "/sessions/{session_id}/debrief/board",
+    summary="The Debrief screen's board of one run: result, three things to work on, "
+    "lap bars and offs per corner (deterministic, no model call)",
+)
+def get_debrief_board(
+    session_id: str,
+    run: str | None = Query(None, description="Run id; default: newest run with agents."),
+    services: AppServices = Depends(get_services),
+) -> dict:
+    run_id, _path = _run_file(services, session_id, run)
+    return {"run_id": run_id, **_debrief_service(services).board(session_id, run_id)}
+
+
 @router.post(
     "/sessions/{session_id}/debrief",
     summary="Regenerate the debrief of one run from its recorded journal "

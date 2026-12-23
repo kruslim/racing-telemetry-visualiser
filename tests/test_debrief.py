@@ -155,6 +155,36 @@ def test_get_is_404_without_a_debrief_and_post_regenerates_from_the_journal(
     get_settings.cache_clear()
 
 
+def test_the_board_is_free_and_built_from_the_same_inputs(tmp_path, monkeypatch):
+    with _app(tmp_path, monkeypatch, RTV_DEBRIEF_AUTO="false") as c:
+        services = c.app.state.services
+        seed_debrief_session(services.writer)
+        run = _replay(services)
+        url = f"/api/v1/sessions/{SID}/debrief/board"
+        board = c.get(url, params={"run": run["run_id"]}).json()
+        assert board["run_id"] == run["run_id"] and board["schema"] == 1
+        # No debrief was written and no model was asked: the board is deterministic.
+        assert c.get(f"/api/v1/sessions/{SID}/debrief").status_code == 404
+        inputs = _inputs(services, run["run_id"])
+        assert board["result"]["best_time"] == inputs["summary"].get("best_time")
+        assert board["reference_lap"] == inputs["findings"]["reference_lap"]
+        assert [b["lap"] for b in board["laps"]] == [
+            r["lap"] for r in inputs["laps"] if r.get("lap_time_s") is not None
+        ]
+        assert board["focus"], "the scripted race repeats its losses at a corner"
+        losing = {r["corner"] for r in inputs["findings"]["recurring"]}
+        for item in board["focus"]:
+            assert item["title"] and item["body"]
+            if item["kind"] == "time_loss":
+                assert item["corner"] in losing
+        # Cached: a second read is the same document.
+        assert c.get(url).json() == board
+        assert c.get(url, params={"run": "nope"}).status_code == 404
+    from rtv.config import get_settings
+
+    get_settings.cache_clear()
+
+
 def test_the_auto_debrief_follows_its_settings(tmp_path, monkeypatch):
     # Practice only: the race segment gets no automatic debrief.
     with _app(tmp_path, monkeypatch, RTV_DEBRIEF_AUTO="true", RTV_DEBRIEF_SESSIONS="practice") as c:

@@ -137,7 +137,18 @@ The window has three screens, each answering one question, and a drawer:
   window.
 - **Pitwall** (`views/pitwall_view.py`): why did they say that. Every call of the
   session as a call strip, filterable by agent.
-- **Debrief** (`views/review_view.py`): what do I work on.
+- **Debrief** (`views/review_view.py`): what do I work on. A board leads: the result
+  (start and finish place, best and typical lap, the stop, incidents and offs), three
+  things to work on, lap times as seconds off your best (a dot for a lap with an off;
+  click a lap to compare it), the corner table of that lap against your best, and how
+  the pitwall did (calls on air, late, fixed, your questions). The board is
+  `GET /sessions/{id}/debrief/board` (`rtv.debrief.board`): the server picks the three
+  things by fixed rules from the debrief's inputs (most offs at a corner of the session
+  map; the corner that lost most time in the Layer-1 comparison; a steadier or quicker
+  later stint), with no model call. Lap traces and track map, sectors and driver inputs,
+  the replay with the radio, the written debrief and the onboard video fold away below
+  it, one row each. The run summary, the agent audit and the pitwall at the replay
+  cursor are Diagnostics sections.
 - **Diagnostics** (`views/diagnostics.py`, `Ctrl+D`): models, tools, timings, ids and
   connection details, out of the way of the race. `window.diagnostics.add_section(key,
   title, widget)` adds or replaces a section; `show_call(call)` opens one call.
@@ -170,7 +181,8 @@ src/rtv/desktop/
     radio.py           driver threading ("after your message", 45 s)
     vision.py          onboard video sync, visual-note rows, camera lane (docs/VISION.md)
     plan.py            race plan card, revisions, plan lane (stage 08)
-    debrief.py         the review's Debrief panel: sections, lap/corner links (stage 09)
+    debrief.py         the Debrief board (header, cards, bars, pitwall card, corner
+                       table) and the written debrief: sections, lap/corner links
     calls.py           ← js/shared/call-model.js: journal -> call strips (2026-12 redesign)
     race.py            the Race screen: next action, cards, watch list, pitwall column
   client/            Api (QtNetwork REST) and JsonSocket (QtWebSockets, backoff)

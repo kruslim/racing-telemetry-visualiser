@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..model import activity, review, vision
+from ..model import calls as cm
 from ..model import debrief as debrief_model
 from ..model import plan as plan_model
 from ..model import view_model as vm
@@ -34,7 +35,15 @@ from ..theme import tokens as t
 from ..widgets.agents import FlowGraph, RunsWaterfall
 from ..widgets.charts import LaneTimeline, TraceStack, TrackMap
 from ..widgets.common import Panel, label
-from ..widgets.debrief import DebriefPanel
+from ..widgets.debrief import (
+    CornerTable,
+    DebriefPanel,
+    FocusCard,
+    LapBars,
+    PitwallCard,
+    ResultHeader,
+    SectionButton,
+)
 from ..widgets.dialogs import QuotaDialog, agents_will_run
 from ..widgets.live import Banner
 from ..widgets.review import (
@@ -94,6 +103,8 @@ class ReviewView(QWidget):
         self._vision_corner: str | None = None
         self._analysis: str | None = None
         self.debrief: dict | None = None
+        self.board: dict | None = None
+        self.calls: list = []
         #: A corner a debrief link asked for, highlighted once that lap's findings arrive.
         self._pending_corner: str | None = None
 
@@ -148,65 +159,68 @@ class ReviewView(QWidget):
         self.content = QWidget()
         cl = QVBoxLayout(self.content)
         cl.setContentsMargins(0, 0, 0, 0)
-        cl.setSpacing(16)
+        cl.setSpacing(20)
         body.addWidget(self.content)
         body.addStretch(1)
 
-        self.summary = SummaryPanel()
-        cl.addWidget(self.summary)
+        # ---- the board: "what do I work on?" --------------------------------
+        self.header = ResultHeader()
+        cl.addWidget(self.header)
+        cl.addWidget(label("Three things to work on", "screenTitle"))
+        self.board_note = label("", "muted", wrap=True)
+        cl.addWidget(self.board_note)
+        focus_row = QHBoxLayout()
+        focus_row.setSpacing(16)
+        self.focus_cards = [FocusCard() for _ in range(3)]
+        for card in self.focus_cards:
+            focus_row.addWidget(card, 1)
+            card.ref_clicked.connect(self._focus_ref)
+        cl.addLayout(focus_row)
 
-        # the post-race debrief of the selected run (stage 09 part B)
-        self.debrief_panel = DebriefPanel()
-        cl.addWidget(self.debrief_panel)
+        grid = QHBoxLayout()
+        grid.setSpacing(16)
+        left = QVBoxLayout()
+        left.setSpacing(16)
+        self.bars_panel = QFrame()
+        self.bars_panel.setObjectName("panel")
+        bl = QVBoxLayout(self.bars_panel)
+        bl.setContentsMargins(18, 14, 18, 14)
+        top = QHBoxLayout()
+        top.addWidget(label("Lap times", "title"))
+        top.addStretch(1)
+        top.addWidget(label("seconds off your best", "muted"))
+        top.addWidget(label("●", color=t.WARN))
+        top.addWidget(label("went off track that lap · click a lap to compare it", "muted"))
+        bl.addLayout(top)
+        self.lap_bars = LapBars()
+        bl.addWidget(self.lap_bars)
+        left.addWidget(self.bars_panel)
+        self.corner_table = CornerTable()
+        left.addWidget(self.corner_table)
+        left.addStretch(1)
+        grid.addLayout(left, 2)
+        right = QVBoxLayout()
+        right.setSpacing(16)
+        self.pitwall_card = PitwallCard()
+        right.addWidget(self.pitwall_card)
+        self.more = QFrame()
+        self.more.setObjectName("panel")
+        ml = QVBoxLayout(self.more)
+        ml.setContentsMargins(0, 4, 0, 4)
+        ml.setSpacing(0)
+        right.addWidget(self.more)
+        right.addStretch(1)
+        grid.addLayout(right, 1)
+        cl.addLayout(grid)
 
-        # replay
-        self.replay_panel = Panel("Replay")
-        self.play = QPushButton("▶ Play")
-        self.play.setCheckable(True)
-        self.play.setAccessibleName("Play the race")
-        self.speed_group = QButtonGroup(self)
-        self.replay_panel.header.addWidget(self.play)
-        for i, s in enumerate(PLAY_SPEEDS):
-            b = QPushButton(f"{s}×")
-            b.setCheckable(True)
-            b.setMinimumWidth(44)
-            self.speed_group.addButton(b, i)
-            self.replay_panel.header.addWidget(b)
-        self.speed_group.button(0).setChecked(True)
-        self.clock = label(NA, size=18, bold=True, mono=True)
-        self.replay_panel.header.addWidget(self.clock)
-        self.timeline = LaneTimeline(scrub=True)
-        self.replay_panel.body.addWidget(self.timeline)
-        self.replay_panel.body.addWidget(
-            label(
-                "Drag on the lanes to scrub; click an item to jump to it. Dashed spans ended"
-                " without"
-                " a call on air (refused or error).",
-                "muted",
-            )
-        )
-        row = QHBoxLayout()
-        row.setSpacing(12)
-        self.car = CarStatePanel()
-        self.radio_so_far = MiniList("Radio so far")
-        self.events_so_far = MiniList("Race events so far")
-        row.addWidget(self.car, 1)
-        row.addWidget(self.radio_so_far, 1)
-        row.addWidget(self.events_so_far, 1)
-        self.replay_panel.body.addLayout(row)
-        self.flow = FlowGraph(reduced_motion=True)
-        self.runs = RunsWaterfall()
-        self.replay_panel.body.addWidget(label("THE PITWALL AT THE CURSOR", "label"))
-        self.replay_panel.body.addWidget(self.flow)
-        self.replay_panel.body.addWidget(self.runs)
-        cl.addWidget(self.replay_panel)
-
-        # onboard video and its visual notes (docs/VISION.md)
-        self.onboard = OnboardPanel()
-        cl.addWidget(self.onboard)
+        # ---- more detail, one section at a time, full width -------------------
+        self.sections: dict[str, tuple[SectionButton, QWidget]] = {}
+        self.section_box = QVBoxLayout()
+        self.section_box.setSpacing(16)
+        cl.addLayout(self.section_box)
 
         # lap analysis
-        self.lap_panel = Panel("Lap analysis")
+        self.lap_panel = Panel("Lap traces and track map")
         self.main_pick = QComboBox()
         self.ref_pick = QComboBox()
         self.main_pick.setAccessibleName("Lap under review")
@@ -234,12 +248,67 @@ class ReviewView(QWidget):
         )
         la.addLayout(mapbox, 2)
         self.lap_panel.body.addLayout(la)
-        cl.addWidget(self.lap_panel)
+        self._section("traces", "Lap traces and track map", self.lap_panel)
 
         self.findings_panel = FindingsPanel()
-        cl.addWidget(self.findings_panel)
+        self._section("findings", "Sectors and driver inputs", self.findings_panel)
+
+        # replay
+        self.replay_panel = Panel("Replay the race with the radio")
+        self.play = QPushButton("▶ Play")
+        self.play.setCheckable(True)
+        self.play.setAccessibleName("Play the race")
+        self.speed_group = QButtonGroup(self)
+        self.replay_panel.header.addWidget(self.play)
+        for i, s in enumerate(PLAY_SPEEDS):
+            b = QPushButton(f"{s}×")
+            b.setCheckable(True)
+            b.setMinimumWidth(44)
+            self.speed_group.addButton(b, i)
+            self.replay_panel.header.addWidget(b)
+        self.speed_group.button(0).setChecked(True)
+        self.clock = label(NA, size=18, bold=True, mono=True)
+        self.replay_panel.header.addWidget(self.clock)
+        self.timeline = LaneTimeline(scrub=True)
+        self.replay_panel.body.addWidget(self.timeline)
+        self.replay_panel.body.addWidget(
+            label(
+                "Drag on the lanes to scrub; click an item to jump to it. Dashed spans ended"
+                " without a call on air (refused or error).",
+                "muted",
+            )
+        )
+        row = QHBoxLayout()
+        row.setSpacing(12)
+        self.car = CarStatePanel()
+        self.radio_so_far = MiniList("Radio so far")
+        self.events_so_far = MiniList("Race events so far")
+        row.addWidget(self.car, 1)
+        row.addWidget(self.radio_so_far, 1)
+        row.addWidget(self.events_so_far, 1)
+        self.replay_panel.body.addLayout(row)
+        self._section("replay", "Replay the race with the radio", self.replay_panel)
+
+        # the written debrief of the selected run (stage 09 part B)
+        self.debrief_panel = DebriefPanel()
+        self.debrief_panel.title.setText("Written debrief")
+        self._section("debrief", "Written debrief", self.debrief_panel)
+
+        # onboard video and its visual notes (docs/VISION.md)
+        self.onboard = OnboardPanel()
+        self._section("video", "Onboard video", self.onboard)
+
+        # ---- Diagnostics: engineering detail, added once the window is up -------
+        self.summary = SummaryPanel()
+        self.flow = FlowGraph(reduced_motion=True)
+        self.runs = RunsWaterfall()
+        self.cursor_box = QWidget()
+        cb = QVBoxLayout(self.cursor_box)
+        cb.setContentsMargins(0, 0, 0, 0)
+        cb.addWidget(self.flow)
+        cb.addWidget(self.runs)
         self.audit = AuditPanel()
-        cl.addWidget(self.audit)
+        self._diagnostics_added = False
 
         # timers
         self._play_timer = QTimer(self)
@@ -284,12 +353,154 @@ class ReviewView(QWidget):
         self.onboard.cancel_clicked.connect(self._cancel_analysis)
         self.onboard.note_picked.connect(self._note_picked)
         self.onboard.filter_cleared.connect(lambda: self._filter_notes(None))
+        self.lap_bars.lap_picked.connect(self._lap_from_table)
+        self.corner_table.corner_picked.connect(self._corner_from_table)
+        self.pitwall_card.every_call.connect(self._every_call)
         self.api.get(
             "/coaching/agents",
             ok=lambda d: self.findings_panel.set_codes((d or {}).get("agents") or []),
             err=lambda *_: None,
         )
         self._on_sessions()
+
+    # ---- the board's frame: sections and Diagnostics ---------------------
+    def _section(self, key: str, title: str, widget: QWidget) -> None:
+        """A "more detail" row on the board; checking it shows ``widget`` full width below."""
+        button = SectionButton(title)
+        self.more.layout().addWidget(button)
+        widget.hide()
+        self.section_box.addWidget(widget)
+        button.toggled.connect(lambda on, k=key: self.open_section(k, on))
+        self.sections[key] = (button, widget)
+
+    def open_section(self, key: str, on: bool = True) -> None:
+        button, widget = self.sections[key]
+        if button.isChecked() != on:
+            button.blockSignals(True)
+            button.setChecked(on)
+            button.blockSignals(False)
+            button.update()
+        widget.setVisible(on)
+        if on:
+            QTimer.singleShot(0, lambda: self.scroll.ensureWidgetVisible(widget, 0, 40))
+
+    def showEvent(self, event) -> None:  # noqa: N802 - Qt API
+        super().showEvent(event)
+        drawer = getattr(self.window(), "diagnostics", None)
+        if drawer is not None and not self._diagnostics_added:
+            self._diagnostics_added = True
+            drawer.add_section("debrief-summary", "Debrief · run summary", self.summary)
+            drawer.add_section("debrief-audit", "Debrief · agent audit", self.audit)
+            drawer.add_section(
+                "debrief-cursor", "Debrief · the pitwall at the replay cursor", self.cursor_box
+            )
+
+    def _every_call(self) -> None:
+        show = getattr(self.window(), "show_screen", None)
+        if show is not None:
+            show("pitwall")
+
+    # ---- the board -------------------------------------------------------
+    def _load_board(self) -> None:
+        sid, run = self.session_id, self.run_id
+        self.board = None
+        self._render_board()
+        if not sid or not run:
+            return
+        self.board_note.setText("Reading the race… (the first look at a run takes a few seconds)")
+        self.board_note.show()
+
+        def ok(data):
+            if (sid, run) == (self.session_id, self.run_id):
+                self.board = data
+                self.board_note.hide()
+                self._render_board()
+                self._board_laps()
+
+        def err(_status, detail):
+            if (sid, run) == (self.session_id, self.run_id):
+                self.board_note.setText(f"The debrief board is unavailable: {detail}")
+
+        self.api.get(
+            f"/sessions/{sid}/debrief/board", {"run": run}, ok=ok, err=err, key="review-board"
+        )
+
+    def _track_name(self) -> str | None:
+        session = next(
+            (s for s in self.hub.sessions if s.get("session_id") == self.session_id), {}
+        )
+        return session.get("track_name")
+
+    def _render_board(self) -> None:
+        board = self.board
+        self.header.set_header(debrief_model.board_header(board, self._track_name()))
+        cards = debrief_model.focus_cards(board, self.calls)
+        for i, widget in enumerate(self.focus_cards):
+            widget.setVisible(i < len(cards))
+            if i < len(cards):
+                widget.set_card(cards[i])
+        if board is not None and not cards:
+            self.board_note.setText(
+                "Nothing to work on was found: this run has no offs on the corner map and"
+                " fewer than two clean laps to compare."
+            )
+            self.board_note.show()
+        self.lap_bars.set_bars(
+            debrief_model.lap_bars(board), self.main_lap, (board or {}).get("reference_lap")
+        )
+        self._render_pitwall()
+        self._render_corners()
+
+    def _render_pitwall(self) -> None:
+        has_agents = any(r.get("kind") in ("run_start", "radio") for r in self.records)
+        empty = (
+            "No pitwall run for this session yet: record one to see the calls."
+            if not self.run_id
+            else "This run was recorded with the agents off."
+            if not has_agents
+            else ""
+        )
+        self.pitwall_card.set_stats(debrief_model.pitwall_stats(self.calls, self.board), empty)
+
+    def _board_laps(self) -> None:
+        """Open the board's lap pair (the worst lap of the biggest loss vs the best)."""
+        board = self.board or {}
+        main, ref = board.get("compare_lap"), board.get("reference_lap")
+        if main is None or ref is None or self.main_pick.findData(main) < 0:
+            return
+        if self.ref_pick.findData(ref) < 0 or (main, ref) == (self.main_lap, self.ref_lap):
+            return
+        for combo, value in ((self.ref_pick, ref), (self.main_pick, main)):
+            combo.blockSignals(True)
+            combo.setCurrentIndex(combo.findData(value))
+            combo.blockSignals(False)
+        self._laps_picked()
+
+    def _focus_ref(self, ref: dict) -> None:
+        """A focus card's "Open lap N": that lap in the corner table, its corner lit."""
+        lap, corner = ref.get("lap"), ref.get("corner")
+        best = (self.board or {}).get("reference_lap")
+        if best is not None and self.ref_pick.findData(best) >= 0 and lap != best:
+            self.ref_pick.blockSignals(True)
+            self.ref_pick.setCurrentIndex(self.ref_pick.findData(best))
+            self.ref_pick.blockSignals(False)
+        self._pending_corner = corner
+        if lap is not None and self.main_pick.findData(lap) >= 0:
+            self.main_pick.setCurrentIndex(self.main_pick.findData(lap))
+            self._laps_picked()
+        self._highlight_pending()
+        self.scroll.ensureWidgetVisible(self.corner_table, 0, 40)
+
+    def _corner_from_table(self, corner: dict) -> None:
+        self.open_section("traces")
+        self._corner(corner)
+
+    def _render_corners(self) -> None:
+        f = self.findings
+        if not f:
+            return
+        title, meta = debrief_model.corner_head(f, (self.board or {}).get("reference_lap"))
+        self.corner_table.set_rows(title, meta, debrief_model.corner_rows(f))
 
     # ---- state ---------------------------------------------------------
     def state_link(self) -> str:
@@ -348,8 +559,10 @@ class ReviewView(QWidget):
                     None,
                 )
                 self.summary.set_summary(None)
+                self.calls = []
                 self._load_summary()
                 self._load_debrief()
+                self._load_board()
                 self._render_replay()
                 self._render_audit()
 
@@ -362,10 +575,14 @@ class ReviewView(QWidget):
         self.bar.set_progress("loading the race journal…", None)
         self._load_summary()
         self._load_debrief()
+        self.calls = []
+        self._load_board()
 
         def ok(data):
             data = data or {}
             self.records = data.get("records") or []
+            self.calls = cm.build(self.records)
+            self._render_board()
             meta = next((r for r in self.runs_meta if r.get("run_id") == run_id), {})
             self.bounds = review.bounds(meta, self.laps)
             self.lanes = review.lane_items(self.records, self.laps)
@@ -457,7 +674,7 @@ class ReviewView(QWidget):
             lap is None or (self.findings.get("main_lap") == self.main_lap)
         ):
             self._highlight_pending()
-        self.scroll.ensureWidgetVisible(self.lap_panel)
+        self.open_section("traces")
 
     def _highlight_pending(self) -> None:
         label_ = self._pending_corner
@@ -475,6 +692,12 @@ class ReviewView(QWidget):
         self.laps = (data or {}).get("laps") or []
         picks = review.default_laps(self.laps)
         self.main_lap, self.ref_lap = picks["main"], picks["ref"]
+        # The board's pair when it came first: the worst lap of the biggest loss vs the best.
+        board = self.board or {}
+        known = {lap.get("lap") for lap in self.laps}
+        if board.get("compare_lap") in known and board.get("reference_lap") in known:
+            self.main_lap, self.ref_lap = board["compare_lap"], board["reference_lap"]
+        self.lap_bars.set_selected(self.main_lap)
         for combo, chosen in ((self.main_pick, self.main_lap), (self.ref_pick, self.ref_lap)):
             combo.blockSignals(True)
             combo.clear()
@@ -522,6 +745,7 @@ class ReviewView(QWidget):
             return
         self.main_lap, self.ref_lap = main, ref
         self.lap_table.set_laps(self.laps, main, ref)
+        self.lap_bars.set_selected(main)
         self._load_analysis()
 
     def _load_analysis(self) -> None:
@@ -562,12 +786,16 @@ class ReviewView(QWidget):
             err=lambda _s, _d: self._on_track(None),
             key="track",
         )
-        self.findings_panel.title.setText("Coaching findings · loading…")
+        self.findings_panel.title.setText("Sectors, corners and driver inputs · loading…")
+        self.corner_table.set_message(f"Comparing lap {main} with lap {ref}…")
         self.api.get(
             "/coaching/lap-findings",
             {"session_id": sid, "main_lap": main, "ref_lap": ref},
             ok=self._on_findings,
-            err=lambda _s, d: self.findings_panel.set_error(d),
+            err=lambda _s, d: (
+                self.findings_panel.set_error(d),
+                self.corner_table.set_message(f"Corners unavailable: {d}"),
+            ),
             key="findings",
         )
 
@@ -617,6 +845,7 @@ class ReviewView(QWidget):
         if data and is_num(data.get("lap_length_m")):
             self.lap_length = data["lap_length_m"]
         self.findings_panel.set_findings(data)
+        self._render_corners()
         self._highlight_pending()
 
     def _on_track(self, data) -> None:
@@ -972,6 +1201,10 @@ class ReviewView(QWidget):
 
     def _render_video(self) -> None:
         self.onboard.set_videos(self.videos, self.video, self.laps)
+        n = len(self.videos)
+        self.sections["video"][0].set_note(
+            "none for this session" if not n else f"{n} video{'' if n == 1 else 's'}"
+        )
         self._render_notes()
 
     def _on_analyses(self, data: dict | None) -> None:
