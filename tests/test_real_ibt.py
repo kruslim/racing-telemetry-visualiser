@@ -298,6 +298,9 @@ def test_the_real_race_is_one_segment_that_arms_and_ends_itself(client):
         e["payload"]["to"] for e in events if e["key"] == "session_state_change"
     ]
     assert states == ["get_in_car", "warmup", "parade_laps", "racing", "checkered"]
+    # The engine is off while the driver gets in the car, and never stalls in this
+    # race: no "engine stalled" call (both real races used to raise one).
+    assert "car_health_warning" not in keys
 
     green = next(e for e in events if e["key"] == "session_green")
     first_lap = next(e for e in events if e["key"] == "lap_completed")
