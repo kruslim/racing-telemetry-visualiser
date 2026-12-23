@@ -706,7 +706,7 @@ QUESTIONS = {
     "strategist": "What's the plan for our stop?",
     "vehicle_engineer": "How are the tyres holding up?",
     "spotter": "Anyone close enough to attack me?",
-    "coach": "Where am I losing time?",
+    "coach": "How do I take that corner faster?",
     "race_control": "Do I need to serve this penalty now?",
 }
 

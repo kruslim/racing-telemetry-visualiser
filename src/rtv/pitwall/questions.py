@@ -15,8 +15,13 @@ on the race bus, so it is journalled and replayed like any detector event. Then:
    no model call and no key: B2's :class:`~rtv.pitwall.callers.DeterministicCaller`
    path. A value the engine does not have (no field data in an ``.ibt`` replay, no
    fuel figure before a lap is done) gets an honest "no data" answer, never a guess.
+   "Where am I losing time?" (``time_loss``) is answered the same way from the
+   Layer-1 lap findings (:mod:`rtv.coaching.features`, the ground truth): the corner
+   that cost the most on the latest clean lap against the best one, and why.
 3. Anything else wakes the owning agent through its ``Trigger("driver_question")``
-   (:func:`question_trigger`); its answer goes through the validator as usual.
+   (:func:`question_trigger`); its answer goes through the validator as usual. So
+   does a ``time_loss`` question while Layer 1 has no lap pair to compare (no stored
+   session, or fewer than two clean laps): the coach answers from the live pattern.
 
 Every answer carries ``in_reply_to``: the ``message_id`` of the driver's own
 transcript on the radio, so a UI can show the answer under the question.
@@ -110,6 +115,19 @@ _LOOKUP_TABLE: tuple[tuple[str, str, re.Pattern[str], re.Pattern[str] | None], .
         "spotter",
         _rx(rf"{_GAP}.*{_BEHIND}|{_BEHIND}.*{_GAP}|who('?s| is) {_BEHIND}|^gap behind|^behind\??$"),
         _rx(r"\b(defend|block|catching|closing|pull away|should|how do i)\b"),
+    ),
+    (
+        "time_loss",
+        "coach",
+        _rx(
+            r"where (am i|i'?m|do i|did i) (los(e|ing)|lost|drop(ping)?|bleed(ing)?|leav(e|ing))"
+            r"( the| most| the most)? time"
+            r"|where('?s| is| does) (the|my) time (going|go)"
+            r"|where (can|could|should) i (find|gain|make up|pick up|get) (some |more )?time"
+            r"|where am i (slow|slower|slowest)"
+            r"|(which|what) corners? (am i|is|are) (los(ing)|slow(est)?|costing)"
+        ),
+        _rx(r"\b(why|how)\b|\bt\d{1,2}\b|\b(behind|ahead|leader|gap|car|rival)\b"),
     ),
     (
         "best_lap",
@@ -423,6 +441,84 @@ def _answer_tyre_temps(state: RaceState) -> TemplateCall:
     return TemplateCall(spoken, detail + ".", data={"temps": temps})
 
 
+#: A corner must cost at least this much (s) to be called the place time is lost.
+TIME_LOSS_MIN_S = 0.05
+
+#: Layer-1 diagnostic wording -> radio wording ("ref" is the driver's best lap here).
+_REF_WORDS = (
+    (" vs reference", " vs your best"),
+    (" than ref", " than your best"),
+    (" - reference used ", ", your best used "),
+    (" - ref held ", ", your best held "),
+)
+
+
+def _place(corner: Any) -> str:
+    return f"{corner.label} {corner.name}" if corner.name else corner.label
+
+
+def _cue(diag: Any) -> str:
+    text = str(diag.text).strip().rstrip(".")
+    for old, new in _REF_WORDS:
+        text = text.replace(old, new)
+    return text[:1].upper() + text[1:]
+
+
+def answer_time_loss(pair: tuple[Any, int, int] | str | None) -> TemplateCall | None:
+    """Where the latest clean lap lost time against the best, from Layer-1 lap findings.
+
+    ``pair`` is :func:`rtv.pitwall.tools.layer1_lap_pair`'s answer. Every figure is the
+    findings' own (``net_dt`` per corner, the worst diagnostic's text), so nothing here
+    needs the validator. ``None`` (no lap pair yet) hands the question to the coach.
+    """
+    if pair is None or isinstance(pair, str):
+        return None
+    findings, main, ref = pair
+    corners = [c for c in findings.corners if not getattr(c, "off_map", False)]
+    losers = sorted(
+        (c for c in corners if c.net_dt >= TIME_LOSS_MIN_S), key=lambda c: -c.net_dt
+    )
+    data: dict[str, Any] = {
+        "main_lap": main,
+        "ref_lap": ref,
+        "basis": "layer1_lap_findings",
+        "corners": [
+            {"label": c.label, "name": c.name, "time_delta_s": round(c.net_dt, 4)}
+            for c in losers
+        ],
+    }
+    if not corners:
+        return None
+    if not losers:
+        spoken = f"Lap {main} matched your best through every corner, nothing big to find."
+        detail = (
+            f"Layer-1 lap findings, lap {main} against best lap {ref}: no corner lost "
+            f"{TIME_LOSS_MIN_S} s or more."
+        )
+        return TemplateCall(spoken, detail, data=data)
+    top = losers[0]
+    worst = max(
+        (d for d in top.diags if not d.good and d.time_loss > 0),
+        key=lambda d: d.time_loss,
+        default=None,
+    )
+    spoken = f"Most time at {_place(top)}, {top.net_dt:.2f} s against your best lap."
+    if worst is not None:
+        spoken += f" {_cue(worst)}."
+    if len(losers) > 1:
+        spoken += f" Then {_place(losers[1])}, {losers[1].net_dt:.2f}."
+    parts = []
+    for c in losers[:3]:
+        why = "; ".join(
+            f"{d.text} ({d.time_loss:.3f} s)" for d in c.diags if not d.good and d.time_loss > 0
+        )
+        parts.append(f"{_place(c)} +{c.net_dt:.3f} s" + (f" ({why})" if why else ""))
+    detail = f"Layer-1 lap findings, lap {main} against best lap {ref}: " + ", ".join(parts) + "."
+    if worst is not None:
+        data["cue"] = worst.text
+    return TemplateCall(spoken, detail, data=data)
+
+
 #: intent -> template over the engine state.
 LOOKUPS = {
     "fuel_laps": _answer_fuel_laps,
@@ -437,19 +533,19 @@ LOOKUPS = {
 }
 
 
+#: Intents answered from the stored session's Layer-1 findings, not the engine state.
+#: Each falls back to the owning agent while there is nothing to compare.
+FINDINGS_INTENTS = frozenset({"time_loss"})
+
+
 def answer_lookup(intent: str, state: RaceState) -> TemplateCall | None:
     """The template answer for ``intent`` from ``state``; ``None`` for an unknown intent."""
     fn = LOOKUPS.get(intent)
     return fn(state) if fn is not None else None
 
 
-def _question_template(event: RaceEvent, state: RaceState) -> TemplateCall | None:
+def _finish(call: TemplateCall, event: RaceEvent) -> TemplateCall:
     intent = event.payload.get("intent")
-    if not intent:
-        return None  # the owning agent answers this one
-    call = answer_lookup(str(intent), state)
-    if call is None:
-        return None
     call.priority = RadioPriority.ADVISORY
     call.subject = f"answer:{event.payload.get('question_id')}"
     call.data = {**call.data, "intent": intent, "question": event.payload.get("text")}
@@ -457,15 +553,66 @@ def _question_template(event: RaceEvent, state: RaceState) -> TemplateCall | Non
     return call
 
 
-class QuestionCaller(DeterministicCaller):
-    """Answers lookup questions from the engine state, in the owner's voice."""
+class _CachedFindings:
+    """``lap_findings`` memoised per lap pair: a pair's analysis never changes."""
 
-    def __init__(self, *, max_age_s: float | None = ANSWER_MAX_AGE_S) -> None:
+    def __init__(self, coaching: Any, cache: dict[tuple[str, int, int], Any]) -> None:
+        self._coaching = coaching
+        self._cache = cache
+
+    def lap_findings(self, session_id: str, main: int, ref: int) -> Any:
+        key = (session_id, main, ref)
+        if key not in self._cache:
+            self._cache[key] = self._coaching.lap_findings(session_id, main, ref)
+        return self._cache[key]
+
+
+class QuestionCaller(DeterministicCaller):
+    """Answers lookup questions from the engine state, in the owner's voice.
+
+    ``extras`` is the orchestrator's tool extras (``coaching``, ``repo``): with them,
+    ``time_loss`` is answered from the stored session's Layer-1 lap findings.
+    """
+
+    def __init__(
+        self,
+        *,
+        max_age_s: float | None = ANSWER_MAX_AGE_S,
+        extras: Mapping[str, Any] | None = None,
+    ) -> None:
         super().__init__(
             "driver_questions",
-            {EventType.DRIVER_QUESTION.value: _question_template},
+            {EventType.DRIVER_QUESTION.value: self._template},
             max_age_s=max_age_s,
         )
+        self.extras: Mapping[str, Any] = extras if extras is not None else {}
+        #: (session, main lap, ref lap) -> findings; a lap pair's analysis never changes.
+        self._findings: dict[tuple[str, int, int], Any] = {}
+
+    def _template(self, event: RaceEvent, state: RaceState) -> TemplateCall | None:
+        intent = event.payload.get("intent")
+        if not intent:
+            return None  # the owning agent answers this one
+        if intent in FINDINGS_INTENTS:
+            call = answer_time_loss(self._lap_pair(state))
+        else:
+            call = answer_lookup(str(intent), state)
+        return None if call is None else _finish(call, event)
+
+    def _lap_pair(self, state: RaceState) -> tuple[Any, int, int] | str:
+        from rtv.pitwall.tools import layer1_lap_pair
+
+        session_id = self.extras.get("session_id") or state.session.session_id
+        coaching = self.extras.get("coaching")
+        if coaching is None:
+            return "No Layer-1 coaching service attached."
+        return layer1_lap_pair(
+            _CachedFindings(coaching, self._findings), self.extras.get("repo"), session_id
+        )
+
+    def reset(self) -> None:
+        super().reset()
+        self._findings.clear()
 
     def call(self, event: RaceEvent, state: RaceState) -> RadioMessage | None:
         message = super().call(event, state)
@@ -476,8 +623,8 @@ class QuestionCaller(DeterministicCaller):
         return message
 
 
-def question_caller() -> QuestionCaller:
-    return QuestionCaller()
+def question_caller(extras: Mapping[str, Any] | None = None) -> QuestionCaller:
+    return QuestionCaller(extras=extras)
 
 
 # --------------------------------------------------------------------------
@@ -506,11 +653,14 @@ def is_question(event: RaceEvent | None) -> bool:
 __all__ = [
     "ANSWER_MAX_AGE_S",
     "DEFAULT_OWNER",
+    "FINDINGS_INTENTS",
     "LOOKUPS",
+    "TIME_LOSS_MIN_S",
     "OWNERS",
     "QuestionCaller",
     "Route",
     "answer_lookup",
+    "answer_time_loss",
     "is_question",
     "lap_time",
     "normalise",
