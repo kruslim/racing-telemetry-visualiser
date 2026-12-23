@@ -44,6 +44,21 @@ log = get_logger("pitwall.framework")
 
 #: Pause before the single retry of a failed model call.
 RETRY_BACKOFF_S = 0.5
+#: Most words the pitwall screen's ``detail_text`` should run to. Output tokens are
+#: most of a call's latency (about 12 ms each on kimi-k3), and in the replays the
+#: detail ran to 100-170 words where the radio line had 20: most of each answer,
+#: and the source of most of the figures the validator sent back for repair.
+DETAIL_WORD_TARGET = 50
+
+
+def word_slack(limit: int) -> int:
+    """Words over ``spoken_word_limit`` a call may run before it costs a repair turn.
+
+    A repair is a second model call, 10 s or more. In the Spa and Phillip Island
+    replays 11 of 24 repairs were for length alone, 8 of them for a 26-word call.
+    A word or two over airs whole; only a call well past the limit is sent back.
+    """
+    return max(1, limit // 5)
 
 
 class RadioPriority(StrEnum):
@@ -75,7 +90,10 @@ class AgentOutput(BaseModel):
         description=f"Radio call, under {SPOKEN_WORD_LIMIT} words, as an engineer says it."
     )
     detail_text: str = Field(
-        description="The longer reasoning for the pitwall screen. Numbers must be cited."
+        description=(
+            f"The reasoning for the pitwall screen, two or three sentences (under "
+            f"{DETAIL_WORD_TARGET} words). Numbers must be cited."
+        )
     )
 
 
@@ -659,7 +677,7 @@ class AgentRuntime:
         report = self._validate(output, facts)
         violation = self._check_policy(output, state, event, injected)
         self._trace_validate(report, repaired=False, policy=violation, output=output)
-        if (not report.ok or violation) and self._repair_attempts > 0:
+        if self._needs_repair(report, violation) and self._repair_attempts > 0:
             repaired = await self._repair(
                 system, messages, ctx, facts, tools_used, report, violation
             )
@@ -670,6 +688,18 @@ class AgentRuntime:
                 self._trace_validate(report, repaired=True, policy=violation, output=output)
 
         return self._to_message(event, output, report, tools_used, violation)
+
+    def _needs_repair(self, report: GroundingReport, violation: str | None) -> bool:
+        """Whether the answer is worth a second model call before it airs.
+
+        Anything ungrounded or contradicted always is. Length alone is only when
+        the call runs past :func:`word_slack`: the repair costs more air-time
+        lateness than the extra words cost channel time.
+        """
+        if violation or report.unsupported or report.contradictions:
+            return True
+        limit = self.spec.spoken_word_limit
+        return report.word_count > limit + word_slack(limit)
 
     def _check_policy(
         self,
@@ -1179,7 +1209,9 @@ class AgentRuntime:
                 f"({'; '.join(report.contradictions)}). Original text: " + output.spoken_text
             )
         elif report.over_word_limit:
-            spoken = _truncate_words(spoken, self.spec.spoken_word_limit)
+            limit = self.spec.spoken_word_limit
+            if report.word_count > limit + word_slack(limit):
+                spoken = _truncate_words(spoken, limit)
         if event.event_type is EventType.VISUAL_OBSERVATION:
             # A camera note is seconds old and number-free: it never pre-empts a
             # fuel, flag or traffic call, whatever the agent asked for.
@@ -1202,7 +1234,8 @@ class AgentRuntime:
             session_time=event.session_time,
             timestamp=self._clock() if self._clock else None,
             subject=subject,
-            grounded=report.ok,
+            # Length is a style fault, not a grounding one.
+            grounded=not report.unsupported and not report.contradictions,
             refused=refused,
             ungrounded=list(report.unsupported),
             tools_used=list(dict.fromkeys(tools_used)),
@@ -1228,7 +1261,7 @@ class AgentRuntime:
         }
 
 
-GROUNDING_RULES = """\
+GROUNDING_RULES = f"""\
 GROUNDING (absolute):
 - Every number you say must appear in the RACE STATE block or in a tool result you
   received in this conversation. Never estimate, never round a number you were not
@@ -1237,7 +1270,8 @@ GROUNDING (absolute):
   A grounded "I don't have fuel numbers yet" beats an invented lap count.
 - Anything a tool marks as an assumption is an assumption. Say so when it matters.
 - spoken_text is radio: short, calm, imperative. detail_text is for the pitwall
-  screen and may be longer, but is held to the same grounding rule."""
+  screen: two or three sentences, under {DETAIL_WORD_TARGET} words, held to the same
+  grounding rule. Every extra word delays the call."""
 
 
 def _takes_injected(policy: Callable[..., Any]) -> bool:

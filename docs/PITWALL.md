@@ -322,7 +322,15 @@ notation, a fraction as a percentage); structured payload fields are exact. Also
 spec's deterministic `policy`. The coach (`AgentSpec.prose_check`) is also held to the
 Layer-1 prose check whenever a `get_corner_detail` result held a corner (A2). On failure: one
 repair turn naming the figures, then a grounded refusal at `info` priority with the blocked
-text kept in `detail_text`.
+text kept in `detail_text`. Length alone costs a repair turn only past the limit plus
+`word_slack(limit)` (`limit // 5`: 30 words, 16 for the spotter); a call within the slack
+airs whole and stays `grounded`. `detail_text` is asked for in two or three sentences
+under `DETAIL_WORD_TARGET` (50) words. Both cut air-time lateness: on kimi-k3 a call costs
+about 5 s plus 12 ms per output token, the replays' detail ran to 100-170 words, and 11 of
+24 repairs (each a second call of 10 s or more) were for length alone, 8 of them at 26
+words. Lateness is measured on the session clock, so a 2x replay doubles every model
+second: the Phillip Island F4 replay's 11 of 28 late calls are about 5 at 1x, and Spa
+final's 15 about 4.
 
 **Radio** (`pitwall/radio.py`). One channel, ordered by `(priority, sequence)`. A newer
 non-critical message with the same `(agent, subject)` supersedes a queued one; a critical
