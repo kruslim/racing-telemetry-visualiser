@@ -774,7 +774,7 @@ except for flag changes which render as `flag_change:<phase>`.
 | `stint_lap_milestone` | info | every N green laps on the current set | `stint`, `laps_on_tyres`, `every`, `lap_time` |
 | `rival_pitted` | advisory | a nearby car's `CarIdxOnPitRoad` goes false→true | `car_idx`, `position`, `gap_to_player` |
 | `blue_flag` | advisory | a car ≥0.7 laps up is closing within 2.5 s | `car_idx`, `gap`, `laps_ahead` |
-| `recurring_issue` | advisory | *N* of the same issue at the same corner inside *W* laps | `issue`, `corner`, `occurrences`, `laps[]`, `worst_slip` |
+| `recurring_issue` | advisory | *N* of the same issue at the same corner inside *W* laps | `issue`, `corner`, `occurrences`, `announcement`, `laps[]`, `worst_slip` |
 | `tyre_out_of_band` | advisory | a tyre measure leaves its band (see stage 3) | `measure`, `corner`, `value`, `threshold` |
 | `car_health_warning` | critical / advisory | an engine warning bit, a tow, or oil/water over the limit | `measure`, `warnings[]`, `value`, `threshold` |
 | `traffic_close` | advisory | a car is inside the gap threshold *and* closing | `car_idx`, `gap`, `side`, `closing_rate_s_per_s` |
@@ -1610,7 +1610,7 @@ so flattening them into a fixed schema would either drop fields or invent them.
 
 | Trigger | Predicate | Cooldown |
 |---|---|---|
-| `recurring_issue` | issue in {lockup, wheelspin, offtrack} | 45 s |
+| `recurring_issue` | issue in {lockup, wheelspin, offtrack}, repeat only (`announcement` ≥ 2) | 45 s |
 | `tyre_out_of_band` | — | 60 s |
 | `car_health_warning` | — | 30 s |
 | `pit_entry` | only when tyre data exists | 0 s |
@@ -1652,7 +1652,7 @@ mentioned is refused.
 
 | Trigger | Predicate | Cooldown |
 |---|---|---|
-| `recurring_issue` | issue in {lockup, wheelspin, offtrack} | 120 s |
+| `recurring_issue` | issue in {lockup, wheelspin, offtrack}, first call only (`announcement` 1) | 120 s |
 | `offtrack` | under green only | 90 s |
 | `stint_lap_milestone` | under green, at least 2 laps on the set | 180 s |
 
@@ -1663,12 +1663,18 @@ Tools: `get_corner_detail`, `get_recent_detector_events`, `get_stint_history`,
 `tyre_management`, `none`}, `corner`, `cue`, `from_telemetry`, `confidence`,
 `rationale`.
 
-The coach and the engineer **share** the `recurring_issue` trigger, which is
-intentional: three lockups at one corner is simultaneously a brake-bias question
-and a technique question, and those are different sentences from different people.
-The cooldowns are what bound the cost — the coach speaks at most a third as often,
-so the car's advocate gets there first. Never coaching under a caution is the same
-judgement: the driver has other things to think about.
+The coach and the engineer **split** the `recurring_issue` trigger by
+announcement, one voice per announcement. `CornerRecurrence` numbers each call
+about one issue at one corner in the payload's `announcement` (1 for the first; the
+next comes only after another full threshold of fresh repeats). The first is a
+technique cue, so it is the coach's; if the pattern carries on after that cue, the
+repeat is a car question (brake bias, diff, tyres) and goes to the engineer, whose
+prompt says the coach already gave the cue and not to repeat it. An event with no
+`announcement` (an older journal) reads as the first. Until December 2026 both took
+every announcement: in the Phillip Island F4 test they gave the same "T2 Honda
+lockup, brake earlier" cue nine times between them, often on the same lap. Never
+coaching under a caution is a separate judgement: the driver has other things to
+think about.
 
 ---
 
@@ -1790,7 +1796,9 @@ Each is a conservative choice made autonomously, per `CLAUDE.md`.
    `measure: "tow"`, so a real damage channel can be added later without a new
    event type.
 6. **The coach shares `recurring_issue` with the engineer** rather than getting
-   triggers of its own. Two agents on one event costs two calls, which is a real
+   triggers of its own. *(Superseded Dec 2026: they now split it by the payload's
+   `announcement`, the coach the first call and the engineer a repeat; see "The
+   agents in detail".)* Two agents on one event costs two calls, which is a real
    cost; but "your brake bias is wrong" and "brake ten metres earlier" are
    different sentences, and collapsing them would have meant one agent owning both
    the car and the driver. The 120 s vs 45 s cooldown split is how the cost is

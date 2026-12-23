@@ -1036,7 +1036,9 @@ class WatchPanel(QFrame):
         self._items = items
         clear_layout(self.rows)
         if not items:
-            self.rows.addWidget(label("Nothing to watch: no repeat offs so far.", "muted"))
+            self.rows.addWidget(
+                label("Nothing to watch: no repeated offs, lockups or wheelspin so far.", "muted")
+            )
         for item in items:
             row = QWidget()
             rl = QHBoxLayout(row)

@@ -367,21 +367,33 @@ def engineer_degraded_cases() -> list[EvalCase]:
         )
     )
 
-    blind = base.model_copy(deep=True)
-    blind.capabilities.tyres = False
-    blind.tyres = blind.tyres.__class__()
+    # The engineer takes a recurring_issue only on its repeat (announcement 2): the
+    # coach gave the first cue and the pattern carried on. The scripted race is too
+    # short for a second announcement, so the scenario's first one is re-announced.
     recurrence = next(
         (e for e in events if e.event_type is EventType.RECURRING_ISSUE), None
+    ) or _synthetic_event(base, "recurring_issue", {"issue": "lockup", "corner": "C08"})
+    repeat = recurrence.model_copy(
+        update={"payload": {**recurrence.payload, "announcement": 2}}
     )
     out.append(
         EvalCase(
+            name="engineer-recurring-issue-persists",
+            event=repeat,
+            state=base,
+            events=events,
+            note="The pattern carried on after the coach's cue: a car question, not the cue again.",
+            agent=VEHICLE_ENGINEER.name,
+        )
+    )
+
+    blind = base.model_copy(deep=True)
+    blind.capabilities.tyres = False
+    blind.tyres = blind.tyres.__class__()
+    out.append(
+        EvalCase(
             name="engineer-no-tyre-channels",
-            event=(
-                recurrence
-                or _synthetic_event(
-                    blind, "recurring_issue", {"issue": "lockup", "corner": "C08"}
-                )
-            ),
+            event=repeat,
             state=blind,
             events=events,
             note="Repeated lockups but no tyre channels: describe it, never quote a temperature.",
