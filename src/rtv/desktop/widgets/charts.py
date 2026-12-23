@@ -1,4 +1,5 @@
-"""QPainter drawings: pit-window bar, sparkline, telemetry strip, traces, track map.
+"""QPainter drawings: pit-window bar, sparkline, telemetry strip, traces, track map,
+and the Pitwall's race-long call lanes.
 
 Data-free: each widget is handed a view (from ``rtv.desktop.model``) and paints it.
 A missing input draws the axis and says why, never a flat line at zero.
@@ -701,3 +702,169 @@ class LaneTimeline(QWidget):
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(QColor("#ffffff"))
                 p.drawRoundedRect(QRectF(cx - 16, y + 2, 32, 8), 4, 4)
+
+
+class CallLanes(QWidget):
+    """Every call across the race: one lane per agent, a dot per radio call, lap ticks.
+
+    ``set_points(points, marks)`` takes ``model.pitwall.lanes`` and ``lap_marks``. A
+    dot is filled when the call aired on time, hollow when late, a cross when dropped
+    and a small ring while queued; the "you" lane marks the driver's questions.
+    ``set_focus(lanes)`` dims the other lanes, ``set_selected(call_id)`` rings one
+    call's dots. Clicking a dot emits ``call_clicked(call_id)``.
+    """
+
+    call_clicked = Signal(str)
+
+    ROW_H = 27
+    GUTTER = 118
+    AXIS_H = 26
+    DOT_R = 5.0
+
+    def __init__(self, lanes: list[tuple[str, str]], parent: QWidget | None = None):
+        super().__init__(parent)
+        self.lane_keys = [key for key, _ in lanes]
+        self.lane_titles = dict(lanes)
+        self.points: list[dict] = []
+        self.marks: list[tuple[int, float]] = []
+        self.focus: set[str] | None = None
+        self.selected: str | None = None
+        self.t0, self.t1 = 0.0, 1.0
+        self.setMouseTracking(True)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.setFixedHeight(len(lanes) * self.ROW_H + self.AXIS_H)
+        self.setAccessibleName("Every call across the race")
+
+    def set_points(self, points: list[dict], marks: list[tuple[int, float]]) -> None:
+        self.points = points
+        self.marks = marks
+        times = [p["t"] for p in points] + [m[1] for m in marks]
+        if times:
+            self.t0 = min(times)
+            self.t1 = max(times)
+            pad = max(1.0, (self.t1 - self.t0) * 0.02)
+            self.t0, self.t1 = self.t0 - pad, self.t1 + pad
+        else:
+            self.t0, self.t1 = 0.0, 1.0
+        self.update()
+
+    def set_focus(self, lanes: set[str] | None) -> None:
+        self.focus = lanes
+        self.update()
+
+    def set_selected(self, call_id: str | None) -> None:
+        self.selected = call_id
+        self.update()
+
+    def _x(self, t_s: float) -> float:
+        span = max(1e-6, self.t1 - self.t0)
+        return self.GUTTER + (t_s - self.t0) / span * (self.width() - self.GUTTER - 10)
+
+    def _y(self, lane: str) -> float:
+        return self.lane_keys.index(lane) * self.ROW_H + self.ROW_H / 2
+
+    def hit(self, x: float, y: float) -> dict | None:
+        """The point under (x, y), within a few pixels; the nearest one wins."""
+        best, best_d = None, self.DOT_R + 4
+        for point in self.points:
+            if point["lane"] not in self.lane_keys:
+                continue
+            d = math.hypot(self._x(point["t"]) - x, self._y(point["lane"]) - y)
+            if d <= best_d:
+                best, best_d = point, d
+        return best
+
+    def mouseMoveEvent(self, event) -> None:  # noqa: N802 - Qt API
+        point = self.hit(event.position().x(), event.position().y())
+        self.setToolTip(point["label"] if point else "")
+        self.setCursor(
+            Qt.CursorShape.PointingHandCursor if point else Qt.CursorShape.ArrowCursor
+        )
+
+    def mousePressEvent(self, event) -> None:  # noqa: N802 - Qt API
+        point = self.hit(event.position().x(), event.position().y())
+        if point is not None and event.button() == Qt.MouseButton.LeftButton:
+            self.call_clicked.emit(point["call_id"])
+
+    def paintEvent(self, _event) -> None:  # noqa: N802 - Qt API
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        w = self.width()
+        rows_h = len(self.lane_keys) * self.ROW_H
+        label_font = QFont(self.font())
+        label_font.setPixelSize(12)
+        for key in self.lane_keys:
+            y = self._y(key)
+            dim = self.focus is not None and key not in self.focus
+            color = QColor(t.agent_text(key) if key != "you" else t.INK)
+            if dim:
+                color.setAlphaF(0.35)
+            p.setPen(color)
+            p.setFont(label_font)
+            p.drawText(
+                QRectF(0, y - self.ROW_H / 2, self.GUTTER - 10, self.ROW_H),
+                Qt.AlignmentFlag.AlignVCenter,
+                self.lane_titles[key],
+            )
+            p.setPen(_pen(t.ROW_LINE, 1))
+            p.drawLine(QPointF(self.GUTTER, y), QPointF(w - 10, y))
+        # Lap ticks: every lap when they fit, else every second (or more).
+        p.setFont(_small_font(10))
+        fm = p.fontMetrics()
+        if self.marks:
+            room = (w - self.GUTTER) / max(1, len(self.marks))
+            step = max(1, math.ceil((fm.horizontalAdvance("L00") + 14) / max(1.0, room)))
+            for i, (lap, ts) in enumerate(self.marks):
+                x = self._x(ts)
+                p.setPen(_pen(t.ROW_LINE, 1, Qt.PenStyle.DotLine))
+                p.drawLine(QPointF(x, 0), QPointF(x, rows_h))
+                if i % step == 0:
+                    p.setPen(QColor(t.MUTED))
+                    text = f"L{lap}"
+                    p.drawText(
+                        QPointF(x - fm.horizontalAdvance(text) / 2, rows_h + 17), text
+                    )
+        elif self.points:
+            p.setPen(QColor(t.MUTED))
+            from ..model.format import clock
+
+            for i in range(5):
+                ts = self.t0 + (self.t1 - self.t0) * i / 4
+                p.drawText(QPointF(self._x(ts) - 14, rows_h + 17), clock(ts))
+        else:
+            p.setPen(QColor(t.MUTED))
+            p.drawText(
+                QRectF(self.GUTTER, 0, w - self.GUTTER, rows_h),
+                Qt.AlignmentFlag.AlignCenter,
+                "No calls yet",
+            )
+        r = self.DOT_R
+        for point in self.points:
+            if point["lane"] not in self.lane_keys:
+                continue
+            x, y = self._x(point["t"]), self._y(point["lane"])
+            lane = point["lane"]
+            color = QColor(t.agent_text(lane) if lane != "you" else t.INK)
+            if self.focus is not None and lane not in self.focus:
+                color.setAlphaF(0.25)
+            status = point["status"]
+            if point["call_id"] == self.selected:
+                p.setPen(_pen(t.INK, 1.5))
+                p.setBrush(Qt.BrushStyle.NoBrush)
+                p.drawEllipse(QPointF(x, y), r + 4, r + 4)
+            if status in ("on_time", "asked"):
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(color)
+                p.drawEllipse(QPointF(x, y), r, r)
+            elif status == "late":
+                p.setPen(_pen(color.name(QColor.NameFormat.HexArgb), 2))
+                p.setBrush(QColor(t.PANEL))
+                p.drawEllipse(QPointF(x, y), r - 0.5, r - 0.5)
+            elif status == "dropped":
+                p.setPen(_pen(QColor(t.BAD).name(), 2))
+                p.drawLine(QPointF(x - r + 1, y - r + 1), QPointF(x + r - 1, y + r - 1))
+                p.drawLine(QPointF(x - r + 1, y + r - 1), QPointF(x + r - 1, y - r + 1))
+            else:  # queued: still waiting to air
+                p.setPen(_pen(color.name(QColor.NameFormat.HexArgb), 1, Qt.PenStyle.DotLine))
+                p.setBrush(Qt.BrushStyle.NoBrush)
+                p.drawEllipse(QPointF(x, y), r - 1, r - 1)
