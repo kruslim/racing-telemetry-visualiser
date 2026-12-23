@@ -8,7 +8,8 @@ from what an agent said:
 - ``next_action``: the one thing to do, from the race plan's rules (box this lap,
   box on lap N, no stop needed, serve a penalty...), and which agent is confirming it.
 - ``fuel_card`` / ``tyre_card`` / ``car_card``: one status word and one number each.
-- ``watch``: corners where the driver keeps going off, and track limits.
+- ``watch``: corners where the driver keeps going off, locking up or spinning the
+  wheels, and track limits.
 - ``agent_chips`` / ``working`` / ``on_air``: the pitwall in one column, from
   ``model.calls`` (who is working on what, and what aired, late or on time).
 
@@ -39,6 +40,11 @@ PRESSURE_TREND_KPA = 1.0
 #: Places with at least this many offs make the watch list.
 WATCH_OFFS = 2
 WATCH_LIMIT = 3
+#: Repeated problems (``recurring_issue``) the watch list shows, in its words. Repeated
+#: offs are already counted from the offtrack events themselves.
+REPEAT_WORDS = {"lockup": "lockups", "wheelspin": "wheelspin"}
+#: The voices whose calls about a place the watch list counts.
+WATCH_VOICES = ("coach", "vehicle_engineer")
 ON_AIR_LIMIT = 8
 FLAG_WORD = {
     "green": "GREEN FLAG",
@@ -393,49 +399,70 @@ def _place(payload: dict) -> tuple[str, str] | None:
 def watch(
     state: dict | None, events: list[dict] | None, calls: list[cm.Call] | None = None
 ) -> list[dict]:
-    """Up to three things to keep an eye on: ``[{title, detail, tone}]``, worst first."""
+    """Up to three things to keep an eye on: ``[{title, detail, tone}]``, worst first.
+
+    A place makes the list for repeated offs, or for a ``recurring_issue`` lockup or
+    wheelspin there (the detector's own count, newest announcement). The detail says
+    who on the radio has already called it, coach or engineer.
+    """
     state = _d(state)
     places: dict[str, dict] = {}
     for event in events or []:
         kind = _d(event).get("event_type")
-        if kind not in ("offtrack", "incident"):
+        payload = _d(_d(event).get("payload"))
+        repeat = kind == "recurring_issue" and payload.get("issue") in REPEAT_WORDS
+        if kind not in ("offtrack", "incident") and not repeat:
             continue
-        found = _place(_d(event.get("payload")))
+        found = _place(payload)
         if found is None:
             continue
         key, title = found
-        entry = places.setdefault(key, {"title": title, "offs": 0, "incidents": 0, "coach": []})
-        entry["offs" if kind == "offtrack" else "incidents"] += 1
+        entry = places.setdefault(
+            key, {"title": title, "offs": 0, "incidents": 0, "repeats": {}, "said": []}
+        )
+        if repeat:
+            entry["repeats"][payload["issue"]] = payload
+        else:
+            entry["offs" if kind == "offtrack" else "incidents"] += 1
     names = {key: _d(e).get("name") for key, e in _place_names(events).items()}
     for call in calls or []:
         found = _place(call.payload)
         for line in call.radio:
-            if line["agent"] != "coach" or line["status"] not in ("on_time", "late"):
+            if line["agent"] not in WATCH_VOICES or line["status"] not in ("on_time", "late"):
                 continue
             text = line["text"] or ""
             for key, entry in places.items():
                 name = names.get(key)
                 if (found and found[0] == key) or (name and name.lower() in text.lower()):
-                    entry["coach"].append(text)
+                    entry["said"].append((line["agent"], text))
                     break
     items = []
-    for entry in sorted(places.values(), key=lambda e: (-e["offs"], -e["incidents"])):
-        if entry["offs"] < WATCH_OFFS:
+    ranked = sorted(
+        places.values(), key=lambda e: (-e["offs"], -e["incidents"], -len(e["repeats"]))
+    )
+    for entry in ranked:
+        parts = []
+        if entry["offs"] >= WATCH_OFFS:
+            what = f"{entry['offs']} offs"
+            if entry["incidents"]:
+                what += f" and {entry['incidents']} incident{'s' if entry['incidents'] > 1 else ''}"
+            parts.append(what + " this race")
+        for issue in sorted(entry["repeats"]):
+            repeat = entry["repeats"][issue]
+            count, window = repeat.get("occurrences"), repeat.get("window_laps")
+            what = REPEAT_WORDS[issue]
+            if is_num(count):
+                what += f" {integer(count)}x"
+                if is_num(window):
+                    what += f" in {integer(window)} laps"
+            parts.append(what)
+        if not parts:
             continue
-        what = f"{entry['offs']} offs"
-        if entry["incidents"]:
-            what += f" and {entry['incidents']} incident{'s' if entry['incidents'] > 1 else ''}"
-        coach = entry["coach"]
-        if coach:
-            times = "once" if len(coach) == 1 else f"{len(coach)} times"
-            detail = f'Coach has called it {times}, last: "{_short(coach[-1])}"'
-        else:
-            detail = "No coach call about it yet."
         items.append(
             {
-                "title": f"{entry['title']}: {what} this race",
-                "detail": detail,
-                "tone": "warn" if entry["incidents"] else "muted",
+                "title": f"{entry['title']}: {', '.join(parts)}",
+                "detail": _said(entry["said"]),
+                "tone": "warn" if entry["incidents"] or entry["repeats"] else "muted",
             }
         )
     control = _d(state.get("race_control"))
@@ -460,6 +487,17 @@ def watch(
         )
     items.sort(key=lambda i: {"bad": 0, "warn": 1}.get(i["tone"], 2))
     return items[:WATCH_LIMIT]
+
+
+def _said(said: list[tuple[str, str]]) -> str:
+    """Who has called it on the radio, how often, and the last words."""
+    if not said:
+        return "No radio call about it yet."
+    who = [AGENT_NAME[a] for a in WATCH_VOICES if any(s[0] == a for s in said)]
+    times = "once" if len(said) == 1 else f"{len(said)} times"
+    verb = "has" if len(who) == 1 else "have"
+    names = who[0] + "".join(f" and {name.lower()}" for name in who[1:])
+    return f'{names} {verb} called it {times}, last: "{_short(said[-1][1])}"'
 
 
 def _place_names(events: list[dict] | None) -> dict[str, dict]:

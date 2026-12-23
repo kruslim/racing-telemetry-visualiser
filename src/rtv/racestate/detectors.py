@@ -667,10 +667,12 @@ class CornerRecurrence:
         self.cfg = cfg
         self._hits: dict[tuple[str, str], list[dict[str, Any]]] = {}
         self._announced: dict[tuple[str, str], int] = {}
+        self._announcements: dict[tuple[str, str], int] = {}
 
     def reset(self) -> None:
         self._hits.clear()
         self._announced.clear()
+        self._announcements.clear()
 
     def record(
         self,
@@ -715,6 +717,11 @@ class CornerRecurrence:
             if fresh < self.cfg.recurrence_min:
                 return None
         self._announced[key] = lap
+        # 1 for the first call about this issue at this corner, 2 when it has been
+        # called once and is still happening, and so on. The agents split on it: the
+        # coach takes the first, the engineer a repeat (one voice per announcement).
+        announcement = self._announcements.get(key, 0) + 1
+        self._announcements[key] = announcement
 
         laps = sorted({h["lap"] for h in recent})
         slips = [h["slip"] for h in recent if h["slip"] is not None]
@@ -724,6 +731,7 @@ class CornerRecurrence:
             "issue": issue,
             "corner": corner,
             "occurrences": count,
+            "announcement": announcement,
             "threshold": self.cfg.recurrence_min,
             "window_laps": window,
             "laps": laps,

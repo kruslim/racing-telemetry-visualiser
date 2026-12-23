@@ -637,6 +637,28 @@ def _cases(inputs: dict) -> dict[str, list[dict]]:
     }
 
 
+def _repeat(issue: str, occurrences: int, label: str, name: str | None) -> dict:
+    place = {"label": label, "name": name, "lap_dist_pct": 0.42, "provisional": name is None}
+    return {
+        "event_type": "recurring_issue",
+        "payload": {"issue": issue, "occurrences": occurrences, "window_laps": 5,
+                    "place": place},
+    }  # fmt: skip
+
+
+# Recurring problems for the watch list, shaped like the detector's payloads (test data):
+# a newer lockup announcement replaces the first, offtrack repeats are counted from the
+# offtrack events instead, and an unknown issue is ignored.
+_REPEATS = [
+    _repeat("lockup", 3, "T2", "Honda corner"),
+    _repeat("wheelspin", 3, "T2", "Honda corner"),
+    _repeat("lockup", 5, "T2", "Honda corner"),
+    _repeat("lockup", 4, "C14", None),
+    _repeat("offtrack", 3, "T5", "MG Corner"),
+    _repeat("toString", 3, "T6", None),
+]
+
+
 def _race_cases(case) -> list[dict]:
     """The Race screen (model/race.py, shared/race-model.js)."""
     calls = {"$calls": _ref("calls_journal"), "up_to": RACE_NOW}
@@ -652,6 +674,7 @@ def _race_cases(case) -> list[dict]:
         case("race", "watch at lap 12", "watch", state, _ref("race_events"), calls),
         case("race", "watch without calls", "watch", state, _ref("race_events")),
         case("race", "watch of nothing", "watch", None, None),
+        case("race", "watch with repeated lockups and wheelspin", "watch", None, _REPEATS),
         case("race", "fieldNote at lap 12", "fieldNote", state),
         case("race", "working at lap 12", "working", calls, RACE_NOW),
         case("race", "working of the whole run", "working", {"$calls": _ref("calls_journal")}),

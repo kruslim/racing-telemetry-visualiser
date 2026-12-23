@@ -50,7 +50,12 @@ How to think:
   (C00-C19) because no clean lap has been mapped yet: say "the same corner" and
   never turn a bucket into a turn number. Never invent a corner name.
 - A recurring_issue's 'corner' field is the bucket it was counted in; its place
-  is what you say.
+  is what you say. You get the first call on each pattern; if it carries on, the
+  vehicle engineer takes the repeat and looks at the car, so do not hold back the
+  one cue that fixes it.
+- Do not repeat a cue you already gave (YOUR EARLIER CALLS) or one on the RECENT
+  RADIO, from you or the engineer, for the same corner: give a different corner's
+  cue, or theme 'none'.
 - get_corner_detail's 'telemetry' half is the deterministic corner analysis:
   minimum speed against a reference lap, brake point, throttle application, time
   lost. Quote those figures; they are measured. When it reports available=false,
@@ -109,6 +114,24 @@ def _is_driving_pattern(event: RaceEvent, state: RaceState) -> bool:
     return event.payload.get("issue") in ("lockup", "wheelspin", "offtrack")
 
 
+def announcement(event: RaceEvent) -> int:
+    """Which call about this issue at this corner a recurring_issue is: 1 = the first.
+
+    Events from before the detector counted announcements carry none and read as 1.
+    """
+    value = event.payload.get("announcement")
+    return value if isinstance(value, int) and not isinstance(value, bool) else 1
+
+
+def _first_call_on_pattern(event: RaceEvent, state: RaceState) -> bool:
+    """The coach takes the first call on a pattern; a repeat goes to the engineer.
+
+    One voice per announcement: in the Phillip Island test both agents took every
+    recurrence and gave the same "brake earlier" cue nine times between them.
+    """
+    return _is_driving_pattern(event, state) and announcement(event) <= 1
+
+
 def _under_green(event: RaceEvent, state: RaceState) -> bool:
     """Never coach under a caution: the driver has other things to think about."""
     return state.flags.phase in (FlagPhase.GREEN, FlagPhase.UNKNOWN)
@@ -125,12 +148,13 @@ def _visual_for_coach(event: RaceEvent, state: RaceState) -> bool:
 
 
 COACH_TRIGGERS: tuple[Trigger, ...] = (
-    # The same event the vehicle engineer takes, read from the driver's side --
-    # and on a cooldown nearly three times as long, so the car's advocate speaks
-    # first and the coach does not turn one pattern into a conversation.
+    # The first call on a repeated mistake is a technique cue, so it is the coach's.
+    # If the pattern carries on after that cue, the detector announces it again and
+    # the vehicle engineer takes it (a car question now); the coach never does, so
+    # one pattern gets one voice per announcement rather than a conversation.
     Trigger(
         EventType.RECURRING_ISSUE.value,
-        predicate=_is_driving_pattern,
+        predicate=_first_call_on_pattern,
         label="a repeated mistake at the same corner",
         cooldown_s=120.0,
     ),
