@@ -12,8 +12,9 @@ from what an agent said:
 - ``agent_chips`` / ``working`` / ``on_air``: the pitwall in one column, from
   ``model.calls`` (who is working on what, and what aired, late or on time).
 
-Missing data reads ``n/a`` with a reason, never zero (the n/a rule). Desktop only:
-the web pages get their own port in the web build, if they need one.
+Missing data reads ``n/a`` with a reason, never zero (the n/a rule). The web Race
+screen runs a JS twin (``frontend/js/shared/race-model.js``); both pass
+``view_golden/race.json``.
 """
 
 from __future__ import annotations

@@ -92,6 +92,7 @@ def test_the_export_follows_the_static_layout(exported):
         f"summary/{RUN}.json",
         f"pitwall-log/{RUN}.json",
         f"pitwall-log/{RUN}-state.json",
+        f"debrief-board/{RUN}.json",
     ):
         assert (d / rel).is_file(), rel
     sessions = json.loads((out / "sessions.json").read_text("utf-8"))

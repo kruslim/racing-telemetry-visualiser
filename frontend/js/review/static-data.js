@@ -58,6 +58,10 @@ export function staticPlan(path) {
     const run = p.get('run');
     return run ? { file: `${dir}/pitwall-log/${seg(run)}.json` } : null;
   }
+  if (tail === 'debrief/board') {
+    const run = p.get('run');
+    return run ? { file: `${dir}/debrief-board/${seg(run)}.json` } : null;
+  }
   if (tail === 'pitwall-log/state') {
     const run = p.get('run');
     const t = Number(p.get('t'));

@@ -24,10 +24,15 @@ import * as viewModel from './pitwall/view-model.js';
 import * as activity from './shared/activity-model.js';
 import * as review from './review/review-model.js';
 import * as calls from './shared/call-model.js';
+import * as pitwall from './shared/pitwall-model.js';
+import * as debrief from './review/debrief-model.js';
+import * as race from './shared/race-model.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const GOLDEN = resolve(HERE, '../../tests/fixtures/view_golden');
-const MODULES = { format, view_model: viewModel, activity, review, calls };
+const MODULES = {
+  format, view_model: viewModel, activity, review, calls, pitwall, debrief, race,
+};
 
 const camel = (key) => key.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase());
 const snake = (key) => key.replace(/([a-z0-9])([A-Z])/g, (_, a, b) => `${a}_${b.toLowerCase()}`);

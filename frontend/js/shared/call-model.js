@@ -538,3 +538,55 @@ export function strip(call) {
   });
   return [happened, whoStep(call), checkedStep(call), factStep(call), airStep(call)];
 }
+
+const timeOf = (record) => (isNum(record.session_time) ? record.session_time : -Infinity);
+
+/**
+ * One journal-shaped record list from the three live feeds, ready for `build`.
+ *
+ * The server pushes the agent activity (`activity` frames), the detector events
+ * (`event` frames) and the radio messages (`radio` frames) separately, without one
+ * shared `seq`. Activity keeps its own order; each event goes in before the first
+ * activity record at or after its time, so its call exists before the dispatch that
+ * names it; radio messages, which only add the spoken words, go last. Records get a
+ * fresh `seq` in that order.
+ */
+export function mergeLive(activity, events, radio) {
+  const isObj = (r) => r && typeof r === 'object' && !Array.isArray(r);
+  const acts = (activity || []).filter(isObj)
+    .map((r, i) => [r, i])
+    .sort((a, b) => (Number.isInteger(a[0].seq) ? a[0].seq : 0) - (Number.isInteger(b[0].seq) ? b[0].seq : 0) || a[1] - b[1])
+    .map(([r]) => r);
+  const evs = (events || []).filter(isObj)
+    .map((e) => ({
+      kind: 'race_event',
+      session_time: e.session_time ?? null,
+      tick: e.tick ?? null,
+      agent: null,
+      run_id: null,
+      event_key: e.key || e.event_type || null,
+      data: e,
+    }))
+    .map((r, i) => [r, i])
+    .sort((a, b) => (timeOf(a[0]) === timeOf(b[0]) ? a[1] - b[1] : timeOf(a[0]) < timeOf(b[0]) ? -1 : 1))
+    .map(([r]) => r);
+  const out = [];
+  let i = 0;
+  for (const record of acts) {
+    while (i < evs.length && timeOf(evs[i]) <= timeOf(record)) out.push(evs[i++]);
+    out.push(record);
+  }
+  out.push(...evs.slice(i));
+  for (const message of radio || []) {
+    if (isObj(message) && message.message_id) {
+      out.push({
+        kind: 'radio',
+        session_time: message.session_time ?? null,
+        agent: message.agent ?? null,
+        event_key: (isObj(message.event_ref) ? message.event_ref.key : null) ?? null,
+        data: message,
+      });
+    }
+  }
+  return out.map((r, n) => ({ ...r, seq: n + 1 }));
+}

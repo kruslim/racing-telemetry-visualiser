@@ -10,6 +10,10 @@ app, so there is one thing to start.
 (`/`, `/review/`, `/radio.html`) is frozen: it is still served (the embedded server
 serves it too, so `/radio.html` on a tablet keeps working) and gets bug fixes, but no
 new features. The web review stays for the GitHub Pages export of a real session.
+The December 2026 redesign was carried over once: `/` is the Race screen and
+`/review/` holds the Pitwall and Debrief screens (`?screen=pitwall|debrief`), with the
+engineering panels in a Diagnostics drawer. Their rules are JS twins of `model/race.py`,
+`model/pitwall.py` and the board helpers of `model/debrief.py`, pinned by the view golden.
 
 ## Run
 

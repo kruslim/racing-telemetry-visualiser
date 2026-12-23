@@ -3,30 +3,123 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Racing Telemetry Visualiser &mdash; live pitwall</title>
+<title>Racing Telemetry Visualiser &mdash; Race</title>
 <link rel="stylesheet" href="/css/pitwall.css">
 <link rel="stylesheet" href="/css/app.css">
 <link rel="stylesheet" href="/css/live.css">
+<link rel="stylesheet" href="/css/rtv.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88'>&#127950;</text></svg>">
 </head>
-<body class="app">
+<body class="app rtv">
 
-<header>
-  <h1>Racing Telemetry Visualiser</h1>
-  <nav class="views" aria-label="views">
-    <a href="/" class="active" aria-current="page">Live</a>
-    <a href="/review/">Post-race review &amp; lap analysis</a>
+
+
+
+<header class="topbar">
+  <span class="brand">RTV</span>
+  <nav class="screens" aria-label="Screens">
+    <a href="/" aria-current="page">Race</a>
+    <a href="/review/?screen=pitwall">Pitwall</a>
+    <a href="/review/">Debrief</a>
   </nav>
-  <nav>
-    <a href="/radio.html">Pitwall radio</a>
-    <a href="/pitwall-test.html">self-test</a>
-    <a href="/docs">api</a>
-  </nav>
+  <span class="spacer"></span>
+  <span class="context" data-role="race-context">&mdash;</span>
+  <div class="tools">
+          <button id="radio-enable" class="btn primary">&#128264; Enable audio</button>
+          <button id="radio-master" class="btn">&#128266; Radio on</button>
+    <button id="diagnostics" class="btn quiet" aria-expanded="false" aria-controls="drawer">Diagnostics</button>
+  </div>
 </header>
-
 <p id="app-notice" hidden></p>
+    <div class="replay-bar race-replay" id="replay-bar" hidden>
+      <span class="k">replay</span>
+      <select id="replay-session" aria-label="recorded session to replay">
+        <option value="">loading sessions&hellip;</option>
+      </select>
+      <select id="replay-speed" aria-label="replay speed">
+        <option value="1">1&times;</option>
+        <option value="2">2&times;</option>
+        <option value="4" selected>4&times;</option>
+        <option value="8">8&times;</option>
+        <option value="0">max</option>
+      </select>
+      <button id="replay-start" class="primary">&#9654; Start</button>
+      <button id="replay-stop">&#9632; Stop</button>
+      <span class="sub" id="replay-progress">idle</span>
+    </div>
 
-<section id="live-view">
+<!-- RACE: what matters now ------------------------------------------------ -->
+<main class="screen" id="screen-race">
+  <div class="figures race-head" data-role="race-header"></div>
+  <div class="race-grid">
+    <div class="race-left">
+      <section class="next-action" data-role="next-action"></section>
+      <div class="race-cards" data-role="race-cards"></div>
+      <section class="card" data-role="watch-card">
+        <span class="kicker">Watch</span>
+        <div data-role="watch"></div>
+      </section>
+      <p class="race-note" data-role="field-note"></p>
+      <!-- 3. TIMING TOWER --------------------------------------------- -->
+      <section class="panel panel-tower" id="panel-tower">
+        <h2>Timing tower <button class="ghost" data-role="tower-toggle">&#9660; full field</button></h2>
+        <div class="tower-head">
+          <span class="pos">pos</span><span class="car">car</span>
+          <span class="gap">gap</span><span class="last">last lap</span><span class="status"></span>
+        </div>
+        <div class="tower-body" data-role="tower-body"></div>
+        <div class="meta" data-role="tower-note">&mdash;</div>
+      </section>
+    <!-- 0. ONBOARD ---------------------------------------------------- -->
+    <section class="panel panel-onboard" id="panel-onboard">
+      <h2>Onboard <span class="sub" data-role="onboard-source">&mdash;</span>
+        <button class="ghost" data-role="onboard-capture">&#9679; Start capture</button></h2>
+      <div class="onboard-frame">
+        <img data-role="onboard-img" alt="live onboard camera" hidden>
+        <video data-role="onboard-video" muted playsinline preload="auto" hidden></video>
+        <div class="muted" data-role="onboard-empty">
+          No onboard video. Start a capture while iRacing runs, or replay a session that has a synced recording.
+        </div>
+      </div>
+      <div class="meta" data-role="onboard-vlm">&mdash;</div>
+      <div class="onboard-notes" data-role="onboard-notes"></div>
+    </section>
+    </div>
+    <aside class="side" aria-label="Pitwall">
+      <div class="head">
+        <div class="row"><h2 class="card-title">Pitwall</h2>
+          <a class="link-btn" href="/review/?screen=pitwall">Why they said it &rarr;</a></div>
+        <div class="chips" data-role="agent-chips"></div>
+        <div class="muted" data-role="agents-off"></div>
+      </div>
+      <div class="working-list" data-role="working"></div>
+      <div class="on-air">
+        <span class="kicker">On air</span>
+        <div data-role="on-air-list"></div>
+      </div>
+        <div class="ask">
+          <input id="driver-text" type="text" placeholder="Ask the pitwall: fuel, tyres, lap times&hellip;" aria-label="driver message">
+          <button id="driver-send" class="btn primary">Ask</button>
+        </div>
+        <div class="ask-ptt" id="driver-ptt-row">
+          <button id="driver-ptt">&#127908; Hold to talk</button>
+          <span class="sub">your questions go to the agent that owns the topic</span>
+        </div>
+    </aside>
+  </div>
+</main>
+
+<!-- DIAGNOSTICS: the engineering panels ----------------------------------- -->
+<aside class="drawer wide" id="drawer" hidden aria-label="Diagnostics">
+  <div class="drawer-head">
+    <div>
+      <h2>Diagnostics</h2>
+      <p>How the pitwall is wired, the raw telemetry, the radio controls, the strategy detail and the event ticker. Not needed to race.</p>
+      <p><a href="/radio.html">Pitwall radio</a> (radio only, for a tablet) · <a href="/pitwall-test.html">self-test</a> · <a href="/docs">API docs</a></p>
+    </div>
+    <button class="btn quiet" id="drawer-close">Close</button>
+  </div>
+<section id="live-view" class="diagnostics-live">
 
   <!-- 4. STATUS STRIP ------------------------------------------------- -->
   <div id="status-strip" class="status-strip">
@@ -56,24 +149,8 @@
         <span class="sub" data-field="llm-detail"></span>
       </div>
     </div>
-    <div class="replay-bar" id="replay-bar" hidden>
-      <span class="k">replay</span>
-      <select id="replay-session" aria-label="recorded session to replay">
-        <option value="">loading sessions&hellip;</option>
-      </select>
-      <select id="replay-speed" aria-label="replay speed">
-        <option value="1">1&times;</option>
-        <option value="2">2&times;</option>
-        <option value="4" selected>4&times;</option>
-        <option value="8">8&times;</option>
-        <option value="0">max</option>
-      </select>
-      <button id="replay-start" class="primary">&#9654; Start</button>
-      <button id="replay-stop">&#9632; Stop</button>
-      <span class="sub" id="replay-progress">idle</span>
-    </div>
-  </div>
 
+  </div>
   <div class="pitwall-grid live-grid">
 
     <div class="left-column">
@@ -114,20 +191,6 @@
 
     <div class="right-column">
 
-    <!-- 0. ONBOARD ---------------------------------------------------- -->
-    <section class="panel panel-onboard" id="panel-onboard">
-      <h2>Onboard <span class="sub" data-role="onboard-source">&mdash;</span>
-        <button class="ghost" data-role="onboard-capture">&#9679; Start capture</button></h2>
-      <div class="onboard-frame">
-        <img data-role="onboard-img" alt="live onboard camera" hidden>
-        <video data-role="onboard-video" muted playsinline preload="auto" hidden></video>
-        <div class="muted" data-role="onboard-empty">
-          No onboard video. Start a capture while iRacing runs, or replay a session that has a synced recording.
-        </div>
-      </div>
-      <div class="meta" data-role="onboard-vlm">&mdash;</div>
-      <div class="onboard-notes" data-role="onboard-notes"></div>
-    </section>
 
     <!-- 1. RADIO FEED ------------------------------------------------- -->
     <section class="panel panel-radio" id="panel-radio">
@@ -143,21 +206,11 @@
 
       <div class="radio-controls">
         <div class="row">
-          <button id="radio-enable" class="primary">&#128264; Enable audio</button>
-          <button id="radio-master">&#128266; Radio on</button>
           <label class="k" for="radio-volume">vol</label>
           <input id="radio-volume" type="range" min="0" max="1" step="0.05">
           <span class="sub" id="radio-volume-value">90%</span>
         </div>
         <div class="row mutes" id="radio-mutes"></div>
-        <div class="row driver-row">
-          <input id="driver-text" type="text" placeholder="say something to the pitwall&hellip;" aria-label="driver message">
-          <button id="driver-send">Send</button>
-        </div>
-        <div class="row" id="driver-ptt-row">
-          <button id="driver-ptt">&#127908; Hold to talk</button>
-          <span class="sub">driver messages join the radio log; they are not routed to the agents</span>
-        </div>
       </div>
     </section>
 
@@ -200,16 +253,6 @@
         <div class="tyre-grid" data-role="tyre-grid"></div>
       </section>
 
-      <!-- 3. TIMING TOWER --------------------------------------------- -->
-      <section class="panel panel-tower" id="panel-tower">
-        <h2>Timing tower <button class="ghost" data-role="tower-toggle">&#9660; full field</button></h2>
-        <div class="tower-head">
-          <span class="pos">pos</span><span class="car">car</span>
-          <span class="gap">gap</span><span class="last">last lap</span><span class="status"></span>
-        </div>
-        <div class="tower-body" data-role="tower-body"></div>
-        <div class="meta" data-role="tower-note">&mdash;</div>
-      </section>
 
     </div>
   </div>
@@ -222,6 +265,7 @@
 
 </section>
 
+</aside>
 <script type="module" src="/js/pitwall-app.js"></script>
 </body>
 </html>

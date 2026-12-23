@@ -1,0 +1,6610 @@
+{
+ "module": "pitwall",
+ "cases": [
+  {
+   "name": "cards of the final run",
+   "module": "pitwall",
+   "fn": "cards",
+   "args": [
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "key": "noticed",
+     "value": 99,
+     "text": "things the race engine noticed (rules, no AI)"
+    },
+    {
+     "key": "no_call",
+     "value": 57,
+     "text": "needed no call (lap completed, plan revised…)"
+    },
+    {
+     "key": "instant",
+     "value": 14,
+     "text": "instant calls from a fixed phrase, no AI"
+    },
+    {
+     "key": "to_agent",
+     "value": 22,
+     "text": "handed to an AI agent, 16.0 s average to answer"
+    },
+    {
+     "key": "skipped",
+     "value": 6,
+     "text": "skipped: a newer moment replaced it or the agent had just spoken on it"
+    },
+    {
+     "key": "on_air",
+     "value": 39,
+     "text": "calls on air. 4 were caught by the fact check and fixed first",
+     "late": 15
+    }
+   ]
+  },
+  {
+   "name": "cards at 1660 s",
+   "module": "pitwall",
+   "fn": "cards",
+   "args": [
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1660.0
+    }
+   ],
+   "expect": [
+    {
+     "key": "noticed",
+     "value": 68,
+     "text": "things the race engine noticed (rules, no AI)"
+    },
+    {
+     "key": "no_call",
+     "value": 39,
+     "text": "needed no call (lap completed, plan revised…)"
+    },
+    {
+     "key": "instant",
+     "value": 9,
+     "text": "instant calls from a fixed phrase, no AI"
+    },
+    {
+     "key": "to_agent",
+     "value": 16,
+     "text": "handed to an AI agent, 14.3 s average to answer"
+    },
+    {
+     "key": "skipped",
+     "value": 4,
+     "text": "skipped: a newer moment replaced it or the agent had just spoken on it"
+    },
+    {
+     "key": "on_air",
+     "value": 25,
+     "text": "calls on air. 2 were caught by the fact check and fixed first",
+     "late": 8
+    }
+   ]
+  },
+  {
+   "name": "cards of the old journal",
+   "module": "pitwall",
+   "fn": "cards",
+   "args": [
+    {
+     "$calls": {
+      "$input": "journal_air"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "key": "noticed",
+     "value": 21,
+     "text": "things the race engine noticed (rules, no AI)"
+    },
+    {
+     "key": "no_call",
+     "value": 12,
+     "text": "needed no call (lap completed, personal best…)"
+    },
+    {
+     "key": "instant",
+     "value": 0,
+     "text": "instant calls from a fixed phrase, no AI"
+    },
+    {
+     "key": "to_agent",
+     "value": 6,
+     "text": "handed to an AI agent, 33.3 s average to answer"
+    },
+    {
+     "key": "skipped",
+     "value": 3,
+     "text": "skipped: the agent had just spoken on it or a newer moment replaced it"
+    },
+    {
+     "key": "on_air",
+     "value": 4,
+     "text": "calls on air. 2 dropped as out of date",
+     "late": 1
+    }
+   ]
+  },
+  {
+   "name": "cards of nothing",
+   "module": "pitwall",
+   "fn": "cards",
+   "args": [
+    {
+     "$calls": []
+    }
+   ],
+   "expect": [
+    {
+     "key": "noticed",
+     "value": 0,
+     "text": "things the race engine noticed (rules, no AI)"
+    },
+    {
+     "key": "no_call",
+     "value": 0,
+     "text": "needed no call"
+    },
+    {
+     "key": "instant",
+     "value": 0,
+     "text": "instant calls from a fixed phrase, no AI"
+    },
+    {
+     "key": "to_agent",
+     "value": 0,
+     "text": "handed to an AI agent"
+    },
+    {
+     "key": "skipped",
+     "value": 0,
+     "text": "skipped"
+    },
+    {
+     "key": "on_air",
+     "value": 0,
+     "text": "calls on air",
+     "late": 0
+    }
+   ]
+  },
+  {
+   "name": "lanes of the final run",
+   "module": "pitwall",
+   "fn": "lanes",
+   "args": [
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "lane": "vehicle_engineer",
+     "t": 22.683333334823445,
+     "status": "late",
+     "call_id": "c5",
+     "label": "0:22 · lap 0 · Car health warning · vehicle engineer: \"Engine's stalled, oil pressure zero - temps are fine at 77. Restart it and watch oil pressure before the green.\" (26 s late)"
+    },
+    {
+     "lane": "strategist",
+     "t": 227.5833333348967,
+     "status": "on_time",
+     "call_id": "c248",
+     "label": "3:47 · lap 2 · Fuel margin low · strategist: \"We're short on fuel, one stop needed. Plan is lap 13, about 13 litres. Number may move, still learning fuel.\" (on time)"
+    },
+    {
+     "lane": "you",
+     "t": 229.31666666823142,
+     "status": "asked",
+     "call_id": "c261",
+     "label": "3:49 · lap 2 · You asked \"How many laps of fuel do I have?\""
+    },
+    {
+     "lane": "strategist",
+     "t": 229.31666666823142,
+     "status": "on_time",
+     "call_id": "c261",
+     "label": "3:49 · lap 2 · You asked · strategist: \"12.9 laps of fuel. 3.1 laps short of the flag.\" (on time)"
+    },
+    {
+     "lane": "coach",
+     "t": 367.71666666815105,
+     "status": "late",
+     "call_id": "c410",
+     "label": "6:07 · lap 2 · Offtrack · coach: \"You ran off at the last corner - brake a touch earlier there and get back on the power sooner on exit.\" (53 s late)"
+    },
+    {
+     "lane": "vehicle_engineer",
+     "t": 371.5500000014809,
+     "status": "late",
+     "call_id": "c426",
+     "label": "6:11 · lap 3 · Tyre out of band · vehicle engineer: \"Pressures are building across all four, RF flagged at 4.2 kPa per lap - that's the cold build, temps are flat. No action, keep running.\" (27 s late)"
+    },
+    {
+     "lane": "you",
+     "t": 373.28333333481265,
+     "status": "asked",
+     "call_id": "c439",
+     "label": "6:13 · lap 3 · You asked \"What's the gap behind?\""
+    },
+    {
+     "lane": "spotter",
+     "t": 373.28333333481265,
+     "status": "on_time",
+     "call_id": "c439",
+     "label": "6:13 · lap 3 · You asked · spotter: \"No gap data behind in this session.\" (on time)"
+    },
+    {
+     "lane": "spotter",
+     "t": 500.81666666803,
+     "status": "on_time",
+     "call_id": "c585",
+     "label": "8:20 · lap 3 · Flag change · spotter: \"Yellow flag, careful.\" (on time)"
+    },
+    {
+     "lane": "strategist",
+     "t": 510.73333333468764,
+     "status": "on_time",
+     "call_id": "c600",
+     "label": "8:30 · lap 3 · Flag change · strategist: \"Green flag. Plan stands: one stop, lap 13, about 15 litres. Fuel number still learning, may move.\" (on time)"
+    },
+    {
+     "lane": "you",
+     "t": 514.2833333346845,
+     "status": "asked",
+     "call_id": "c618",
+     "label": "8:34 · lap 4 · You asked \"What was my last lap?\""
+    },
+    {
+     "lane": "coach",
+     "t": 514.2833333346845,
+     "status": "on_time",
+     "call_id": "c618",
+     "label": "8:34 · lap 4 · You asked · coach: \"Last lap 2:24.0.\" (on time)"
+    },
+    {
+     "lane": "spotter",
+     "t": 570.933333334633,
+     "status": "on_time",
+     "call_id": "c686",
+     "label": "9:30 · lap 4 · Flag change · spotter: \"Yellow flag, careful.\" (on time)"
+    },
+    {
+     "lane": "strategist",
+     "t": 573.6166666679638,
+     "status": "on_time",
+     "call_id": "c695",
+     "label": "9:33 · lap 4 · Flag change · strategist: \"Green flag, back racing. Plan stands: one stop, lap 13, 15 litres. Fuel number still learning.\" (on time)"
+    },
+    {
+     "lane": "you",
+     "t": 657.4500000012209,
+     "status": "asked",
+     "call_id": "c795",
+     "label": "10:57 · lap 5 · You asked \"How are the tyres holding up?\""
+    },
+    {
+     "lane": "vehicle_engineer",
+     "t": 657.4500000012209,
+     "status": "on_time",
+     "call_id": "c795",
+     "label": "10:57 · lap 5 · You asked · vehicle engineer: \"Tyres are fine. Temps flat at 55, pressures still building about 4 kPa a lap from cold. Keep running, nothing to manage.\" (on time)"
+    },
+    {
+     "lane": "coach",
+     "t": 724.2000000011602,
+     "status": "on_time",
+     "call_id": "c874",
+     "label": "12:04 · lap 5 · Offtrack · coach: \"That was Speaker's Corner - brake a touch earlier and carry the speed through. You were eight under your reference there.\" (on time)"
+    },
+    {
+     "lane": "you",
+     "t": 798.3000000010928,
+     "status": "asked",
+     "call_id": "c965",
+     "label": "13:18 · lap 6 · You asked \"Where am I losing time?\""
+    },
+    {
+     "lane": "coach",
+     "t": 798.3000000010928,
+     "status": "on_time",
+     "call_id": "c965",
+     "label": "13:18 · lap 6 · You asked · coach: \"The Chicane is costing you two and a half tenths. Brake earlier, no lock-up, and pick up full throttle sooner on the exit.\" (on time)"
+    },
+    {
+     "lane": "coach",
+     "t": 865.6000000010316,
+     "status": "on_time",
+     "call_id": "c1044",
+     "label": "14:25 · lap 6 · Offtrack · coach: \"Speaker's Corner again — that's two laps running wide. Brake earlier, get it back to the reference minimum before turn-in.\" (on time)"
+    },
+    {
+     "lane": "race_control",
+     "t": 900.5333333343332,
+     "status": "late",
+     "call_id": "c1091",
+     "label": "15:00 · lap 6 · Track limits · race control: \"Track limits, 3 offs in 3 laps.\" (5 s late)"
+    },
+    {
+     "lane": "you",
+     "t": 939.7666666676308,
+     "status": "asked",
+     "call_id": "c1148",
+     "label": "15:39 · lap 7 · You asked \"Tyre temps?\""
+    },
+    {
+     "lane": "vehicle_engineer",
+     "t": 939.7666666676308,
+     "status": "on_time",
+     "call_id": "c1148",
+     "label": "15:39 · lap 7 · You asked · vehicle engineer: \"Fronts 55 and 56, rears 55 and 55.\" (on time)"
+    },
+    {
+     "lane": "coach",
+     "t": 1006.5000000009035,
+     "status": "on_time",
+     "call_id": "c1223",
+     "label": "16:46 · lap 7 · Recurring issue · coach: \"Speaker's Corner again — three laps running wide. Brake earlier, carry more speed in, hold 139 at the apex.\" (on time)"
+    },
+    {
+     "lane": "vehicle_engineer",
+     "t": 1006.5000000009035,
+     "status": "late",
+     "call_id": "c1223",
+     "label": "16:46 · lap 7 · Recurring issue · vehicle engineer: \"Car's clean at Speaker's Corner - tyres flat, no lock-up. Those three offs are entry speed, not the car. Keep it tidy.\" (36 s late)"
+    },
+    {
+     "lane": "strategist",
+     "t": 1079.0000000008376,
+     "status": "on_time",
+     "call_id": "c1331",
+     "label": "17:59 · lap 8 · Stint lap milestone · strategist: \"Plan stands: one stop, lap 12, 16.2 litres. Tyres flat, fuel on target. Keep it clean through Speaker's Corner.\" (on time)"
+    },
+    {
+     "lane": "coach",
+     "t": 1079.0000000008376,
+     "status": "late",
+     "call_id": "c1331",
+     "label": "17:59 · lap 8 · Stint lap milestone · coach: \"Speaker's Corner again — three laps running wide. Brake earlier, bleed the speed before turn-in, keep it on the track.\" (37 s late)"
+    },
+    {
+     "lane": "you",
+     "t": 1081.6833333341685,
+     "status": "asked",
+     "call_id": "c1346",
+     "label": "18:01 · lap 8 · You asked \"What's the plan for our stop?\""
+    },
+    {
+     "lane": "strategist",
+     "t": 1081.6833333341685,
+     "status": "late",
+     "call_id": "c1346",
+     "label": "18:01 · lap 8 · You asked · strategist: \"One stop, lap 12, fuel only - 16.3 litres. That's four laps away. Rejoin traffic unknown, no gaps data. Keep the pace steady.\" (65 s late)"
+    },
+    {
+     "lane": "you",
+     "t": 1364.4833333339113,
+     "status": "asked",
+     "call_id": "c1664",
+     "label": "22:44 · lap 10 · You asked \"What position am I in?\""
+    },
+    {
+     "lane": "spotter",
+     "t": 1364.4833333339113,
+     "status": "on_time",
+     "call_id": "c1664",
+     "label": "22:44 · lap 10 · You asked · spotter: \"P5.\" (on time)"
+    },
+    {
+     "lane": "coach",
+     "t": 1572.683333333722,
+     "status": "late",
+     "call_id": "c1879",
+     "label": "26:12 · lap 11 · Offtrack · coach: \"Speaker's Corner again — that's four times now. Brake earlier, bleed the speed before turn-in, keep it on the track.\" (39 s late)"
+    },
+    {
+     "lane": "spotter",
+     "t": 1573.2833333337214,
+     "status": "on_time",
+     "call_id": "c1881",
+     "label": "26:13 · lap 11 · Incident · spotter: \"Incident, that's 1x.\" (on time)"
+    },
+    {
+     "lane": "strategist",
+     "t": 1645.2500000003226,
+     "status": "late",
+     "call_id": "c1973",
+     "label": "27:25 · lap 12 · Pit window closing · strategist: \"Box this lap, fuel only, 17.4 litres. Rejoin traffic unknown, no gaps data.\" (40 s late)"
+    },
+    {
+     "lane": "you",
+     "t": 1647.000000000321,
+     "status": "asked",
+     "call_id": "c1984",
+     "label": "27:27 · lap 12 · You asked \"Anyone close enough to attack me?\""
+    },
+    {
+     "lane": "spotter",
+     "t": 1647.000000000321,
+     "status": "on_time",
+     "call_id": "c1984",
+     "label": "27:27 · lap 12 · You asked · spotter: \"No gaps this session, can't see the cars around you. Hold your line.\" (on time)"
+    },
+    {
+     "lane": "coach",
+     "t": 1714.3333333335931,
+     "status": "late",
+     "call_id": "c2074",
+     "label": "28:34 · lap 12 · Offtrack · coach: \"Speaker's Corner again, five times now. After the stop: brake earlier, bleed speed before turn-in, keep it on the road.\" (82 s late)"
+    },
+    {
+     "lane": "strategist",
+     "t": 1731.6833333335774,
+     "status": "on_time",
+     "call_id": "c2098",
+     "label": "28:51 · lap 12 · Fuel critical · strategist: \"Box this lap, box this lap. Fuel only, 17.4 litres. Rejoin traffic unknown, no gap data.\" (on time)"
+    },
+    {
+     "lane": "race_control",
+     "t": 1769.6833333335428,
+     "status": "on_time",
+     "call_id": "c2150",
+     "label": "29:29 · lap 12 · Track limits · race control: \"Track limits, 3 offs in 3 laps.\" (on time)"
+    },
+    {
+     "lane": "spotter",
+     "t": 1770.633333333542,
+     "status": "late",
+     "call_id": "c2156",
+     "label": "29:30 · lap 12 · Incident · spotter: \"Incident, that's 2x.\" (9 s late)"
+    },
+    {
+     "lane": "vehicle_engineer",
+     "t": 1787.6166666668598,
+     "status": "late",
+     "call_id": "c2185",
+     "label": "29:47 · lap 12 · Pit entry · vehicle engineer: \"Car's healthy coming in - tyres flat at 55, pressures levelled, engine clean. Fuel only as called. Next set's good to push.\" (27 s late)"
+    },
+    {
+     "lane": "coach",
+     "t": 1883.4333333334394,
+     "status": "on_time",
+     "call_id": "c2311",
+     "label": "31:23 · lap 13 · Recurring issue · coach: \"T4 Speaker's Corner, three laps running off now. Brake earlier, bleed the speed before turn-in, keep it on the road.\" (on time)"
+    },
+    {
+     "lane": "vehicle_engineer",
+     "t": 1883.4333333334394,
+     "status": "late",
+     "call_id": "c2311",
+     "label": "31:23 · lap 13 · Recurring issue · vehicle engineer: \"Car's healthy - engine clean, new tyres settling. Speaker's Corner is three offs in three laps now, that's driving not the car. Brake earlier there.\" (46 s late)"
+    },
+    {
+     "lane": "you",
+     "t": 1956.433333333373,
+     "status": "asked",
+     "call_id": "c2420",
+     "label": "32:36 · lap 14 · You asked \"How many laps to go?\""
+    },
+    {
+     "lane": "strategist",
+     "t": 1956.433333333373,
+     "status": "on_time",
+     "call_id": "c2420",
+     "label": "32:36 · lap 14 · You asked · strategist: \"About 4 laps to go.\" (on time)"
+    },
+    {
+     "lane": "coach",
+     "t": 2080.100000000365,
+     "status": "late",
+     "call_id": "c2549",
+     "label": "34:40 · lap 14 · Offtrack · coach: \"T8 Chicane, you're braking 14 metres late and locking up. Brake earlier, get it stopped, then pick the throttle up.\" (35 s late)"
+    },
+    {
+     "lane": "spotter",
+     "t": 2080.4833333337033,
+     "status": "on_time",
+     "call_id": "c2551",
+     "label": "34:40 · lap 14 · Incident · spotter: \"Incident, that's 3x.\" (on time)"
+    },
+    {
+     "lane": "coach",
+     "t": 2342.53333333704,
+     "status": "late",
+     "call_id": "c2835",
+     "label": "39:02 · lap 16 · Offtrack · coach: \"T7 Campus — that's three offs there now. Brake earlier, then get to full throttle sooner. You're nine metres late on the brakes.\" (43 s late)"
+    },
+    {
+     "lane": "spotter",
+     "t": 2483.683333338837,
+     "status": "on_time",
+     "call_id": "c2996",
+     "label": "41:23 · lap 17 · Incident · spotter: \"Incident, that's 4x.\" (on time)"
+    }
+   ]
+  },
+  {
+   "name": "lanes of the old journal",
+   "module": "pitwall",
+   "fn": "lanes",
+   "args": [
+    {
+     "$calls": {
+      "$input": "journal_air"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "lane": "vehicle_engineer",
+     "t": 22.683333334823445,
+     "status": "dropped",
+     "call_id": "c2",
+     "label": "0:22 · lap 0 · Car health warning · vehicle engineer: \"Standby - I can't back that call with data yet.\" (withheld)"
+    },
+    {
+     "lane": "strategist",
+     "t": 229.68333333489838,
+     "status": "late",
+     "call_id": "c242",
+     "label": "3:49 · lap 2 · Fuel margin low · strategist: \"Box this lap, fuel only, 13.2 litres. We're 3 laps short on fuel, stop is mandatory. Rejoin position unknown - no standings data.\" (88 s late)"
+    },
+    {
+     "lane": "coach",
+     "t": 367.71666666815105,
+     "status": "dropped",
+     "call_id": "c394",
+     "label": "6:07 · lap 2 · Offtrack · coach: \"Brake earlier into the hairpin — you went in 14 metres late and locked up, that's what put you off.\" (dropped)"
+    },
+    {
+     "lane": "vehicle_engineer",
+     "t": 371.5500000014809,
+     "status": "on_time",
+     "call_id": "c405",
+     "label": "6:11 · lap 3 · Tyre out of band · vehicle engineer: \"Pressures are building four kPa per lap across all four tyres - RF is worst. Temps are fine. We'll adjust cold pressures at the stop.\" (on time)"
+    },
+    {
+     "lane": "spotter",
+     "t": 500.81666666803,
+     "status": "on_time",
+     "call_id": "c562",
+     "label": "8:20 · lap 3 · Flag change · spotter: \"Yellow, yellow. No gaps, location unknown. Expect slow traffic ahead, be ready to lift.\" (on time)"
+    },
+    {
+     "lane": "strategist",
+     "t": 500.81666666803,
+     "status": "on_time",
+     "call_id": "c562",
+     "label": "8:20 · lap 3 · Flag change · strategist: \"Box this lap under the yellow, fuel only, 14.8 litres. Stop is mandatory, we're 3 laps short. Rejoin unknown, no standings data.\" (on time)"
+    },
+    {
+     "lane": "strategist",
+     "t": 570.933333334633,
+     "status": "queued",
+     "call_id": "c665",
+     "label": "9:30 · lap 4 · Flag change · strategist: \"Box this lap under the yellow, fuel only, 16.7 litres. Stop is mandatory, we're 3.9 laps short. Rejoin unknown, no standings data.\" (queued)"
+    },
+    {
+     "lane": "spotter",
+     "t": 570.933333334633,
+     "status": "dropped",
+     "call_id": "c665",
+     "label": "9:30 · lap 4 · Flag change · spotter: \"Standby - I can't back that call with data yet.\" (withheld)"
+    },
+    {
+     "lane": "vehicle_engineer",
+     "t": 570.933333334633,
+     "status": "dropped",
+     "call_id": "c665",
+     "label": "9:30 · lap 4 · Flag change · vehicle engineer: \"Box this lap, the front-left is losing pressure.\" (replaced)"
+    }
+   ]
+  },
+  {
+   "name": "lapMarks of the final run",
+   "module": "pitwall",
+   "fn": "lapMarks",
+   "args": [
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    }
+   ],
+   "expect": [
+    [
+     1,
+     81.71666666815342
+    ],
+    [
+     2,
+     227.5833333348967
+    ],
+    [
+     3,
+     371.5500000014809
+    ],
+    [
+     4,
+     513.300000001352
+    ],
+    [
+     5,
+     655.533333334556
+    ],
+    [
+     6,
+     797.4166666677603
+    ],
+    [
+     7,
+     938.0333333342991
+    ],
+    [
+     8,
+     1079.0000000008376
+    ],
+    [
+     9,
+     1222.4333333340405
+    ],
+    [
+     10,
+     1363.4333333339123
+    ],
+    [
+     11,
+     1504.2333333337842
+    ],
+    [
+     12,
+     1645.2500000003226
+    ],
+    [
+     13,
+     1791.5166666668563
+    ],
+    [
+     14,
+     1955.5166666667071
+    ],
+    [
+     15,
+     2096.4166666672395
+    ],
+    [
+     16,
+     2237.400000002368
+    ],
+    [
+     17,
+     2380.4166666708556
+    ],
+    [
+     18,
+     2521.133333339314
+    ]
+   ]
+  },
+  {
+   "name": "lapMarks of the edge journal",
+   "module": "pitwall",
+   "fn": "lapMarks",
+   "args": [
+    {
+     "$calls": {
+      "$input": "waiting"
+     }
+    }
+   ],
+   "expect": [
+    [
+     1,
+     10.0
+    ],
+    [
+     2,
+     20.0
+    ]
+   ]
+  },
+  {
+   "name": "topicCounts of the final run",
+   "module": "pitwall",
+   "fn": "topicCounts",
+   "args": [
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    }
+   ],
+   "expect": {
+    "all": 42,
+    "strategist": 10,
+    "coach": 17,
+    "vehicle_engineer": 7,
+    "spotter": 11,
+    "questions": 10,
+    "trouble": 15
+   }
+  },
+  {
+   "name": "topicCounts of the old journal",
+   "module": "pitwall",
+   "fn": "topicCounts",
+   "args": [
+    {
+     "$calls": {
+      "$input": "journal_air"
+     }
+    }
+   ],
+   "expect": {
+    "all": 9,
+    "strategist": 6,
+    "coach": 1,
+    "vehicle_engineer": 3,
+    "spotter": 2,
+    "questions": 0,
+    "trouble": 4
+   }
+  },
+  {
+   "name": "filterCalls all",
+   "module": "pitwall",
+   "fn": "filterCalls",
+   "args": [
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    },
+    "all"
+   ],
+   "expect": [
+    {
+     "id": "c2996",
+     "seq": 2996,
+     "session_time": 2483.683333338837,
+     "lap": 17,
+     "event_type": "incident",
+     "event_key": "incident",
+     "severity": "critical",
+     "title": "Incident",
+     "detail": "",
+     "payload": {
+      "incidents": 4,
+      "delta": 1,
+      "lap_dist_pct": 0.7227036356925964,
+      "place": {
+       "label": "T7",
+       "name": "Campus",
+       "lap_dist_pct": 0.7227,
+       "provisional": false
+      }
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "spotter",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "33606fd1e05dc905",
+       "agent": "spotter",
+       "text": "Incident, that's 4x.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 2483.683333338837,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c2835",
+     "seq": 2835,
+     "session_time": 2342.53333333704,
+     "lap": 16,
+     "event_type": "offtrack",
+     "event_key": "offtrack",
+     "severity": "advisory",
+     "title": "Offtrack",
+     "detail": "",
+     "payload": {
+      "surface": "off_track",
+      "from": "on_track",
+      "lap_dist_pct": 0.7184537053108215,
+      "speed": 38.976226806640625,
+      "place": {
+       "label": "T7",
+       "name": "Campus",
+       "lap_dist_pct": 0.7185,
+       "provisional": false
+      }
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "coach",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "coach-11",
+       "agent": "coach",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 2342.53333333704,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_recent_detector_events",
+        "get_corner_detail"
+       ],
+       "latency_ms": 21605.52,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "074031ab8cd7953e"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "074031ab8cd7953e",
+       "agent": "coach",
+       "text": "T7 Campus — that's three offs there now. Brake earlier, then get to full throttle sooner. You're nine metres late on the brakes.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 43.2,
+       "reason": null,
+       "air_time": 2385.73333333759,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c2551",
+     "seq": 2551,
+     "session_time": 2080.4833333337033,
+     "lap": 14,
+     "event_type": "incident",
+     "event_key": "incident",
+     "severity": "critical",
+     "title": "Incident",
+     "detail": "",
+     "payload": {
+      "incidents": 3,
+      "delta": 1,
+      "lap_dist_pct": 0.9099738001823425,
+      "place": {
+       "label": "T8",
+       "name": "Chicane",
+       "lap_dist_pct": 0.91,
+       "provisional": false
+      }
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "spotter",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "8ad384db11895447",
+       "agent": "spotter",
+       "text": "Incident, that's 3x.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 2080.950000000376,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c2549",
+     "seq": 2549,
+     "session_time": 2080.100000000365,
+     "lap": 14,
+     "event_type": "offtrack",
+     "event_key": "offtrack",
+     "severity": "advisory",
+     "title": "Offtrack",
+     "detail": "",
+     "payload": {
+      "surface": "off_track",
+      "from": "on_track",
+      "lap_dist_pct": 0.9062455296516418,
+      "speed": 67.22502899169922,
+      "place": {
+       "label": "T8",
+       "name": "Chicane",
+       "lap_dist_pct": 0.9062,
+       "provisional": false
+      }
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "coach",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "coach-10",
+       "agent": "coach",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 2080.100000000365,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_recent_detector_events",
+        "get_corner_detail"
+       ],
+       "latency_ms": 17400.18,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "f8bbee2daaa1a173"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "f8bbee2daaa1a173",
+       "agent": "coach",
+       "text": "T8 Chicane, you're braking 14 metres late and locking up. Brake earlier, get it stopped, then pick the throttle up.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 34.8,
+       "reason": null,
+       "air_time": 2114.900000000808,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c2420",
+     "seq": 2420,
+     "session_time": 1956.433333333373,
+     "lap": 14,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"How many laps to go?\"",
+     "payload": {
+      "text": "How many laps to go?",
+      "source": "text",
+      "question_id": "a1df118e028779bb",
+      "owner": "strategist",
+      "intent": "laps_to_go",
+      "matched": true,
+      "answered_by": "template"
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "2b1bca75f0d72018",
+       "agent": "strategist",
+       "text": "About 4 laps to go.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 1956.433333333373,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c2311",
+     "seq": 2311,
+     "session_time": 1883.4333333334394,
+     "lap": 13,
+     "event_type": "recurring_issue",
+     "event_key": "recurring_issue",
+     "severity": "advisory",
+     "title": "Recurring issue",
+     "detail": "",
+     "payload": {
+      "issue": "offtrack",
+      "corner": "C09",
+      "occurrences": 3,
+      "threshold": 3,
+      "window_laps": 5,
+      "laps": [
+       11,
+       12,
+       13
+      ],
+      "first_lap": 11,
+      "last_lap": 13,
+      "lap_dist_pct_from": 0.4794,
+      "lap_dist_pct_to": 0.4806,
+      "mean_speed": 42.58,
+      "place": {
+       "label": "T4",
+       "name": "Speaker's Corner",
+       "lap_dist_pct": 0.48,
+       "provisional": false
+      }
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "vehicle_engineer",
+       "status": "took",
+       "reason": null
+      },
+      {
+       "agent": "coach",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "coach-9",
+       "agent": "coach",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1883.4333333334394,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_recent_detector_events",
+        "get_corner_detail"
+       ],
+       "latency_ms": 10345.64,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "a0224995c0c07cfc"
+      },
+      {
+       "run_id": "vehicle_engineer-6",
+       "agent": "vehicle_engineer",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1883.4333333334394,
+       "outcome": "radio",
+       "turns": 2,
+       "tools": [
+        "get_car_health",
+        "get_tyre_trend",
+        "get_recent_detector_events"
+       ],
+       "latency_ms": 23183.85,
+       "checks": [
+        {
+         "ok": false,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": true
+        },
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": true,
+         "too_long": false
+        }
+       ],
+       "fact_check": "fixed",
+       "message_id": "13fc945f0305dcaf"
+      }
+     ],
+     "fact_check": "fixed",
+     "radio": [
+      {
+       "message_id": "a0224995c0c07cfc",
+       "agent": "coach",
+       "text": "T4 Speaker's Corner, three laps running off now. Brake earlier, bleed the speed before turn-in, keep it on the road.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 1904.1166666667539,
+       "instant": false
+      },
+      {
+       "message_id": "13fc945f0305dcaf",
+       "agent": "vehicle_engineer",
+       "text": "Car's healthy - engine clean, new tyres settling. Speaker's Corner is three offs in three laps now, that's driving not the car. Brake earlier there.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 46.4,
+       "reason": null,
+       "air_time": 1930.6666666667297,
+       "instant": false
+      }
+     ],
+     "replaced": [
+      {
+       "agent": "coach",
+       "event_type": "offtrack"
+      }
+     ],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c2310",
+     "seq": 2310,
+     "session_time": 1883.4333333334394,
+     "lap": 13,
+     "event_type": "offtrack",
+     "event_key": "offtrack",
+     "severity": "advisory",
+     "title": "Offtrack",
+     "detail": "",
+     "payload": {
+      "surface": "off_track",
+      "from": "on_track",
+      "lap_dist_pct": 0.48055896162986755,
+      "speed": 43.225257873535156,
+      "place": {
+       "label": "T4",
+       "name": "Speaker's Corner",
+       "lap_dist_pct": 0.4806,
+       "provisional": false
+      }
+     },
+     "route": "skipped",
+     "agents": [
+      {
+       "agent": "coach",
+       "status": "dropped",
+       "reason": "recurring_issue"
+      }
+     ],
+     "runs": [],
+     "fact_check": "none",
+     "radio": [],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c2185",
+     "seq": 2185,
+     "session_time": 1787.6166666668598,
+     "lap": 12,
+     "event_type": "pit_entry",
+     "event_key": "pit_entry",
+     "severity": "info",
+     "title": "Pit entry",
+     "detail": "",
+     "payload": {
+      "lap": 12,
+      "stint": 1,
+      "fuel": 4.4555277824401855
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "vehicle_engineer",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "vehicle_engineer-5",
+       "agent": "vehicle_engineer",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1787.6166666668598,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_car_health",
+        "get_tyre_trend",
+        "get_recent_detector_events"
+       ],
+       "latency_ms": 12345.76,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "ce3982e13c55898b"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "ce3982e13c55898b",
+       "agent": "vehicle_engineer",
+       "text": "Car's healthy coming in - tyres flat at 55, pressures levelled, engine clean. Fuel only as called. Next set's good to push.",
+       "priority": "info",
+       "status": "late",
+       "late_by_s": 26.5,
+       "reason": null,
+       "air_time": 1814.1166666668357,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c2156",
+     "seq": 2156,
+     "session_time": 1770.633333333542,
+     "lap": 12,
+     "event_type": "incident",
+     "event_key": "incident",
+     "severity": "critical",
+     "title": "Incident",
+     "detail": "",
+     "payload": {
+      "incidents": 2,
+      "delta": 1,
+      "lap_dist_pct": 0.9099446535110474,
+      "place": {
+       "label": "T8",
+       "name": "Chicane",
+       "lap_dist_pct": 0.9099,
+       "provisional": false
+      }
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "spotter",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "0339fc14ec18e147",
+       "agent": "spotter",
+       "text": "Incident, that's 2x.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 8.9,
+       "reason": null,
+       "air_time": 1779.5166666668672,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c2150",
+     "seq": 2150,
+     "session_time": 1769.6833333335428,
+     "lap": 12,
+     "event_type": "track_limits",
+     "event_key": "track_limits",
+     "severity": "advisory",
+     "title": "Track limits",
+     "detail": "",
+     "payload": {
+      "offs": 3,
+      "window_laps": 3,
+      "threshold": 3,
+      "laps": [
+       11,
+       12
+      ],
+      "incidents": 1,
+      "incident_limit": null,
+      "incidents_remaining": null,
+      "approach_margin": 8
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "race_control",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "97ef71bd59e25235",
+       "agent": "race_control",
+       "text": "Track limits, 3 offs in 3 laps.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 1773.9166666668723,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c2149",
+     "seq": 2149,
+     "session_time": 1769.6833333335428,
+     "lap": 12,
+     "event_type": "offtrack",
+     "event_key": "offtrack",
+     "severity": "advisory",
+     "title": "Offtrack",
+     "detail": "",
+     "payload": {
+      "surface": "off_track",
+      "from": "on_track",
+      "lap_dist_pct": 0.9004090428352356,
+      "speed": 69.3866958618164,
+      "place": {
+       "label": "T8",
+       "name": "Chicane",
+       "lap_dist_pct": 0.9004,
+       "provisional": false
+      }
+     },
+     "route": "skipped",
+     "agents": [
+      {
+       "agent": "coach",
+       "status": "skipped",
+       "reason": "cooldown"
+      }
+     ],
+     "runs": [],
+     "fact_check": "none",
+     "radio": [],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c2098",
+     "seq": 2098,
+     "session_time": 1731.6833333335774,
+     "lap": 12,
+     "event_type": "fuel_critical",
+     "event_key": "fuel_critical",
+     "severity": "critical",
+     "title": "Fuel critical",
+     "detail": "",
+     "payload": {
+      "lap": 12,
+      "level": 5.952043533325195,
+      "laps_remaining": 1.497
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "strategist-7",
+       "agent": "strategist",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1731.6833333335774,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_fuel_projection",
+        "simulate_pit_outcome"
+       ],
+       "latency_ms": 14717.19,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "601e25382f12e588"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "601e25382f12e588",
+       "agent": "strategist",
+       "text": "Box this lap, box this lap. Fuel only, 17.4 litres. Rejoin traffic unknown, no gap data.",
+       "priority": "critical",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 1761.116666666884,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c2074",
+     "seq": 2074,
+     "session_time": 1714.3333333335931,
+     "lap": 12,
+     "event_type": "offtrack",
+     "event_key": "offtrack",
+     "severity": "advisory",
+     "title": "Offtrack",
+     "detail": "",
+     "payload": {
+      "surface": "off_track",
+      "from": "on_track",
+      "lap_dist_pct": 0.4802095592021942,
+      "speed": 42.89956283569336,
+      "place": {
+       "label": "T4",
+       "name": "Speaker's Corner",
+       "lap_dist_pct": 0.4802,
+       "provisional": false
+      }
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "coach",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "coach-8",
+       "agent": "coach",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1714.3333333335931,
+       "outcome": "radio",
+       "turns": 3,
+       "tools": [
+        "get_recent_detector_events",
+        "get_corner_detail"
+       ],
+       "latency_ms": 41090.81,
+       "checks": [
+        {
+         "ok": false,
+         "unsupported": [
+          "17.4"
+         ],
+         "reasons": [
+          "17.4 (that is the strategist's figure from the radio, not in your data: refer to the strategist's call without the number)"
+         ],
+         "repaired": false,
+         "too_long": false
+        },
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": true,
+         "too_long": false
+        }
+       ],
+       "fact_check": "fixed",
+       "message_id": "85ec059cde8fcfdc"
+      }
+     ],
+     "fact_check": "fixed",
+     "radio": [
+      {
+       "message_id": "85ec059cde8fcfdc",
+       "agent": "coach",
+       "text": "Speaker's Corner again, five times now. After the stop: brake earlier, bleed speed before turn-in, keep it on the road.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 82.2,
+       "reason": null,
+       "air_time": 1796.5166666668517,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1984",
+     "seq": 1984,
+     "session_time": 1647.000000000321,
+     "lap": 12,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"Anyone close enough to attack me?\"",
+     "payload": {
+      "text": "Anyone close enough to attack me?",
+      "source": "text",
+      "question_id": "6f15e408ace76dc8",
+      "owner": "spotter",
+      "intent": null,
+      "matched": true,
+      "answered_by": "agent"
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "spotter",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "spotter-1",
+       "agent": "spotter",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1647.000000000321,
+       "outcome": "radio",
+       "turns": 2,
+       "tools": [
+        "get_standings_around_player",
+        "get_recent_detector_events"
+       ],
+       "latency_ms": 11710.29,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "54cd5af993328abe"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "54cd5af993328abe",
+       "agent": "spotter",
+       "text": "No gaps this session, can't see the cars around you. Hold your line.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 1670.4166666669664,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1973",
+     "seq": 1973,
+     "session_time": 1645.2500000003226,
+     "lap": 12,
+     "event_type": "pit_window_closing",
+     "event_key": "pit_window_closing",
+     "severity": "advisory",
+     "title": "Pit window closing",
+     "detail": "",
+     "payload": {
+      "lap": 12,
+      "latest_lap": 13,
+      "laps_remaining": 2.127,
+      "per_lap": 3.975
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "strategist-6",
+       "agent": "strategist",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1645.2500000003226,
+       "outcome": "radio",
+       "turns": 2,
+       "tools": [
+        "get_fuel_projection",
+        "simulate_pit_outcome"
+       ],
+       "latency_ms": 20000.2,
+       "checks": [
+        {
+         "ok": false,
+         "unsupported": [
+          "14"
+         ],
+         "reasons": [
+          "14 (lap number) (no lap figure in the data matches)"
+         ],
+         "repaired": false,
+         "too_long": false
+        },
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": true,
+         "too_long": false
+        }
+       ],
+       "fact_check": "fixed",
+       "message_id": "68f7ff15c6ed56eb"
+      }
+     ],
+     "fact_check": "fixed",
+     "radio": [
+      {
+       "message_id": "68f7ff15c6ed56eb",
+       "agent": "strategist",
+       "text": "Box this lap, fuel only, 17.4 litres. Rejoin traffic unknown, no gaps data.",
+       "priority": "critical",
+       "status": "late",
+       "late_by_s": 40.3,
+       "reason": null,
+       "air_time": 1686.550000000285,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1881",
+     "seq": 1881,
+     "session_time": 1573.2833333337214,
+     "lap": 11,
+     "event_type": "incident",
+     "event_key": "incident",
+     "severity": "critical",
+     "title": "Incident",
+     "detail": "",
+     "payload": {
+      "incidents": 1,
+      "delta": 1,
+      "lap_dist_pct": 0.4831012189388275,
+      "place": {
+       "label": "T4",
+       "name": "Speaker's Corner",
+       "lap_dist_pct": 0.4831,
+       "provisional": false
+      }
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "spotter",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "821180a1c91f0e14",
+       "agent": "spotter",
+       "text": "Incident, that's 1x.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 1573.4833333337212,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1879",
+     "seq": 1879,
+     "session_time": 1572.683333333722,
+     "lap": 11,
+     "event_type": "offtrack",
+     "event_key": "offtrack",
+     "severity": "advisory",
+     "title": "Offtrack",
+     "detail": "",
+     "payload": {
+      "surface": "off_track",
+      "from": "on_track",
+      "lap_dist_pct": 0.4794435203075409,
+      "speed": 41.615421295166016,
+      "place": {
+       "label": "T4",
+       "name": "Speaker's Corner",
+       "lap_dist_pct": 0.4794,
+       "provisional": false
+      }
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "coach",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "coach-7",
+       "agent": "coach",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1572.683333333722,
+       "outcome": "radio",
+       "turns": 2,
+       "tools": [
+        "get_recent_detector_events",
+        "get_corner_detail"
+       ],
+       "latency_ms": 19394.79,
+       "checks": [
+        {
+         "ok": false,
+         "unsupported": [
+          "141.0",
+          "12"
+         ],
+         "reasons": [
+          "141.0 laps (no laps figure in the data matches; 141 is race_state.player.last_lap_time (s))",
+          "12 (that is the strategist's figure from the radio, not in your data: refer to the strategist's call without the number)"
+         ],
+         "repaired": false,
+         "too_long": false
+        },
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": true,
+         "too_long": false
+        }
+       ],
+       "fact_check": "fixed",
+       "message_id": "1ee9cb58a30c081b"
+      }
+     ],
+     "fact_check": "fixed",
+     "radio": [
+      {
+       "message_id": "1ee9cb58a30c081b",
+       "agent": "coach",
+       "text": "Speaker's Corner again — that's four times now. Brake earlier, bleed the speed before turn-in, keep it on the track.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 38.8,
+       "reason": null,
+       "air_time": 1611.46666666702,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1664",
+     "seq": 1664,
+     "session_time": 1364.4833333339113,
+     "lap": 10,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"What position am I in?\"",
+     "payload": {
+      "text": "What position am I in?",
+      "source": "text",
+      "question_id": "cbdef09ceabd6925",
+      "owner": "spotter",
+      "intent": "position",
+      "matched": true,
+      "answered_by": "template"
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "spotter",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "405f4f898600cf02",
+       "agent": "spotter",
+       "text": "P5.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 1364.4833333339113,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1346",
+     "seq": 1346,
+     "session_time": 1081.6833333341685,
+     "lap": 8,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"What's the plan for our stop?\"",
+     "payload": {
+      "text": "What's the plan for our stop?",
+      "source": "text",
+      "question_id": "f958bf998cd8c71a",
+      "owner": "strategist",
+      "intent": null,
+      "matched": true,
+      "answered_by": "agent"
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "strategist-5",
+       "agent": "strategist",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1081.6833333341685,
+       "outcome": "radio",
+       "turns": 2,
+       "tools": [
+        "get_fuel_projection",
+        "simulate_pit_outcome"
+       ],
+       "latency_ms": 32459.87,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "733af434a984344f"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "733af434a984344f",
+       "agent": "strategist",
+       "text": "One stop, lap 12, fuel only - 16.3 litres. That's four laps away. Rejoin traffic unknown, no gaps data. Keep the pace steady.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 64.9,
+       "reason": null,
+       "air_time": 1165.4666666674257,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1331",
+     "seq": 1331,
+     "session_time": 1079.0000000008376,
+     "lap": 8,
+     "event_type": "stint_lap_milestone",
+     "event_key": "stint_lap_milestone",
+     "severity": "info",
+     "title": "Stint lap milestone",
+     "detail": "",
+     "payload": {
+      "lap": 7,
+      "stint": 1,
+      "laps_on_tyres": 5,
+      "every": 5,
+      "lap_time": 140.967,
+      "fuel_per_lap": 3.861
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "took",
+       "reason": null
+      },
+      {
+       "agent": "coach",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "strategist-4",
+       "agent": "strategist",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1079.0000000008376,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_fuel_projection",
+        "simulate_pit_outcome"
+       ],
+       "latency_ms": 10353.69,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "0612afcbc758bbeb"
+      },
+      {
+       "run_id": "coach-6",
+       "agent": "coach",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1079.0000000008376,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_recent_detector_events",
+        "get_corner_detail"
+       ],
+       "latency_ms": 13023.2,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "0a43edd6d69b8212"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "0612afcbc758bbeb",
+       "agent": "strategist",
+       "text": "Plan stands: one stop, lap 12, 16.2 litres. Tyres flat, fuel on target. Keep it clean through Speaker's Corner.",
+       "priority": "info",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 1100.5833333341513,
+       "instant": false
+      },
+      {
+       "message_id": "0a43edd6d69b8212",
+       "agent": "coach",
+       "text": "Speaker's Corner again — three laps running wide. Brake earlier, bleed the speed before turn-in, keep it on the track.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 36.5,
+       "reason": null,
+       "air_time": 1115.7833333341375,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1279",
+     "seq": 1279,
+     "session_time": 1040.8000000008724,
+     "lap": 7,
+     "event_type": "offtrack",
+     "event_key": "offtrack",
+     "severity": "advisory",
+     "title": "Offtrack",
+     "detail": "",
+     "payload": {
+      "surface": "off_track",
+      "from": "on_track",
+      "lap_dist_pct": 0.7188966870307922,
+      "speed": 40.521331787109375,
+      "place": {
+       "label": "T7",
+       "name": "Campus",
+       "lap_dist_pct": 0.7189,
+       "provisional": false
+      }
+     },
+     "route": "skipped",
+     "agents": [
+      {
+       "agent": "coach",
+       "status": "skipped",
+       "reason": "cooldown"
+      }
+     ],
+     "runs": [],
+     "fact_check": "none",
+     "radio": [],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1223",
+     "seq": 1223,
+     "session_time": 1006.5000000009035,
+     "lap": 7,
+     "event_type": "recurring_issue",
+     "event_key": "recurring_issue",
+     "severity": "advisory",
+     "title": "Recurring issue",
+     "detail": "",
+     "payload": {
+      "issue": "offtrack",
+      "corner": "C09",
+      "occurrences": 3,
+      "threshold": 3,
+      "window_laps": 5,
+      "laps": [
+       5,
+       6,
+       7
+      ],
+      "first_lap": 5,
+      "last_lap": 7,
+      "lap_dist_pct_from": 0.4801,
+      "lap_dist_pct_to": 0.4809,
+      "mean_speed": 42.894,
+      "place": {
+       "label": "T4",
+       "name": "Speaker's Corner",
+       "lap_dist_pct": 0.4805,
+       "provisional": false
+      }
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "vehicle_engineer",
+       "status": "took",
+       "reason": null
+      },
+      {
+       "agent": "coach",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "coach-5",
+       "agent": "coach",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1006.5000000009035,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_recent_detector_events",
+        "get_corner_detail"
+       ],
+       "latency_ms": 10599.88,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "fc3a0807d6c2c6c4"
+      },
+      {
+       "run_id": "vehicle_engineer-4",
+       "agent": "vehicle_engineer",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1006.5000000009035,
+       "outcome": "radio",
+       "turns": 2,
+       "tools": [
+        "get_car_health",
+        "get_tyre_trend",
+        "get_recent_detector_events",
+        "get_corner_detail"
+       ],
+       "latency_ms": 17094.99,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "4acd487d046a794c"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "fc3a0807d6c2c6c4",
+       "agent": "coach",
+       "text": "Speaker's Corner again — three laps running wide. Brake earlier, carry more speed in, hold 139 at the apex.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 1027.6833333342177,
+       "instant": false
+      },
+      {
+       "message_id": "4acd487d046a794c",
+       "agent": "vehicle_engineer",
+       "text": "Car's clean at Speaker's Corner - tyres flat, no lock-up. Those three offs are entry speed, not the car. Keep it tidy.",
+       "priority": "info",
+       "status": "late",
+       "late_by_s": 35.6,
+       "reason": null,
+       "air_time": 1042.9000000008705,
+       "instant": false
+      }
+     ],
+     "replaced": [
+      {
+       "agent": "coach",
+       "event_type": "offtrack"
+      }
+     ],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1222",
+     "seq": 1222,
+     "session_time": 1006.5000000009035,
+     "lap": 7,
+     "event_type": "offtrack",
+     "event_key": "offtrack",
+     "severity": "advisory",
+     "title": "Offtrack",
+     "detail": "",
+     "payload": {
+      "surface": "off_track",
+      "from": "on_track",
+      "lap_dist_pct": 0.48088207840919495,
+      "speed": 44.12501907348633,
+      "place": {
+       "label": "T4",
+       "name": "Speaker's Corner",
+       "lap_dist_pct": 0.4809,
+       "provisional": false
+      }
+     },
+     "route": "skipped",
+     "agents": [
+      {
+       "agent": "coach",
+       "status": "dropped",
+       "reason": "recurring_issue"
+      }
+     ],
+     "runs": [],
+     "fact_check": "none",
+     "radio": [],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1148",
+     "seq": 1148,
+     "session_time": 939.7666666676308,
+     "lap": 7,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"Tyre temps?\"",
+     "payload": {
+      "text": "Tyre temps?",
+      "source": "text",
+      "question_id": "d29b4e4614344d30",
+      "owner": "vehicle_engineer",
+      "intent": "tyre_temps",
+      "matched": true,
+      "answered_by": "template"
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "vehicle_engineer",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "463ec9539c219c64",
+       "agent": "vehicle_engineer",
+       "text": "Fronts 55 and 56, rears 55 and 55.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 939.7833333342975,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1091",
+     "seq": 1091,
+     "session_time": 900.5333333343332,
+     "lap": 6,
+     "event_type": "track_limits",
+     "event_key": "track_limits",
+     "severity": "advisory",
+     "title": "Track limits",
+     "detail": "",
+     "payload": {
+      "offs": 3,
+      "window_laps": 3,
+      "threshold": 3,
+      "laps": [
+       5,
+       6
+      ],
+      "incidents": 0,
+      "incident_limit": null,
+      "incidents_remaining": null,
+      "approach_margin": 8
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "race_control",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "51ca3cad9abe4f57",
+       "agent": "race_control",
+       "text": "Track limits, 3 offs in 3 laps.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 5.4,
+       "reason": null,
+       "air_time": 905.9666666676616,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1090",
+     "seq": 1090,
+     "session_time": 900.5333333343332,
+     "lap": 6,
+     "event_type": "offtrack",
+     "event_key": "offtrack",
+     "severity": "advisory",
+     "title": "Offtrack",
+     "detail": "",
+     "payload": {
+      "surface": "off_track",
+      "from": "on_track",
+      "lap_dist_pct": 0.7223225235939026,
+      "speed": 43.68309783935547,
+      "place": {
+       "label": "T7",
+       "name": "Campus",
+       "lap_dist_pct": 0.7223,
+       "provisional": false
+      }
+     },
+     "route": "skipped",
+     "agents": [
+      {
+       "agent": "coach",
+       "status": "skipped",
+       "reason": "cooldown"
+      }
+     ],
+     "runs": [],
+     "fact_check": "none",
+     "radio": [],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1044",
+     "seq": 1044,
+     "session_time": 865.6000000010316,
+     "lap": 6,
+     "event_type": "offtrack",
+     "event_key": "offtrack",
+     "severity": "advisory",
+     "title": "Offtrack",
+     "detail": "",
+     "payload": {
+      "surface": "off_track",
+      "from": "on_track",
+      "lap_dist_pct": 0.48037588596343994,
+      "speed": 41.594818115234375,
+      "place": {
+       "label": "T4",
+       "name": "Speaker's Corner",
+       "lap_dist_pct": 0.4804,
+       "provisional": false
+      }
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "coach",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "coach-4",
+       "agent": "coach",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 865.6000000010316,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_recent_detector_events",
+        "get_corner_detail"
+       ],
+       "latency_ms": 12180.82,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "768b5b060138cca3"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "768b5b060138cca3",
+       "agent": "coach",
+       "text": "Speaker's Corner again — that's two laps running wide. Brake earlier, get it back to the reference minimum before turn-in.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 889.9666666676761,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c965",
+     "seq": 965,
+     "session_time": 798.3000000010928,
+     "lap": 6,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"Where am I losing time?\"",
+     "payload": {
+      "text": "Where am I losing time?",
+      "source": "text",
+      "question_id": "2cbd2835a1ffe22f",
+      "owner": "coach",
+      "intent": null,
+      "matched": true,
+      "answered_by": "agent"
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "coach",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "coach-3",
+       "agent": "coach",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 798.3000000010928,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_recent_detector_events",
+        "get_corner_detail"
+       ],
+       "latency_ms": 11463.14,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "d3ddf3b5d78e9aac"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "d3ddf3b5d78e9aac",
+       "agent": "coach",
+       "text": "The Chicane is costing you two and a half tenths. Brake earlier, no lock-up, and pick up full throttle sooner on the exit.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 821.2166666677387,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c874",
+     "seq": 874,
+     "session_time": 724.2000000011602,
+     "lap": 5,
+     "event_type": "offtrack",
+     "event_key": "offtrack",
+     "severity": "advisory",
+     "title": "Offtrack",
+     "detail": "",
+     "payload": {
+      "surface": "off_track",
+      "from": "on_track",
+      "lap_dist_pct": 0.48010456562042236,
+      "speed": 42.96210479736328,
+      "place": {
+       "label": "C09",
+       "name": null,
+       "lap_dist_pct": 0.4801,
+       "provisional": true
+      }
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "coach",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "coach-2",
+       "agent": "coach",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 724.2000000011602,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_recent_detector_events",
+        "get_corner_detail"
+       ],
+       "latency_ms": 10487.51,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "a8eb40d21f877591"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "a8eb40d21f877591",
+       "agent": "coach",
+       "text": "That was Speaker's Corner - brake a touch earlier and carry the speed through. You were eight under your reference there.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 745.1666666678078,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c795",
+     "seq": 795,
+     "session_time": 657.4500000012209,
+     "lap": 5,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"How are the tyres holding up?\"",
+     "payload": {
+      "text": "How are the tyres holding up?",
+      "source": "text",
+      "question_id": "c9bc4bbb4abb0c9f",
+      "owner": "vehicle_engineer",
+      "intent": null,
+      "matched": true,
+      "answered_by": "agent"
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "vehicle_engineer",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "vehicle_engineer-3",
+       "agent": "vehicle_engineer",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 657.4500000012209,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_car_health",
+        "get_tyre_trend",
+        "get_recent_detector_events"
+       ],
+       "latency_ms": 13587.37,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "67a8ceb34f50ea76"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "67a8ceb34f50ea76",
+       "agent": "vehicle_engineer",
+       "text": "Tyres are fine. Temps flat at 55, pressures still building about 4 kPa a lap from cold. Keep running, nothing to manage.",
+       "priority": "info",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 684.6166666678629,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c695",
+     "seq": 695,
+     "session_time": 573.6166666679638,
+     "lap": 4,
+     "event_type": "flag_change",
+     "event_key": "flag_change:green",
+     "severity": "info",
+     "title": "Flag change",
+     "detail": "",
+     "payload": {
+      "from": "yellow",
+      "to": "green",
+      "active": [
+       "servicible",
+       "start_hidden"
+      ]
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "strategist-3",
+       "agent": "strategist",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 573.6166666679638,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_fuel_projection",
+        "simulate_pit_outcome"
+       ],
+       "latency_ms": 10978.52,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "bc2d97ecdabab6c6"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "bc2d97ecdabab6c6",
+       "agent": "strategist",
+       "text": "Green flag, back racing. Plan stands: one stop, lap 13, 15 litres. Fuel number still learning.",
+       "priority": "info",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 595.5666666679439,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c686",
+     "seq": 686,
+     "session_time": 570.933333334633,
+     "lap": 4,
+     "event_type": "flag_change",
+     "event_key": "flag_change:yellow",
+     "severity": "critical",
+     "title": "Flag change",
+     "detail": "",
+     "payload": {
+      "from": "green",
+      "to": "yellow",
+      "active": [
+       "yellow_waving",
+       "servicible",
+       "start_hidden"
+      ]
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "spotter",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "827e665f245fd8e2",
+       "agent": "spotter",
+       "text": "Yellow flag, careful.",
+       "priority": "critical",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 570.933333334633,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c618",
+     "seq": 618,
+     "session_time": 514.2833333346845,
+     "lap": 4,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"What was my last lap?\"",
+     "payload": {
+      "text": "What was my last lap?",
+      "source": "text",
+      "question_id": "2f325689296673ee",
+      "owner": "coach",
+      "intent": "last_lap",
+      "matched": true,
+      "answered_by": "template"
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "coach",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "9cbdfb2c05462a8a",
+       "agent": "coach",
+       "text": "Last lap 2:24.0.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 514.2833333346845,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c600",
+     "seq": 600,
+     "session_time": 510.73333333468764,
+     "lap": 3,
+     "event_type": "flag_change",
+     "event_key": "flag_change:green",
+     "severity": "info",
+     "title": "Flag change",
+     "detail": "",
+     "payload": {
+      "from": "yellow",
+      "to": "green",
+      "active": [
+       "servicible",
+       "start_hidden"
+      ]
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "strategist-2",
+       "agent": "strategist",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 510.73333333468764,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_fuel_projection",
+        "simulate_pit_outcome"
+       ],
+       "latency_ms": 12294.33,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "fd7346d04cf4661f"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "fd7346d04cf4661f",
+       "agent": "strategist",
+       "text": "Green flag. Plan stands: one stop, lap 13, about 15 litres. Fuel number still learning, may move.",
+       "priority": "info",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 535.3166666679987,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c585",
+     "seq": 585,
+     "session_time": 500.81666666803,
+     "lap": 3,
+     "event_type": "flag_change",
+     "event_key": "flag_change:yellow",
+     "severity": "critical",
+     "title": "Flag change",
+     "detail": "",
+     "payload": {
+      "from": "green",
+      "to": "yellow",
+      "active": [
+       "yellow_waving",
+       "servicible",
+       "start_hidden"
+      ]
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "spotter",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "02082afb1a987ad6",
+       "agent": "spotter",
+       "text": "Yellow flag, careful.",
+       "priority": "critical",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 500.81666666803,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c439",
+     "seq": 439,
+     "session_time": 373.28333333481265,
+     "lap": 3,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"What's the gap behind?\"",
+     "payload": {
+      "text": "What's the gap behind?",
+      "source": "text",
+      "question_id": "932242b6723ad5e1",
+      "owner": "spotter",
+      "intent": "gap_behind",
+      "matched": true,
+      "answered_by": "template"
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "spotter",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "52ba4485cbe4931c",
+       "agent": "spotter",
+       "text": "No gap data behind in this session.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 373.28333333481265,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c426",
+     "seq": 426,
+     "session_time": 371.5500000014809,
+     "lap": 3,
+     "event_type": "tyre_out_of_band",
+     "event_key": "tyre_out_of_band",
+     "severity": "advisory",
+     "title": "Tyre out of band",
+     "detail": "",
+     "payload": {
+      "measure": "tyre_pressure_trend",
+      "corner": "RF",
+      "value": 4.184,
+      "threshold": 2.0,
+      "excess": 2.184,
+      "unit": "kPa/lap",
+      "temps_c": {
+       "LF": 55.096466064453125,
+       "RF": 55.5421142578125,
+       "LR": 54.917694091796875,
+       "RR": 55.076263427734375
+      },
+      "pressures": {
+       "LF": 175.65097045898438,
+       "RF": 176.78440856933594,
+       "LR": 174.87442016601562,
+       "RR": 175.71543884277344
+      },
+      "temp_trend_c_per_lap": {
+       "LF": 0.0,
+       "RF": 0.0,
+       "LR": 0.0,
+       "RR": 0.0
+      },
+      "pressure_trend_per_lap": {
+       "LF": 4.0663,
+       "RF": 4.184,
+       "LR": 3.9214,
+       "RR": 3.9583
+      },
+      "stint_laps": 3
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "vehicle_engineer",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "vehicle_engineer-2",
+       "agent": "vehicle_engineer",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 371.5500000014809,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_car_health",
+        "get_tyre_trend",
+        "get_recent_detector_events"
+       ],
+       "latency_ms": 13079.78,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "1de283b26bd3c414"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "1de283b26bd3c414",
+       "agent": "vehicle_engineer",
+       "text": "Pressures are building across all four, RF flagged at 4.2 kPa per lap - that's the cold build, temps are flat. No action, keep running.",
+       "priority": "info",
+       "status": "late",
+       "late_by_s": 27.3,
+       "reason": null,
+       "air_time": 398.8666666681227,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c410",
+     "seq": 410,
+     "session_time": 367.71666666815105,
+     "lap": 2,
+     "event_type": "offtrack",
+     "event_key": "offtrack",
+     "severity": "advisory",
+     "title": "Offtrack",
+     "detail": "",
+     "payload": {
+      "surface": "off_track",
+      "from": "on_track",
+      "lap_dist_pct": 0.9794633984565735,
+      "speed": 27.74091339111328,
+      "place": {
+       "label": "C19",
+       "name": null,
+       "lap_dist_pct": 0.9795,
+       "provisional": true
+      }
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "coach",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "coach-1",
+       "agent": "coach",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 367.71666666815105,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_recent_detector_events",
+        "get_corner_detail"
+       ],
+       "latency_ms": 16548.99,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "6faaf7bb44753ca7"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "6faaf7bb44753ca7",
+       "agent": "coach",
+       "text": "You ran off at the last corner - brake a touch earlier there and get back on the power sooner on exit.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 52.8,
+       "reason": null,
+       "air_time": 420.4833333347697,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c261",
+     "seq": 261,
+     "session_time": 229.31666666823142,
+     "lap": 2,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"How many laps of fuel do I have?\"",
+     "payload": {
+      "text": "How many laps of fuel do I have?",
+      "source": "text",
+      "question_id": "b2de2b8a1ffab7f3",
+      "owner": "strategist",
+      "intent": "fuel_laps",
+      "matched": true,
+      "answered_by": "template"
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "f35d41d6d6f2a284",
+       "agent": "strategist",
+       "text": "12.9 laps of fuel. 3.1 laps short of the flag.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 229.31666666823142,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c248",
+     "seq": 248,
+     "session_time": 227.5833333348967,
+     "lap": 2,
+     "event_type": "fuel_margin_low",
+     "event_key": "fuel_margin_low",
+     "severity": "advisory",
+     "title": "Fuel margin low",
+     "detail": "",
+     "payload": {
+      "lap": 2,
+      "margin_laps": -3.06,
+      "margin_l": -11.285,
+      "threshold_laps": 1.0,
+      "per_lap": 3.6882
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "strategist-1",
+       "agent": "strategist",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 227.5833333348967,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_fuel_projection",
+        "simulate_pit_outcome"
+       ],
+       "latency_ms": 10248.14,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "4db293363d14ba86"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "4db293363d14ba86",
+       "agent": "strategist",
+       "text": "We're short on fuel, one stop needed. Plan is lap 13, about 13 litres. Number may move, still learning fuel.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 248.9333333349137,
+       "instant": false
+      }
+     ],
+     "replaced": [
+      {
+       "agent": "strategist",
+       "event_type": "pit_window_open"
+      }
+     ],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c246",
+     "seq": 246,
+     "session_time": 227.5833333348967,
+     "lap": 2,
+     "event_type": "pit_window_open",
+     "event_key": "pit_window_open",
+     "severity": "advisory",
+     "title": "Pit window open",
+     "detail": "",
+     "payload": {
+      "lap": 2,
+      "earliest_lap": 2,
+      "latest_lap": 13,
+      "laps_remaining": 12.94,
+      "per_lap": 3.6882
+     },
+     "route": "skipped",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "dropped",
+       "reason": "fuel_margin_low"
+      }
+     ],
+     "runs": [],
+     "fact_check": "none",
+     "radio": [],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c5",
+     "seq": 5,
+     "session_time": 22.683333334823445,
+     "lap": 0,
+     "event_type": "car_health_warning",
+     "event_key": "car_health_warning",
+     "severity": "critical",
+     "title": "Car health warning",
+     "detail": "",
+     "payload": {
+      "measure": "engine_warning",
+      "warnings": [
+       "oil_pressure_warning",
+       "engine_stalled"
+      ],
+      "oil_temp_c": 77.0,
+      "water_temp_c": 77.0,
+      "critical": true
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "vehicle_engineer",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "vehicle_engineer-1",
+       "agent": "vehicle_engineer",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 22.683333334823445,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_car_health",
+        "get_tyre_trend",
+        "get_recent_detector_events"
+       ],
+       "latency_ms": 12750.3,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "6f1f481c6956eda4"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "6f1f481c6956eda4",
+       "agent": "vehicle_engineer",
+       "text": "Engine's stalled, oil pressure zero - temps are fine at 77. Restart it and watch oil pressure before the green.",
+       "priority": "critical",
+       "status": "late",
+       "late_by_s": 25.5,
+       "reason": null,
+       "air_time": 48.650000001488635,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    }
+   ]
+  },
+  {
+   "name": "filterCalls strategist",
+   "module": "pitwall",
+   "fn": "filterCalls",
+   "args": [
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    },
+    "strategist"
+   ],
+   "expect": [
+    {
+     "id": "c2420",
+     "seq": 2420,
+     "session_time": 1956.433333333373,
+     "lap": 14,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"How many laps to go?\"",
+     "payload": {
+      "text": "How many laps to go?",
+      "source": "text",
+      "question_id": "a1df118e028779bb",
+      "owner": "strategist",
+      "intent": "laps_to_go",
+      "matched": true,
+      "answered_by": "template"
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "2b1bca75f0d72018",
+       "agent": "strategist",
+       "text": "About 4 laps to go.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 1956.433333333373,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c2098",
+     "seq": 2098,
+     "session_time": 1731.6833333335774,
+     "lap": 12,
+     "event_type": "fuel_critical",
+     "event_key": "fuel_critical",
+     "severity": "critical",
+     "title": "Fuel critical",
+     "detail": "",
+     "payload": {
+      "lap": 12,
+      "level": 5.952043533325195,
+      "laps_remaining": 1.497
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "strategist-7",
+       "agent": "strategist",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1731.6833333335774,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_fuel_projection",
+        "simulate_pit_outcome"
+       ],
+       "latency_ms": 14717.19,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "601e25382f12e588"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "601e25382f12e588",
+       "agent": "strategist",
+       "text": "Box this lap, box this lap. Fuel only, 17.4 litres. Rejoin traffic unknown, no gap data.",
+       "priority": "critical",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 1761.116666666884,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1973",
+     "seq": 1973,
+     "session_time": 1645.2500000003226,
+     "lap": 12,
+     "event_type": "pit_window_closing",
+     "event_key": "pit_window_closing",
+     "severity": "advisory",
+     "title": "Pit window closing",
+     "detail": "",
+     "payload": {
+      "lap": 12,
+      "latest_lap": 13,
+      "laps_remaining": 2.127,
+      "per_lap": 3.975
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "strategist-6",
+       "agent": "strategist",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1645.2500000003226,
+       "outcome": "radio",
+       "turns": 2,
+       "tools": [
+        "get_fuel_projection",
+        "simulate_pit_outcome"
+       ],
+       "latency_ms": 20000.2,
+       "checks": [
+        {
+         "ok": false,
+         "unsupported": [
+          "14"
+         ],
+         "reasons": [
+          "14 (lap number) (no lap figure in the data matches)"
+         ],
+         "repaired": false,
+         "too_long": false
+        },
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": true,
+         "too_long": false
+        }
+       ],
+       "fact_check": "fixed",
+       "message_id": "68f7ff15c6ed56eb"
+      }
+     ],
+     "fact_check": "fixed",
+     "radio": [
+      {
+       "message_id": "68f7ff15c6ed56eb",
+       "agent": "strategist",
+       "text": "Box this lap, fuel only, 17.4 litres. Rejoin traffic unknown, no gaps data.",
+       "priority": "critical",
+       "status": "late",
+       "late_by_s": 40.3,
+       "reason": null,
+       "air_time": 1686.550000000285,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1346",
+     "seq": 1346,
+     "session_time": 1081.6833333341685,
+     "lap": 8,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"What's the plan for our stop?\"",
+     "payload": {
+      "text": "What's the plan for our stop?",
+      "source": "text",
+      "question_id": "f958bf998cd8c71a",
+      "owner": "strategist",
+      "intent": null,
+      "matched": true,
+      "answered_by": "agent"
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "strategist-5",
+       "agent": "strategist",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1081.6833333341685,
+       "outcome": "radio",
+       "turns": 2,
+       "tools": [
+        "get_fuel_projection",
+        "simulate_pit_outcome"
+       ],
+       "latency_ms": 32459.87,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "733af434a984344f"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "733af434a984344f",
+       "agent": "strategist",
+       "text": "One stop, lap 12, fuel only - 16.3 litres. That's four laps away. Rejoin traffic unknown, no gaps data. Keep the pace steady.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 64.9,
+       "reason": null,
+       "air_time": 1165.4666666674257,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1331",
+     "seq": 1331,
+     "session_time": 1079.0000000008376,
+     "lap": 8,
+     "event_type": "stint_lap_milestone",
+     "event_key": "stint_lap_milestone",
+     "severity": "info",
+     "title": "Stint lap milestone",
+     "detail": "",
+     "payload": {
+      "lap": 7,
+      "stint": 1,
+      "laps_on_tyres": 5,
+      "every": 5,
+      "lap_time": 140.967,
+      "fuel_per_lap": 3.861
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "took",
+       "reason": null
+      },
+      {
+       "agent": "coach",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "strategist-4",
+       "agent": "strategist",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1079.0000000008376,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_fuel_projection",
+        "simulate_pit_outcome"
+       ],
+       "latency_ms": 10353.69,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "0612afcbc758bbeb"
+      },
+      {
+       "run_id": "coach-6",
+       "agent": "coach",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1079.0000000008376,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_recent_detector_events",
+        "get_corner_detail"
+       ],
+       "latency_ms": 13023.2,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "0a43edd6d69b8212"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "0612afcbc758bbeb",
+       "agent": "strategist",
+       "text": "Plan stands: one stop, lap 12, 16.2 litres. Tyres flat, fuel on target. Keep it clean through Speaker's Corner.",
+       "priority": "info",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 1100.5833333341513,
+       "instant": false
+      },
+      {
+       "message_id": "0a43edd6d69b8212",
+       "agent": "coach",
+       "text": "Speaker's Corner again — three laps running wide. Brake earlier, bleed the speed before turn-in, keep it on the track.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 36.5,
+       "reason": null,
+       "air_time": 1115.7833333341375,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c695",
+     "seq": 695,
+     "session_time": 573.6166666679638,
+     "lap": 4,
+     "event_type": "flag_change",
+     "event_key": "flag_change:green",
+     "severity": "info",
+     "title": "Flag change",
+     "detail": "",
+     "payload": {
+      "from": "yellow",
+      "to": "green",
+      "active": [
+       "servicible",
+       "start_hidden"
+      ]
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "strategist-3",
+       "agent": "strategist",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 573.6166666679638,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_fuel_projection",
+        "simulate_pit_outcome"
+       ],
+       "latency_ms": 10978.52,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "bc2d97ecdabab6c6"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "bc2d97ecdabab6c6",
+       "agent": "strategist",
+       "text": "Green flag, back racing. Plan stands: one stop, lap 13, 15 litres. Fuel number still learning.",
+       "priority": "info",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 595.5666666679439,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c600",
+     "seq": 600,
+     "session_time": 510.73333333468764,
+     "lap": 3,
+     "event_type": "flag_change",
+     "event_key": "flag_change:green",
+     "severity": "info",
+     "title": "Flag change",
+     "detail": "",
+     "payload": {
+      "from": "yellow",
+      "to": "green",
+      "active": [
+       "servicible",
+       "start_hidden"
+      ]
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "strategist-2",
+       "agent": "strategist",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 510.73333333468764,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_fuel_projection",
+        "simulate_pit_outcome"
+       ],
+       "latency_ms": 12294.33,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "fd7346d04cf4661f"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "fd7346d04cf4661f",
+       "agent": "strategist",
+       "text": "Green flag. Plan stands: one stop, lap 13, about 15 litres. Fuel number still learning, may move.",
+       "priority": "info",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 535.3166666679987,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c261",
+     "seq": 261,
+     "session_time": 229.31666666823142,
+     "lap": 2,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"How many laps of fuel do I have?\"",
+     "payload": {
+      "text": "How many laps of fuel do I have?",
+      "source": "text",
+      "question_id": "b2de2b8a1ffab7f3",
+      "owner": "strategist",
+      "intent": "fuel_laps",
+      "matched": true,
+      "answered_by": "template"
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "f35d41d6d6f2a284",
+       "agent": "strategist",
+       "text": "12.9 laps of fuel. 3.1 laps short of the flag.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 229.31666666823142,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c248",
+     "seq": 248,
+     "session_time": 227.5833333348967,
+     "lap": 2,
+     "event_type": "fuel_margin_low",
+     "event_key": "fuel_margin_low",
+     "severity": "advisory",
+     "title": "Fuel margin low",
+     "detail": "",
+     "payload": {
+      "lap": 2,
+      "margin_laps": -3.06,
+      "margin_l": -11.285,
+      "threshold_laps": 1.0,
+      "per_lap": 3.6882
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "strategist-1",
+       "agent": "strategist",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 227.5833333348967,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_fuel_projection",
+        "simulate_pit_outcome"
+       ],
+       "latency_ms": 10248.14,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "4db293363d14ba86"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "4db293363d14ba86",
+       "agent": "strategist",
+       "text": "We're short on fuel, one stop needed. Plan is lap 13, about 13 litres. Number may move, still learning fuel.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 248.9333333349137,
+       "instant": false
+      }
+     ],
+     "replaced": [
+      {
+       "agent": "strategist",
+       "event_type": "pit_window_open"
+      }
+     ],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c246",
+     "seq": 246,
+     "session_time": 227.5833333348967,
+     "lap": 2,
+     "event_type": "pit_window_open",
+     "event_key": "pit_window_open",
+     "severity": "advisory",
+     "title": "Pit window open",
+     "detail": "",
+     "payload": {
+      "lap": 2,
+      "earliest_lap": 2,
+      "latest_lap": 13,
+      "laps_remaining": 12.94,
+      "per_lap": 3.6882
+     },
+     "route": "skipped",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "dropped",
+       "reason": "fuel_margin_low"
+      }
+     ],
+     "runs": [],
+     "fact_check": "none",
+     "radio": [],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    }
+   ]
+  },
+  {
+   "name": "filterCalls spotter",
+   "module": "pitwall",
+   "fn": "filterCalls",
+   "args": [
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    },
+    "spotter"
+   ],
+   "expect": [
+    {
+     "id": "c2996",
+     "seq": 2996,
+     "session_time": 2483.683333338837,
+     "lap": 17,
+     "event_type": "incident",
+     "event_key": "incident",
+     "severity": "critical",
+     "title": "Incident",
+     "detail": "",
+     "payload": {
+      "incidents": 4,
+      "delta": 1,
+      "lap_dist_pct": 0.7227036356925964,
+      "place": {
+       "label": "T7",
+       "name": "Campus",
+       "lap_dist_pct": 0.7227,
+       "provisional": false
+      }
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "spotter",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "33606fd1e05dc905",
+       "agent": "spotter",
+       "text": "Incident, that's 4x.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 2483.683333338837,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c2551",
+     "seq": 2551,
+     "session_time": 2080.4833333337033,
+     "lap": 14,
+     "event_type": "incident",
+     "event_key": "incident",
+     "severity": "critical",
+     "title": "Incident",
+     "detail": "",
+     "payload": {
+      "incidents": 3,
+      "delta": 1,
+      "lap_dist_pct": 0.9099738001823425,
+      "place": {
+       "label": "T8",
+       "name": "Chicane",
+       "lap_dist_pct": 0.91,
+       "provisional": false
+      }
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "spotter",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "8ad384db11895447",
+       "agent": "spotter",
+       "text": "Incident, that's 3x.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 2080.950000000376,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c2156",
+     "seq": 2156,
+     "session_time": 1770.633333333542,
+     "lap": 12,
+     "event_type": "incident",
+     "event_key": "incident",
+     "severity": "critical",
+     "title": "Incident",
+     "detail": "",
+     "payload": {
+      "incidents": 2,
+      "delta": 1,
+      "lap_dist_pct": 0.9099446535110474,
+      "place": {
+       "label": "T8",
+       "name": "Chicane",
+       "lap_dist_pct": 0.9099,
+       "provisional": false
+      }
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "spotter",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "0339fc14ec18e147",
+       "agent": "spotter",
+       "text": "Incident, that's 2x.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 8.9,
+       "reason": null,
+       "air_time": 1779.5166666668672,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c2150",
+     "seq": 2150,
+     "session_time": 1769.6833333335428,
+     "lap": 12,
+     "event_type": "track_limits",
+     "event_key": "track_limits",
+     "severity": "advisory",
+     "title": "Track limits",
+     "detail": "",
+     "payload": {
+      "offs": 3,
+      "window_laps": 3,
+      "threshold": 3,
+      "laps": [
+       11,
+       12
+      ],
+      "incidents": 1,
+      "incident_limit": null,
+      "incidents_remaining": null,
+      "approach_margin": 8
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "race_control",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "97ef71bd59e25235",
+       "agent": "race_control",
+       "text": "Track limits, 3 offs in 3 laps.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 1773.9166666668723,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1984",
+     "seq": 1984,
+     "session_time": 1647.000000000321,
+     "lap": 12,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"Anyone close enough to attack me?\"",
+     "payload": {
+      "text": "Anyone close enough to attack me?",
+      "source": "text",
+      "question_id": "6f15e408ace76dc8",
+      "owner": "spotter",
+      "intent": null,
+      "matched": true,
+      "answered_by": "agent"
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "spotter",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "spotter-1",
+       "agent": "spotter",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1647.000000000321,
+       "outcome": "radio",
+       "turns": 2,
+       "tools": [
+        "get_standings_around_player",
+        "get_recent_detector_events"
+       ],
+       "latency_ms": 11710.29,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "54cd5af993328abe"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "54cd5af993328abe",
+       "agent": "spotter",
+       "text": "No gaps this session, can't see the cars around you. Hold your line.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 1670.4166666669664,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1881",
+     "seq": 1881,
+     "session_time": 1573.2833333337214,
+     "lap": 11,
+     "event_type": "incident",
+     "event_key": "incident",
+     "severity": "critical",
+     "title": "Incident",
+     "detail": "",
+     "payload": {
+      "incidents": 1,
+      "delta": 1,
+      "lap_dist_pct": 0.4831012189388275,
+      "place": {
+       "label": "T4",
+       "name": "Speaker's Corner",
+       "lap_dist_pct": 0.4831,
+       "provisional": false
+      }
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "spotter",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "821180a1c91f0e14",
+       "agent": "spotter",
+       "text": "Incident, that's 1x.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 1573.4833333337212,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1664",
+     "seq": 1664,
+     "session_time": 1364.4833333339113,
+     "lap": 10,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"What position am I in?\"",
+     "payload": {
+      "text": "What position am I in?",
+      "source": "text",
+      "question_id": "cbdef09ceabd6925",
+      "owner": "spotter",
+      "intent": "position",
+      "matched": true,
+      "answered_by": "template"
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "spotter",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "405f4f898600cf02",
+       "agent": "spotter",
+       "text": "P5.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 1364.4833333339113,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1091",
+     "seq": 1091,
+     "session_time": 900.5333333343332,
+     "lap": 6,
+     "event_type": "track_limits",
+     "event_key": "track_limits",
+     "severity": "advisory",
+     "title": "Track limits",
+     "detail": "",
+     "payload": {
+      "offs": 3,
+      "window_laps": 3,
+      "threshold": 3,
+      "laps": [
+       5,
+       6
+      ],
+      "incidents": 0,
+      "incident_limit": null,
+      "incidents_remaining": null,
+      "approach_margin": 8
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "race_control",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "51ca3cad9abe4f57",
+       "agent": "race_control",
+       "text": "Track limits, 3 offs in 3 laps.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 5.4,
+       "reason": null,
+       "air_time": 905.9666666676616,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c686",
+     "seq": 686,
+     "session_time": 570.933333334633,
+     "lap": 4,
+     "event_type": "flag_change",
+     "event_key": "flag_change:yellow",
+     "severity": "critical",
+     "title": "Flag change",
+     "detail": "",
+     "payload": {
+      "from": "green",
+      "to": "yellow",
+      "active": [
+       "yellow_waving",
+       "servicible",
+       "start_hidden"
+      ]
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "spotter",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "827e665f245fd8e2",
+       "agent": "spotter",
+       "text": "Yellow flag, careful.",
+       "priority": "critical",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 570.933333334633,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c585",
+     "seq": 585,
+     "session_time": 500.81666666803,
+     "lap": 3,
+     "event_type": "flag_change",
+     "event_key": "flag_change:yellow",
+     "severity": "critical",
+     "title": "Flag change",
+     "detail": "",
+     "payload": {
+      "from": "green",
+      "to": "yellow",
+      "active": [
+       "yellow_waving",
+       "servicible",
+       "start_hidden"
+      ]
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "spotter",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "02082afb1a987ad6",
+       "agent": "spotter",
+       "text": "Yellow flag, careful.",
+       "priority": "critical",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 500.81666666803,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c439",
+     "seq": 439,
+     "session_time": 373.28333333481265,
+     "lap": 3,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"What's the gap behind?\"",
+     "payload": {
+      "text": "What's the gap behind?",
+      "source": "text",
+      "question_id": "932242b6723ad5e1",
+      "owner": "spotter",
+      "intent": "gap_behind",
+      "matched": true,
+      "answered_by": "template"
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "spotter",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "52ba4485cbe4931c",
+       "agent": "spotter",
+       "text": "No gap data behind in this session.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 373.28333333481265,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    }
+   ]
+  },
+  {
+   "name": "filterCalls questions",
+   "module": "pitwall",
+   "fn": "filterCalls",
+   "args": [
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    },
+    "questions"
+   ],
+   "expect": [
+    {
+     "id": "c2420",
+     "seq": 2420,
+     "session_time": 1956.433333333373,
+     "lap": 14,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"How many laps to go?\"",
+     "payload": {
+      "text": "How many laps to go?",
+      "source": "text",
+      "question_id": "a1df118e028779bb",
+      "owner": "strategist",
+      "intent": "laps_to_go",
+      "matched": true,
+      "answered_by": "template"
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "2b1bca75f0d72018",
+       "agent": "strategist",
+       "text": "About 4 laps to go.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 1956.433333333373,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1984",
+     "seq": 1984,
+     "session_time": 1647.000000000321,
+     "lap": 12,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"Anyone close enough to attack me?\"",
+     "payload": {
+      "text": "Anyone close enough to attack me?",
+      "source": "text",
+      "question_id": "6f15e408ace76dc8",
+      "owner": "spotter",
+      "intent": null,
+      "matched": true,
+      "answered_by": "agent"
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "spotter",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "spotter-1",
+       "agent": "spotter",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1647.000000000321,
+       "outcome": "radio",
+       "turns": 2,
+       "tools": [
+        "get_standings_around_player",
+        "get_recent_detector_events"
+       ],
+       "latency_ms": 11710.29,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "54cd5af993328abe"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "54cd5af993328abe",
+       "agent": "spotter",
+       "text": "No gaps this session, can't see the cars around you. Hold your line.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 1670.4166666669664,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1664",
+     "seq": 1664,
+     "session_time": 1364.4833333339113,
+     "lap": 10,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"What position am I in?\"",
+     "payload": {
+      "text": "What position am I in?",
+      "source": "text",
+      "question_id": "cbdef09ceabd6925",
+      "owner": "spotter",
+      "intent": "position",
+      "matched": true,
+      "answered_by": "template"
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "spotter",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "405f4f898600cf02",
+       "agent": "spotter",
+       "text": "P5.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 1364.4833333339113,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1346",
+     "seq": 1346,
+     "session_time": 1081.6833333341685,
+     "lap": 8,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"What's the plan for our stop?\"",
+     "payload": {
+      "text": "What's the plan for our stop?",
+      "source": "text",
+      "question_id": "f958bf998cd8c71a",
+      "owner": "strategist",
+      "intent": null,
+      "matched": true,
+      "answered_by": "agent"
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "strategist-5",
+       "agent": "strategist",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1081.6833333341685,
+       "outcome": "radio",
+       "turns": 2,
+       "tools": [
+        "get_fuel_projection",
+        "simulate_pit_outcome"
+       ],
+       "latency_ms": 32459.87,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "733af434a984344f"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "733af434a984344f",
+       "agent": "strategist",
+       "text": "One stop, lap 12, fuel only - 16.3 litres. That's four laps away. Rejoin traffic unknown, no gaps data. Keep the pace steady.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 64.9,
+       "reason": null,
+       "air_time": 1165.4666666674257,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1148",
+     "seq": 1148,
+     "session_time": 939.7666666676308,
+     "lap": 7,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"Tyre temps?\"",
+     "payload": {
+      "text": "Tyre temps?",
+      "source": "text",
+      "question_id": "d29b4e4614344d30",
+      "owner": "vehicle_engineer",
+      "intent": "tyre_temps",
+      "matched": true,
+      "answered_by": "template"
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "vehicle_engineer",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "463ec9539c219c64",
+       "agent": "vehicle_engineer",
+       "text": "Fronts 55 and 56, rears 55 and 55.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 939.7833333342975,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c965",
+     "seq": 965,
+     "session_time": 798.3000000010928,
+     "lap": 6,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"Where am I losing time?\"",
+     "payload": {
+      "text": "Where am I losing time?",
+      "source": "text",
+      "question_id": "2cbd2835a1ffe22f",
+      "owner": "coach",
+      "intent": null,
+      "matched": true,
+      "answered_by": "agent"
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "coach",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "coach-3",
+       "agent": "coach",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 798.3000000010928,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_recent_detector_events",
+        "get_corner_detail"
+       ],
+       "latency_ms": 11463.14,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "d3ddf3b5d78e9aac"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "d3ddf3b5d78e9aac",
+       "agent": "coach",
+       "text": "The Chicane is costing you two and a half tenths. Brake earlier, no lock-up, and pick up full throttle sooner on the exit.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 821.2166666677387,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c795",
+     "seq": 795,
+     "session_time": 657.4500000012209,
+     "lap": 5,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"How are the tyres holding up?\"",
+     "payload": {
+      "text": "How are the tyres holding up?",
+      "source": "text",
+      "question_id": "c9bc4bbb4abb0c9f",
+      "owner": "vehicle_engineer",
+      "intent": null,
+      "matched": true,
+      "answered_by": "agent"
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "vehicle_engineer",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "vehicle_engineer-3",
+       "agent": "vehicle_engineer",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 657.4500000012209,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_car_health",
+        "get_tyre_trend",
+        "get_recent_detector_events"
+       ],
+       "latency_ms": 13587.37,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "67a8ceb34f50ea76"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "67a8ceb34f50ea76",
+       "agent": "vehicle_engineer",
+       "text": "Tyres are fine. Temps flat at 55, pressures still building about 4 kPa a lap from cold. Keep running, nothing to manage.",
+       "priority": "info",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 684.6166666678629,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c618",
+     "seq": 618,
+     "session_time": 514.2833333346845,
+     "lap": 4,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"What was my last lap?\"",
+     "payload": {
+      "text": "What was my last lap?",
+      "source": "text",
+      "question_id": "2f325689296673ee",
+      "owner": "coach",
+      "intent": "last_lap",
+      "matched": true,
+      "answered_by": "template"
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "coach",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "9cbdfb2c05462a8a",
+       "agent": "coach",
+       "text": "Last lap 2:24.0.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 514.2833333346845,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c439",
+     "seq": 439,
+     "session_time": 373.28333333481265,
+     "lap": 3,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"What's the gap behind?\"",
+     "payload": {
+      "text": "What's the gap behind?",
+      "source": "text",
+      "question_id": "932242b6723ad5e1",
+      "owner": "spotter",
+      "intent": "gap_behind",
+      "matched": true,
+      "answered_by": "template"
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "spotter",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "52ba4485cbe4931c",
+       "agent": "spotter",
+       "text": "No gap data behind in this session.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 373.28333333481265,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c261",
+     "seq": 261,
+     "session_time": 229.31666666823142,
+     "lap": 2,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"How many laps of fuel do I have?\"",
+     "payload": {
+      "text": "How many laps of fuel do I have?",
+      "source": "text",
+      "question_id": "b2de2b8a1ffab7f3",
+      "owner": "strategist",
+      "intent": "fuel_laps",
+      "matched": true,
+      "answered_by": "template"
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "f35d41d6d6f2a284",
+       "agent": "strategist",
+       "text": "12.9 laps of fuel. 3.1 laps short of the flag.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 229.31666666823142,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    }
+   ]
+  },
+  {
+   "name": "filterCalls trouble",
+   "module": "pitwall",
+   "fn": "filterCalls",
+   "args": [
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    },
+    "trouble"
+   ],
+   "expect": [
+    {
+     "id": "c2835",
+     "seq": 2835,
+     "session_time": 2342.53333333704,
+     "lap": 16,
+     "event_type": "offtrack",
+     "event_key": "offtrack",
+     "severity": "advisory",
+     "title": "Offtrack",
+     "detail": "",
+     "payload": {
+      "surface": "off_track",
+      "from": "on_track",
+      "lap_dist_pct": 0.7184537053108215,
+      "speed": 38.976226806640625,
+      "place": {
+       "label": "T7",
+       "name": "Campus",
+       "lap_dist_pct": 0.7185,
+       "provisional": false
+      }
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "coach",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "coach-11",
+       "agent": "coach",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 2342.53333333704,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_recent_detector_events",
+        "get_corner_detail"
+       ],
+       "latency_ms": 21605.52,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "074031ab8cd7953e"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "074031ab8cd7953e",
+       "agent": "coach",
+       "text": "T7 Campus — that's three offs there now. Brake earlier, then get to full throttle sooner. You're nine metres late on the brakes.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 43.2,
+       "reason": null,
+       "air_time": 2385.73333333759,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c2549",
+     "seq": 2549,
+     "session_time": 2080.100000000365,
+     "lap": 14,
+     "event_type": "offtrack",
+     "event_key": "offtrack",
+     "severity": "advisory",
+     "title": "Offtrack",
+     "detail": "",
+     "payload": {
+      "surface": "off_track",
+      "from": "on_track",
+      "lap_dist_pct": 0.9062455296516418,
+      "speed": 67.22502899169922,
+      "place": {
+       "label": "T8",
+       "name": "Chicane",
+       "lap_dist_pct": 0.9062,
+       "provisional": false
+      }
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "coach",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "coach-10",
+       "agent": "coach",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 2080.100000000365,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_recent_detector_events",
+        "get_corner_detail"
+       ],
+       "latency_ms": 17400.18,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "f8bbee2daaa1a173"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "f8bbee2daaa1a173",
+       "agent": "coach",
+       "text": "T8 Chicane, you're braking 14 metres late and locking up. Brake earlier, get it stopped, then pick the throttle up.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 34.8,
+       "reason": null,
+       "air_time": 2114.900000000808,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c2311",
+     "seq": 2311,
+     "session_time": 1883.4333333334394,
+     "lap": 13,
+     "event_type": "recurring_issue",
+     "event_key": "recurring_issue",
+     "severity": "advisory",
+     "title": "Recurring issue",
+     "detail": "",
+     "payload": {
+      "issue": "offtrack",
+      "corner": "C09",
+      "occurrences": 3,
+      "threshold": 3,
+      "window_laps": 5,
+      "laps": [
+       11,
+       12,
+       13
+      ],
+      "first_lap": 11,
+      "last_lap": 13,
+      "lap_dist_pct_from": 0.4794,
+      "lap_dist_pct_to": 0.4806,
+      "mean_speed": 42.58,
+      "place": {
+       "label": "T4",
+       "name": "Speaker's Corner",
+       "lap_dist_pct": 0.48,
+       "provisional": false
+      }
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "vehicle_engineer",
+       "status": "took",
+       "reason": null
+      },
+      {
+       "agent": "coach",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "coach-9",
+       "agent": "coach",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1883.4333333334394,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_recent_detector_events",
+        "get_corner_detail"
+       ],
+       "latency_ms": 10345.64,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "a0224995c0c07cfc"
+      },
+      {
+       "run_id": "vehicle_engineer-6",
+       "agent": "vehicle_engineer",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1883.4333333334394,
+       "outcome": "radio",
+       "turns": 2,
+       "tools": [
+        "get_car_health",
+        "get_tyre_trend",
+        "get_recent_detector_events"
+       ],
+       "latency_ms": 23183.85,
+       "checks": [
+        {
+         "ok": false,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": true
+        },
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": true,
+         "too_long": false
+        }
+       ],
+       "fact_check": "fixed",
+       "message_id": "13fc945f0305dcaf"
+      }
+     ],
+     "fact_check": "fixed",
+     "radio": [
+      {
+       "message_id": "a0224995c0c07cfc",
+       "agent": "coach",
+       "text": "T4 Speaker's Corner, three laps running off now. Brake earlier, bleed the speed before turn-in, keep it on the road.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 1904.1166666667539,
+       "instant": false
+      },
+      {
+       "message_id": "13fc945f0305dcaf",
+       "agent": "vehicle_engineer",
+       "text": "Car's healthy - engine clean, new tyres settling. Speaker's Corner is three offs in three laps now, that's driving not the car. Brake earlier there.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 46.4,
+       "reason": null,
+       "air_time": 1930.6666666667297,
+       "instant": false
+      }
+     ],
+     "replaced": [
+      {
+       "agent": "coach",
+       "event_type": "offtrack"
+      }
+     ],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c2185",
+     "seq": 2185,
+     "session_time": 1787.6166666668598,
+     "lap": 12,
+     "event_type": "pit_entry",
+     "event_key": "pit_entry",
+     "severity": "info",
+     "title": "Pit entry",
+     "detail": "",
+     "payload": {
+      "lap": 12,
+      "stint": 1,
+      "fuel": 4.4555277824401855
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "vehicle_engineer",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "vehicle_engineer-5",
+       "agent": "vehicle_engineer",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1787.6166666668598,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_car_health",
+        "get_tyre_trend",
+        "get_recent_detector_events"
+       ],
+       "latency_ms": 12345.76,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "ce3982e13c55898b"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "ce3982e13c55898b",
+       "agent": "vehicle_engineer",
+       "text": "Car's healthy coming in - tyres flat at 55, pressures levelled, engine clean. Fuel only as called. Next set's good to push.",
+       "priority": "info",
+       "status": "late",
+       "late_by_s": 26.5,
+       "reason": null,
+       "air_time": 1814.1166666668357,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c2156",
+     "seq": 2156,
+     "session_time": 1770.633333333542,
+     "lap": 12,
+     "event_type": "incident",
+     "event_key": "incident",
+     "severity": "critical",
+     "title": "Incident",
+     "detail": "",
+     "payload": {
+      "incidents": 2,
+      "delta": 1,
+      "lap_dist_pct": 0.9099446535110474,
+      "place": {
+       "label": "T8",
+       "name": "Chicane",
+       "lap_dist_pct": 0.9099,
+       "provisional": false
+      }
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "spotter",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "0339fc14ec18e147",
+       "agent": "spotter",
+       "text": "Incident, that's 2x.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 8.9,
+       "reason": null,
+       "air_time": 1779.5166666668672,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c2074",
+     "seq": 2074,
+     "session_time": 1714.3333333335931,
+     "lap": 12,
+     "event_type": "offtrack",
+     "event_key": "offtrack",
+     "severity": "advisory",
+     "title": "Offtrack",
+     "detail": "",
+     "payload": {
+      "surface": "off_track",
+      "from": "on_track",
+      "lap_dist_pct": 0.4802095592021942,
+      "speed": 42.89956283569336,
+      "place": {
+       "label": "T4",
+       "name": "Speaker's Corner",
+       "lap_dist_pct": 0.4802,
+       "provisional": false
+      }
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "coach",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "coach-8",
+       "agent": "coach",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1714.3333333335931,
+       "outcome": "radio",
+       "turns": 3,
+       "tools": [
+        "get_recent_detector_events",
+        "get_corner_detail"
+       ],
+       "latency_ms": 41090.81,
+       "checks": [
+        {
+         "ok": false,
+         "unsupported": [
+          "17.4"
+         ],
+         "reasons": [
+          "17.4 (that is the strategist's figure from the radio, not in your data: refer to the strategist's call without the number)"
+         ],
+         "repaired": false,
+         "too_long": false
+        },
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": true,
+         "too_long": false
+        }
+       ],
+       "fact_check": "fixed",
+       "message_id": "85ec059cde8fcfdc"
+      }
+     ],
+     "fact_check": "fixed",
+     "radio": [
+      {
+       "message_id": "85ec059cde8fcfdc",
+       "agent": "coach",
+       "text": "Speaker's Corner again, five times now. After the stop: brake earlier, bleed speed before turn-in, keep it on the road.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 82.2,
+       "reason": null,
+       "air_time": 1796.5166666668517,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1973",
+     "seq": 1973,
+     "session_time": 1645.2500000003226,
+     "lap": 12,
+     "event_type": "pit_window_closing",
+     "event_key": "pit_window_closing",
+     "severity": "advisory",
+     "title": "Pit window closing",
+     "detail": "",
+     "payload": {
+      "lap": 12,
+      "latest_lap": 13,
+      "laps_remaining": 2.127,
+      "per_lap": 3.975
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "strategist-6",
+       "agent": "strategist",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1645.2500000003226,
+       "outcome": "radio",
+       "turns": 2,
+       "tools": [
+        "get_fuel_projection",
+        "simulate_pit_outcome"
+       ],
+       "latency_ms": 20000.2,
+       "checks": [
+        {
+         "ok": false,
+         "unsupported": [
+          "14"
+         ],
+         "reasons": [
+          "14 (lap number) (no lap figure in the data matches)"
+         ],
+         "repaired": false,
+         "too_long": false
+        },
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": true,
+         "too_long": false
+        }
+       ],
+       "fact_check": "fixed",
+       "message_id": "68f7ff15c6ed56eb"
+      }
+     ],
+     "fact_check": "fixed",
+     "radio": [
+      {
+       "message_id": "68f7ff15c6ed56eb",
+       "agent": "strategist",
+       "text": "Box this lap, fuel only, 17.4 litres. Rejoin traffic unknown, no gaps data.",
+       "priority": "critical",
+       "status": "late",
+       "late_by_s": 40.3,
+       "reason": null,
+       "air_time": 1686.550000000285,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1879",
+     "seq": 1879,
+     "session_time": 1572.683333333722,
+     "lap": 11,
+     "event_type": "offtrack",
+     "event_key": "offtrack",
+     "severity": "advisory",
+     "title": "Offtrack",
+     "detail": "",
+     "payload": {
+      "surface": "off_track",
+      "from": "on_track",
+      "lap_dist_pct": 0.4794435203075409,
+      "speed": 41.615421295166016,
+      "place": {
+       "label": "T4",
+       "name": "Speaker's Corner",
+       "lap_dist_pct": 0.4794,
+       "provisional": false
+      }
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "coach",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "coach-7",
+       "agent": "coach",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1572.683333333722,
+       "outcome": "radio",
+       "turns": 2,
+       "tools": [
+        "get_recent_detector_events",
+        "get_corner_detail"
+       ],
+       "latency_ms": 19394.79,
+       "checks": [
+        {
+         "ok": false,
+         "unsupported": [
+          "141.0",
+          "12"
+         ],
+         "reasons": [
+          "141.0 laps (no laps figure in the data matches; 141 is race_state.player.last_lap_time (s))",
+          "12 (that is the strategist's figure from the radio, not in your data: refer to the strategist's call without the number)"
+         ],
+         "repaired": false,
+         "too_long": false
+        },
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": true,
+         "too_long": false
+        }
+       ],
+       "fact_check": "fixed",
+       "message_id": "1ee9cb58a30c081b"
+      }
+     ],
+     "fact_check": "fixed",
+     "radio": [
+      {
+       "message_id": "1ee9cb58a30c081b",
+       "agent": "coach",
+       "text": "Speaker's Corner again — that's four times now. Brake earlier, bleed the speed before turn-in, keep it on the track.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 38.8,
+       "reason": null,
+       "air_time": 1611.46666666702,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1346",
+     "seq": 1346,
+     "session_time": 1081.6833333341685,
+     "lap": 8,
+     "event_type": "driver_question",
+     "event_key": "driver_question",
+     "severity": "advisory",
+     "title": "You asked",
+     "detail": "\"What's the plan for our stop?\"",
+     "payload": {
+      "text": "What's the plan for our stop?",
+      "source": "text",
+      "question_id": "f958bf998cd8c71a",
+      "owner": "strategist",
+      "intent": null,
+      "matched": true,
+      "answered_by": "agent"
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "strategist-5",
+       "agent": "strategist",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1081.6833333341685,
+       "outcome": "radio",
+       "turns": 2,
+       "tools": [
+        "get_fuel_projection",
+        "simulate_pit_outcome"
+       ],
+       "latency_ms": 32459.87,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "733af434a984344f"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "733af434a984344f",
+       "agent": "strategist",
+       "text": "One stop, lap 12, fuel only - 16.3 litres. That's four laps away. Rejoin traffic unknown, no gaps data. Keep the pace steady.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 64.9,
+       "reason": null,
+       "air_time": 1165.4666666674257,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1331",
+     "seq": 1331,
+     "session_time": 1079.0000000008376,
+     "lap": 8,
+     "event_type": "stint_lap_milestone",
+     "event_key": "stint_lap_milestone",
+     "severity": "info",
+     "title": "Stint lap milestone",
+     "detail": "",
+     "payload": {
+      "lap": 7,
+      "stint": 1,
+      "laps_on_tyres": 5,
+      "every": 5,
+      "lap_time": 140.967,
+      "fuel_per_lap": 3.861
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "strategist",
+       "status": "took",
+       "reason": null
+      },
+      {
+       "agent": "coach",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "strategist-4",
+       "agent": "strategist",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1079.0000000008376,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_fuel_projection",
+        "simulate_pit_outcome"
+       ],
+       "latency_ms": 10353.69,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "0612afcbc758bbeb"
+      },
+      {
+       "run_id": "coach-6",
+       "agent": "coach",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1079.0000000008376,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_recent_detector_events",
+        "get_corner_detail"
+       ],
+       "latency_ms": 13023.2,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "0a43edd6d69b8212"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "0612afcbc758bbeb",
+       "agent": "strategist",
+       "text": "Plan stands: one stop, lap 12, 16.2 litres. Tyres flat, fuel on target. Keep it clean through Speaker's Corner.",
+       "priority": "info",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 1100.5833333341513,
+       "instant": false
+      },
+      {
+       "message_id": "0a43edd6d69b8212",
+       "agent": "coach",
+       "text": "Speaker's Corner again — three laps running wide. Brake earlier, bleed the speed before turn-in, keep it on the track.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 36.5,
+       "reason": null,
+       "air_time": 1115.7833333341375,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1223",
+     "seq": 1223,
+     "session_time": 1006.5000000009035,
+     "lap": 7,
+     "event_type": "recurring_issue",
+     "event_key": "recurring_issue",
+     "severity": "advisory",
+     "title": "Recurring issue",
+     "detail": "",
+     "payload": {
+      "issue": "offtrack",
+      "corner": "C09",
+      "occurrences": 3,
+      "threshold": 3,
+      "window_laps": 5,
+      "laps": [
+       5,
+       6,
+       7
+      ],
+      "first_lap": 5,
+      "last_lap": 7,
+      "lap_dist_pct_from": 0.4801,
+      "lap_dist_pct_to": 0.4809,
+      "mean_speed": 42.894,
+      "place": {
+       "label": "T4",
+       "name": "Speaker's Corner",
+       "lap_dist_pct": 0.4805,
+       "provisional": false
+      }
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "vehicle_engineer",
+       "status": "took",
+       "reason": null
+      },
+      {
+       "agent": "coach",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "coach-5",
+       "agent": "coach",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1006.5000000009035,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_recent_detector_events",
+        "get_corner_detail"
+       ],
+       "latency_ms": 10599.88,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "fc3a0807d6c2c6c4"
+      },
+      {
+       "run_id": "vehicle_engineer-4",
+       "agent": "vehicle_engineer",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 1006.5000000009035,
+       "outcome": "radio",
+       "turns": 2,
+       "tools": [
+        "get_car_health",
+        "get_tyre_trend",
+        "get_recent_detector_events",
+        "get_corner_detail"
+       ],
+       "latency_ms": 17094.99,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "4acd487d046a794c"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "fc3a0807d6c2c6c4",
+       "agent": "coach",
+       "text": "Speaker's Corner again — three laps running wide. Brake earlier, carry more speed in, hold 139 at the apex.",
+       "priority": "advisory",
+       "status": "on_time",
+       "late_by_s": null,
+       "reason": null,
+       "air_time": 1027.6833333342177,
+       "instant": false
+      },
+      {
+       "message_id": "4acd487d046a794c",
+       "agent": "vehicle_engineer",
+       "text": "Car's clean at Speaker's Corner - tyres flat, no lock-up. Those three offs are entry speed, not the car. Keep it tidy.",
+       "priority": "info",
+       "status": "late",
+       "late_by_s": 35.6,
+       "reason": null,
+       "air_time": 1042.9000000008705,
+       "instant": false
+      }
+     ],
+     "replaced": [
+      {
+       "agent": "coach",
+       "event_type": "offtrack"
+      }
+     ],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c1091",
+     "seq": 1091,
+     "session_time": 900.5333333343332,
+     "lap": 6,
+     "event_type": "track_limits",
+     "event_key": "track_limits",
+     "severity": "advisory",
+     "title": "Track limits",
+     "detail": "",
+     "payload": {
+      "offs": 3,
+      "window_laps": 3,
+      "threshold": 3,
+      "laps": [
+       5,
+       6
+      ],
+      "incidents": 0,
+      "incident_limit": null,
+      "incidents_remaining": null,
+      "approach_margin": 8
+     },
+     "route": "instant",
+     "agents": [
+      {
+       "agent": "race_control",
+       "status": "instant",
+       "reason": null
+      }
+     ],
+     "runs": [],
+     "fact_check": "not_needed",
+     "radio": [
+      {
+       "message_id": "51ca3cad9abe4f57",
+       "agent": "race_control",
+       "text": "Track limits, 3 offs in 3 laps.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 5.4,
+       "reason": null,
+       "air_time": 905.9666666676616,
+       "instant": true
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c426",
+     "seq": 426,
+     "session_time": 371.5500000014809,
+     "lap": 3,
+     "event_type": "tyre_out_of_band",
+     "event_key": "tyre_out_of_band",
+     "severity": "advisory",
+     "title": "Tyre out of band",
+     "detail": "",
+     "payload": {
+      "measure": "tyre_pressure_trend",
+      "corner": "RF",
+      "value": 4.184,
+      "threshold": 2.0,
+      "excess": 2.184,
+      "unit": "kPa/lap",
+      "temps_c": {
+       "LF": 55.096466064453125,
+       "RF": 55.5421142578125,
+       "LR": 54.917694091796875,
+       "RR": 55.076263427734375
+      },
+      "pressures": {
+       "LF": 175.65097045898438,
+       "RF": 176.78440856933594,
+       "LR": 174.87442016601562,
+       "RR": 175.71543884277344
+      },
+      "temp_trend_c_per_lap": {
+       "LF": 0.0,
+       "RF": 0.0,
+       "LR": 0.0,
+       "RR": 0.0
+      },
+      "pressure_trend_per_lap": {
+       "LF": 4.0663,
+       "RF": 4.184,
+       "LR": 3.9214,
+       "RR": 3.9583
+      },
+      "stint_laps": 3
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "vehicle_engineer",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "vehicle_engineer-2",
+       "agent": "vehicle_engineer",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 371.5500000014809,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_car_health",
+        "get_tyre_trend",
+        "get_recent_detector_events"
+       ],
+       "latency_ms": 13079.78,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "1de283b26bd3c414"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "1de283b26bd3c414",
+       "agent": "vehicle_engineer",
+       "text": "Pressures are building across all four, RF flagged at 4.2 kPa per lap - that's the cold build, temps are flat. No action, keep running.",
+       "priority": "info",
+       "status": "late",
+       "late_by_s": 27.3,
+       "reason": null,
+       "air_time": 398.8666666681227,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c410",
+     "seq": 410,
+     "session_time": 367.71666666815105,
+     "lap": 2,
+     "event_type": "offtrack",
+     "event_key": "offtrack",
+     "severity": "advisory",
+     "title": "Offtrack",
+     "detail": "",
+     "payload": {
+      "surface": "off_track",
+      "from": "on_track",
+      "lap_dist_pct": 0.9794633984565735,
+      "speed": 27.74091339111328,
+      "place": {
+       "label": "C19",
+       "name": null,
+       "lap_dist_pct": 0.9795,
+       "provisional": true
+      }
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "coach",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "coach-1",
+       "agent": "coach",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 367.71666666815105,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_recent_detector_events",
+        "get_corner_detail"
+       ],
+       "latency_ms": 16548.99,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "6faaf7bb44753ca7"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "6faaf7bb44753ca7",
+       "agent": "coach",
+       "text": "You ran off at the last corner - brake a touch earlier there and get back on the power sooner on exit.",
+       "priority": "advisory",
+       "status": "late",
+       "late_by_s": 52.8,
+       "reason": null,
+       "air_time": 420.4833333347697,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    },
+    {
+     "id": "c5",
+     "seq": 5,
+     "session_time": 22.683333334823445,
+     "lap": 0,
+     "event_type": "car_health_warning",
+     "event_key": "car_health_warning",
+     "severity": "critical",
+     "title": "Car health warning",
+     "detail": "",
+     "payload": {
+      "measure": "engine_warning",
+      "warnings": [
+       "oil_pressure_warning",
+       "engine_stalled"
+      ],
+      "oil_temp_c": 77.0,
+      "water_temp_c": 77.0,
+      "critical": true
+     },
+     "route": "agent",
+     "agents": [
+      {
+       "agent": "vehicle_engineer",
+       "status": "took",
+       "reason": null
+      }
+     ],
+     "runs": [
+      {
+       "run_id": "vehicle_engineer-1",
+       "agent": "vehicle_engineer",
+       "model": "kimi-k3",
+       "status": "done",
+       "since": 22.683333334823445,
+       "outcome": "radio",
+       "turns": 1,
+       "tools": [
+        "get_car_health",
+        "get_tyre_trend",
+        "get_recent_detector_events"
+       ],
+       "latency_ms": 12750.3,
+       "checks": [
+        {
+         "ok": true,
+         "unsupported": [],
+         "reasons": [],
+         "repaired": false,
+         "too_long": false
+        }
+       ],
+       "fact_check": "passed",
+       "message_id": "6f1f481c6956eda4"
+      }
+     ],
+     "fact_check": "passed",
+     "radio": [
+      {
+       "message_id": "6f1f481c6956eda4",
+       "agent": "vehicle_engineer",
+       "text": "Engine's stalled, oil pressure zero - temps are fine at 77. Restart it and watch oil pressure before the green.",
+       "priority": "critical",
+       "status": "late",
+       "late_by_s": 25.5,
+       "reason": null,
+       "air_time": 48.650000001488635,
+       "instant": false
+      }
+     ],
+     "replaced": [],
+     "blocked": null,
+     "status": "done"
+    }
+   ]
+  }
+ ]
+}

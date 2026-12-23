@@ -223,6 +223,8 @@ def empty_text(run_id: str | None) -> str:
 # The board is ``GET /api/v1/sessions/{id}/debrief/board?run=`` (``rtv.debrief.board``):
 # the server picks the three things to work on; these helpers only format it, join it to
 # the run's calls (``model.calls``) and to the Layer-1 findings of the lap pair on screen.
+# The web review's Debrief screen runs a JS twin of these board helpers
+# (``frontend/js/review/debrief-model.js``); both pass ``view_golden/debrief.json``.
 
 RANK_TONE = {"most_repeated": "warn", "time_loss": "warn", "keep_doing": "good"}
 

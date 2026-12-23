@@ -1,0 +1,5459 @@
+{
+ "module": "race",
+ "cases": [
+  {
+   "name": "header at lap 12",
+   "module": "race",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "race_state"
+    }
+   ],
+   "expect": {
+    "lap": "12",
+    "position": "P4",
+    "remaining_label": "TIME LEFT",
+    "remaining": "13:43",
+    "remaining_note": "≈ 6 laps",
+    "last": "2:21.030",
+    "last_delta": "+0.41",
+    "last_tone": "warn",
+    "best": "2:20.618",
+    "best_note": "lap 6",
+    "flag": "GREEN FLAG",
+    "flag_tone": "good"
+   }
+  },
+  {
+   "name": "header of nothing",
+   "module": "race",
+   "fn": "header",
+   "args": [
+    null
+   ],
+   "expect": {
+    "lap": "n/a",
+    "position": "n/a",
+    "remaining_label": "TIME LEFT",
+    "remaining": "n/a",
+    "remaining_note": "",
+    "last": "n/a",
+    "last_delta": "",
+    "last_tone": "warn",
+    "best": "n/a",
+    "best_note": "",
+    "flag": "FLAG n/a",
+    "flag_tone": "muted"
+   }
+  },
+  {
+   "name": "nextAction at lap 12 with the calls",
+   "module": "race",
+   "fn": "nextAction",
+   "args": [
+    {
+     "$input": "race_state"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    1654.4
+   ],
+   "expect": {
+    "source": "from the race plan (rule-based, v8 since lap 11)",
+    "tone": "bad",
+    "confirming": "Strategist has a call on pit window closing queued for the radio",
+    "headline": "Box this lap",
+    "detail": "Add 17.3 L. You have 8.2 L, enough for 2.1 laps, and about 6 to the flag."
+   }
+  },
+  {
+   "name": "nextAction without calls",
+   "module": "race",
+   "fn": "nextAction",
+   "args": [
+    {
+     "$input": "race_state"
+    }
+   ],
+   "expect": {
+    "source": "from the race plan (rule-based, v8 since lap 11)",
+    "tone": "bad",
+    "confirming": "",
+    "headline": "Box this lap",
+    "detail": "Add 17.3 L. You have 8.2 L, enough for 2.1 laps, and about 6 to the flag."
+   }
+  },
+  {
+   "name": "fuelCard at lap 12",
+   "module": "race",
+   "fn": "fuelCard",
+   "args": [
+    {
+     "$input": "race_state"
+    }
+   ],
+   "expect": {
+    "title": "FUEL",
+    "status": "Stop needed",
+    "tone": "bad",
+    "value": "−3.9 laps",
+    "detail": "Short to the flag without a stop. 3.98 L a lap."
+   }
+  },
+  {
+   "name": "tyreCard at lap 12",
+   "module": "race",
+   "fn": "tyreCard",
+   "args": [
+    {
+     "$input": "race_state"
+    }
+   ],
+   "expect": {
+    "title": "TYRES",
+    "status": "Even",
+    "tone": "good",
+    "value": "55 °C · 186 kPa",
+    "detail": "All four within 1 °C. 9 laps on this set. Pressures rising 1.9 kPa a lap."
+   }
+  },
+  {
+   "name": "carCard at lap 12",
+   "module": "race",
+   "fn": "carCard",
+   "args": [
+    {
+     "$input": "race_state"
+    }
+   ],
+   "expect": {
+    "title": "CAR",
+    "status": "Healthy",
+    "tone": "good",
+    "value": "No warnings",
+    "detail": "Oil 94 °C, water 90 °C."
+   }
+  },
+  {
+   "name": "watch at lap 12",
+   "module": "race",
+   "fn": "watch",
+   "args": [
+    {
+     "$input": "race_state"
+    },
+    {
+     "$input": "race_events"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": [
+    {
+     "title": "Speaker's Corner (T4): 3 offs and 1 incident this race",
+     "detail": "Coach has called it 5 times, last: \"Speaker's Corner again — that's four times now. Brake earlier, bleed the…\"",
+     "tone": "warn"
+    },
+    {
+     "title": "Campus (T7): 2 offs this race",
+     "detail": "No coach call about it yet.",
+     "tone": "muted"
+    },
+    {
+     "title": "Track limits: 1 off in the last 3 laps",
+     "detail": "Race control warns at 3. Incidents so far: 1x.",
+     "tone": "muted"
+    }
+   ]
+  },
+  {
+   "name": "watch without calls",
+   "module": "race",
+   "fn": "watch",
+   "args": [
+    {
+     "$input": "race_state"
+    },
+    {
+     "$input": "race_events"
+    }
+   ],
+   "expect": [
+    {
+     "title": "Speaker's Corner (T4): 3 offs and 1 incident this race",
+     "detail": "No coach call about it yet.",
+     "tone": "warn"
+    },
+    {
+     "title": "Campus (T7): 2 offs this race",
+     "detail": "No coach call about it yet.",
+     "tone": "muted"
+    },
+    {
+     "title": "Track limits: 1 off in the last 3 laps",
+     "detail": "Race control warns at 3. Incidents so far: 1x.",
+     "tone": "muted"
+    }
+   ]
+  },
+  {
+   "name": "watch of nothing",
+   "module": "race",
+   "fn": "watch",
+   "args": [
+    null,
+    null
+   ],
+   "expect": []
+  },
+  {
+   "name": "fieldNote at lap 12",
+   "module": "race",
+   "fn": "fieldNote",
+   "args": [
+    {
+     "$input": "race_state"
+    }
+   ],
+   "expect": "No field data in this recording, so no gaps, tower or traffic calls. They appear with live iRacing telemetry."
+  },
+  {
+   "name": "working at lap 12",
+   "module": "race",
+   "fn": "working",
+   "args": [
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    1654.4
+   ],
+   "expect": [
+    {
+     "agent": "spotter",
+     "state": "queued for air",
+     "because": "Because you asked: \"Anyone close enough to attack me?\"",
+     "because_short": "\"Anyone close enough to attack me?\"",
+     "checked": "",
+     "elapsed_s": null,
+     "call_id": "c1984"
+    },
+    {
+     "agent": "strategist",
+     "state": "queued for air",
+     "because": "Because: pit window closing, lap 12",
+     "because_short": "pit window closing",
+     "checked": "",
+     "elapsed_s": null,
+     "call_id": "c1973"
+    }
+   ]
+  },
+  {
+   "name": "working of the whole run",
+   "module": "race",
+   "fn": "working",
+   "args": [
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    }
+   ],
+   "expect": []
+  },
+  {
+   "name": "agentChips agents on",
+   "module": "race",
+   "fn": "agentChips",
+   "args": [
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    {
+     "$input": "status_on"
+    },
+    1654.4
+   ],
+   "expect": [
+    {
+     "agent": "strategist",
+     "text": "Strategist working",
+     "state": "working"
+    },
+    {
+     "agent": "vehicle_engineer",
+     "text": "Engineer idle",
+     "state": "idle"
+    },
+    {
+     "agent": "spotter",
+     "text": "Spotter working",
+     "state": "working"
+    },
+    {
+     "agent": "coach",
+     "text": "Coach idle",
+     "state": "idle"
+    },
+    {
+     "agent": "race_control",
+     "text": "Race control idle",
+     "state": "idle"
+    }
+   ]
+  },
+  {
+   "name": "agentChips agents off",
+   "module": "race",
+   "fn": "agentChips",
+   "args": [
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    {
+     "$input": "status_idle"
+    }
+   ],
+   "expect": [
+    {
+     "agent": "strategist",
+     "text": "Strategist working",
+     "state": "working"
+    },
+    {
+     "agent": "vehicle_engineer",
+     "text": "Engineer off",
+     "state": "off"
+    },
+    {
+     "agent": "spotter",
+     "text": "Spotter working",
+     "state": "working"
+    },
+    {
+     "agent": "coach",
+     "text": "Coach off",
+     "state": "off"
+    },
+    {
+     "agent": "race_control",
+     "text": "Race control off",
+     "state": "off"
+    }
+   ]
+  },
+  {
+   "name": "agentChips tripped",
+   "module": "race",
+   "fn": "agentChips",
+   "args": [
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    {
+     "$input": "status_tripped"
+    }
+   ],
+   "expect": [
+    {
+     "agent": "strategist",
+     "text": "Strategist working",
+     "state": "working"
+    },
+    {
+     "agent": "vehicle_engineer",
+     "text": "Engineer idle",
+     "state": "idle"
+    },
+    {
+     "agent": "spotter",
+     "text": "Spotter working",
+     "state": "working"
+    },
+    {
+     "agent": "coach",
+     "text": "Coach idle",
+     "state": "idle"
+    },
+    {
+     "agent": "race_control",
+     "text": "Race control idle",
+     "state": "idle"
+    }
+   ]
+  },
+  {
+   "name": "onAir at lap 12",
+   "module": "race",
+   "fn": "onAir",
+   "args": [
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": [
+    {
+     "agent": "coach",
+     "name": "Coach",
+     "when": "26:51",
+     "t": 1611.46666666702,
+     "timing": "39 s late",
+     "timing_tone": "warn",
+     "because": "off track at T4",
+     "text": "Speaker's Corner again — that's four times now. Brake earlier, bleed the speed before turn-in, keep it on the track.",
+     "call_id": "c1879"
+    },
+    {
+     "agent": "spotter",
+     "name": "Spotter",
+     "when": "26:13",
+     "t": 1573.4833333337212,
+     "timing": "instant",
+     "timing_tone": "muted",
+     "because": "incident at T4",
+     "text": "Incident, that's 1x.",
+     "call_id": "c1881"
+    },
+    {
+     "agent": "spotter",
+     "name": "Spotter",
+     "when": "22:44",
+     "t": 1364.4833333339113,
+     "timing": "instant",
+     "timing_tone": "muted",
+     "because": "you asked \"What position am I in?\"",
+     "text": "P5.",
+     "call_id": "c1664"
+    },
+    {
+     "agent": "strategist",
+     "name": "Strategist",
+     "when": "19:25",
+     "t": 1165.4666666674257,
+     "timing": "65 s late",
+     "timing_tone": "warn",
+     "because": "you asked \"What's the plan for our stop?\"",
+     "text": "One stop, lap 12, fuel only - 16.3 litres. That's four laps away. Rejoin traffic unknown, no gaps data. Keep the pace steady.",
+     "call_id": "c1346"
+    },
+    {
+     "agent": "coach",
+     "name": "Coach",
+     "when": "18:35",
+     "t": 1115.7833333341375,
+     "timing": "37 s late",
+     "timing_tone": "warn",
+     "because": "stint lap milestone",
+     "text": "Speaker's Corner again — three laps running wide. Brake earlier, bleed the speed before turn-in, keep it on the track.",
+     "call_id": "c1331"
+    },
+    {
+     "agent": "strategist",
+     "name": "Strategist",
+     "when": "18:20",
+     "t": 1100.5833333341513,
+     "timing": "on time",
+     "timing_tone": "good",
+     "because": "stint lap milestone",
+     "text": "Plan stands: one stop, lap 12, 16.2 litres. Tyres flat, fuel on target. Keep it clean through Speaker's Corner.",
+     "call_id": "c1331"
+    },
+    {
+     "agent": "vehicle_engineer",
+     "name": "Engineer",
+     "when": "17:22",
+     "t": 1042.9000000008705,
+     "timing": "36 s late",
+     "timing_tone": "warn",
+     "because": "recurring issue at T4",
+     "text": "Car's clean at Speaker's Corner - tyres flat, no lock-up. Those three offs are entry speed, not the car. Keep it tidy.",
+     "call_id": "c1223"
+    },
+    {
+     "agent": "coach",
+     "name": "Coach",
+     "when": "17:07",
+     "t": 1027.6833333342177,
+     "timing": "on time",
+     "timing_tone": "good",
+     "because": "recurring issue at T4",
+     "text": "Speaker's Corner again — three laps running wide. Brake earlier, carry more speed in, hold 139 at the apex.",
+     "call_id": "c1223"
+    }
+   ]
+  },
+  {
+   "name": "onAir of the whole run, 20",
+   "module": "race",
+   "fn": "onAir",
+   "args": [
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    },
+    20
+   ],
+   "expect": [
+    {
+     "agent": "spotter",
+     "name": "Spotter",
+     "when": "41:23",
+     "t": 2483.683333338837,
+     "timing": "instant",
+     "timing_tone": "muted",
+     "because": "incident at T7",
+     "text": "Incident, that's 4x.",
+     "call_id": "c2996"
+    },
+    {
+     "agent": "coach",
+     "name": "Coach",
+     "when": "39:45",
+     "t": 2385.73333333759,
+     "timing": "43 s late",
+     "timing_tone": "warn",
+     "because": "off track at T7",
+     "text": "T7 Campus — that's three offs there now. Brake earlier, then get to full throttle sooner. You're nine metres late on the brakes.",
+     "call_id": "c2835"
+    },
+    {
+     "agent": "coach",
+     "name": "Coach",
+     "when": "35:14",
+     "t": 2114.900000000808,
+     "timing": "35 s late",
+     "timing_tone": "warn",
+     "because": "off track at T8",
+     "text": "T8 Chicane, you're braking 14 metres late and locking up. Brake earlier, get it stopped, then pick the throttle up.",
+     "call_id": "c2549"
+    },
+    {
+     "agent": "spotter",
+     "name": "Spotter",
+     "when": "34:40",
+     "t": 2080.950000000376,
+     "timing": "instant",
+     "timing_tone": "muted",
+     "because": "incident at T8",
+     "text": "Incident, that's 3x.",
+     "call_id": "c2551"
+    },
+    {
+     "agent": "strategist",
+     "name": "Strategist",
+     "when": "32:36",
+     "t": 1956.433333333373,
+     "timing": "instant",
+     "timing_tone": "muted",
+     "because": "you asked \"How many laps to go?\"",
+     "text": "About 4 laps to go.",
+     "call_id": "c2420"
+    },
+    {
+     "agent": "vehicle_engineer",
+     "name": "Engineer",
+     "when": "32:10",
+     "t": 1930.6666666667297,
+     "timing": "46 s late",
+     "timing_tone": "warn",
+     "because": "recurring issue at T4",
+     "text": "Car's healthy - engine clean, new tyres settling. Speaker's Corner is three offs in three laps now, that's driving not the car. Brake earlier there.",
+     "call_id": "c2311"
+    },
+    {
+     "agent": "coach",
+     "name": "Coach",
+     "when": "31:44",
+     "t": 1904.1166666667539,
+     "timing": "on time",
+     "timing_tone": "good",
+     "because": "recurring issue at T4",
+     "text": "T4 Speaker's Corner, three laps running off now. Brake earlier, bleed the speed before turn-in, keep it on the road.",
+     "call_id": "c2311"
+    },
+    {
+     "agent": "vehicle_engineer",
+     "name": "Engineer",
+     "when": "30:14",
+     "t": 1814.1166666668357,
+     "timing": "27 s late",
+     "timing_tone": "warn",
+     "because": "pit entry",
+     "text": "Car's healthy coming in - tyres flat at 55, pressures levelled, engine clean. Fuel only as called. Next set's good to push.",
+     "call_id": "c2185"
+    },
+    {
+     "agent": "coach",
+     "name": "Coach",
+     "when": "29:56",
+     "t": 1796.5166666668517,
+     "timing": "82 s late",
+     "timing_tone": "warn",
+     "because": "off track at T4",
+     "text": "Speaker's Corner again, five times now. After the stop: brake earlier, bleed speed before turn-in, keep it on the road.",
+     "call_id": "c2074"
+    },
+    {
+     "agent": "spotter",
+     "name": "Spotter",
+     "when": "29:39",
+     "t": 1779.5166666668672,
+     "timing": "9 s late",
+     "timing_tone": "warn",
+     "because": "incident at T8",
+     "text": "Incident, that's 2x.",
+     "call_id": "c2156"
+    },
+    {
+     "agent": "race_control",
+     "name": "Race control",
+     "when": "29:33",
+     "t": 1773.9166666668723,
+     "timing": "instant",
+     "timing_tone": "muted",
+     "because": "track limits",
+     "text": "Track limits, 3 offs in 3 laps.",
+     "call_id": "c2150"
+    },
+    {
+     "agent": "strategist",
+     "name": "Strategist",
+     "when": "29:21",
+     "t": 1761.116666666884,
+     "timing": "on time",
+     "timing_tone": "good",
+     "because": "fuel critical",
+     "text": "Box this lap, box this lap. Fuel only, 17.4 litres. Rejoin traffic unknown, no gap data.",
+     "call_id": "c2098"
+    },
+    {
+     "agent": "strategist",
+     "name": "Strategist",
+     "when": "28:06",
+     "t": 1686.550000000285,
+     "timing": "40 s late",
+     "timing_tone": "warn",
+     "because": "pit window closing",
+     "text": "Box this lap, fuel only, 17.4 litres. Rejoin traffic unknown, no gaps data.",
+     "call_id": "c1973"
+    },
+    {
+     "agent": "spotter",
+     "name": "Spotter",
+     "when": "27:50",
+     "t": 1670.4166666669664,
+     "timing": "on time",
+     "timing_tone": "good",
+     "because": "you asked \"Anyone close enough to attack me?\"",
+     "text": "No gaps this session, can't see the cars around you. Hold your line.",
+     "call_id": "c1984"
+    },
+    {
+     "agent": "coach",
+     "name": "Coach",
+     "when": "26:51",
+     "t": 1611.46666666702,
+     "timing": "39 s late",
+     "timing_tone": "warn",
+     "because": "off track at T4",
+     "text": "Speaker's Corner again — that's four times now. Brake earlier, bleed the speed before turn-in, keep it on the track.",
+     "call_id": "c1879"
+    },
+    {
+     "agent": "spotter",
+     "name": "Spotter",
+     "when": "26:13",
+     "t": 1573.4833333337212,
+     "timing": "instant",
+     "timing_tone": "muted",
+     "because": "incident at T4",
+     "text": "Incident, that's 1x.",
+     "call_id": "c1881"
+    },
+    {
+     "agent": "spotter",
+     "name": "Spotter",
+     "when": "22:44",
+     "t": 1364.4833333339113,
+     "timing": "instant",
+     "timing_tone": "muted",
+     "because": "you asked \"What position am I in?\"",
+     "text": "P5.",
+     "call_id": "c1664"
+    },
+    {
+     "agent": "strategist",
+     "name": "Strategist",
+     "when": "19:25",
+     "t": 1165.4666666674257,
+     "timing": "65 s late",
+     "timing_tone": "warn",
+     "because": "you asked \"What's the plan for our stop?\"",
+     "text": "One stop, lap 12, fuel only - 16.3 litres. That's four laps away. Rejoin traffic unknown, no gaps data. Keep the pace steady.",
+     "call_id": "c1346"
+    },
+    {
+     "agent": "coach",
+     "name": "Coach",
+     "when": "18:35",
+     "t": 1115.7833333341375,
+     "timing": "37 s late",
+     "timing_tone": "warn",
+     "because": "stint lap milestone",
+     "text": "Speaker's Corner again — three laps running wide. Brake earlier, bleed the speed before turn-in, keep it on the track.",
+     "call_id": "c1331"
+    },
+    {
+     "agent": "strategist",
+     "name": "Strategist",
+     "when": "18:20",
+     "t": 1100.5833333341513,
+     "timing": "on time",
+     "timing_tone": "good",
+     "because": "stint lap milestone",
+     "text": "Plan stands: one stop, lap 12, 16.2 litres. Tyres flat, fuel on target. Keep it clean through Speaker's Corner.",
+     "call_id": "c1331"
+    }
+   ]
+  },
+  {
+   "name": "agentsOffNote on",
+   "module": "race",
+   "fn": "agentsOffNote",
+   "args": [
+    {
+     "$input": "status_on"
+    }
+   ],
+   "expect": ""
+  },
+  {
+   "name": "agentsOffNote idle",
+   "module": "race",
+   "fn": "agentsOffNote",
+   "args": [
+    {
+     "$input": "status_idle"
+    }
+   ],
+   "expect": "Agents off: Agent layer not mounted (RTV_PITWALL_AGENTS, the 'ai' extra or KIMI_CODE_API_KEY). Instant calls and the plan still run."
+  },
+  {
+   "name": "agentsOffNote tripped",
+   "module": "race",
+   "fn": "agentsOffNote",
+   "args": [
+    {
+     "$input": "status_tripped"
+    }
+   ],
+   "expect": "Agents are muted. Turn them on in Diagnostics → AI controls."
+  },
+  {
+   "name": "agentsOffNote of nothing",
+   "module": "race",
+   "fn": "agentsOffNote",
+   "args": [
+    null
+   ],
+   "expect": "Agents off: the agent layer is not mounted. Instant calls and the plan still run."
+  },
+  {
+   "name": "agentName",
+   "module": "race",
+   "fn": "agentName",
+   "args": [
+    "vehicle_engineer"
+   ],
+   "expect": "Engineer"
+  },
+  {
+   "name": "agentName unknown",
+   "module": "race",
+   "fn": "agentName",
+   "args": [
+    "pit_crew"
+   ],
+   "expect": "Pit crew"
+  },
+  {
+   "name": "nextAction lap9",
+   "module": "race",
+   "fn": "nextAction",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "lap9"
+    }
+   ],
+   "expect": {
+    "source": "from the race plan (rule-based, v8 since lap 11)",
+    "tone": "plain",
+    "confirming": "",
+    "headline": "Box on lap 12",
+    "detail": "3 laps from now. Add 17.3 L. You have 8.2 L, enough for 2.1 laps, and about 6 to the flag."
+   }
+  },
+  {
+   "name": "header lap9",
+   "module": "race",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "lap9"
+    }
+   ],
+   "expect": {
+    "lap": "9",
+    "position": "P4",
+    "remaining_label": "TIME LEFT",
+    "remaining": "13:43",
+    "remaining_note": "≈ 6 laps",
+    "last": "2:21.030",
+    "last_delta": "+0.41",
+    "last_tone": "warn",
+    "best": "2:20.618",
+    "best_note": "lap 6",
+    "flag": "GREEN FLAG",
+    "flag_tone": "good"
+   }
+  },
+  {
+   "name": "fuelCard lap9",
+   "module": "race",
+   "fn": "fuelCard",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "lap9"
+    }
+   ],
+   "expect": {
+    "title": "FUEL",
+    "status": "Stop needed",
+    "tone": "bad",
+    "value": "−3.9 laps",
+    "detail": "Short to the flag without a stop. 3.98 L a lap."
+   }
+  },
+  {
+   "name": "nextAction lap11",
+   "module": "race",
+   "fn": "nextAction",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "lap11"
+    }
+   ],
+   "expect": {
+    "source": "from the race plan (rule-based, v8 since lap 11)",
+    "tone": "warn",
+    "confirming": "",
+    "headline": "Box next lap",
+    "detail": "Add 17.3 L. You have 8.2 L, enough for 2.1 laps, and about 6 to the flag."
+   }
+  },
+  {
+   "name": "header lap11",
+   "module": "race",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "lap11"
+    }
+   ],
+   "expect": {
+    "lap": "11",
+    "position": "P4",
+    "remaining_label": "TIME LEFT",
+    "remaining": "13:43",
+    "remaining_note": "≈ 6 laps",
+    "last": "2:21.030",
+    "last_delta": "+0.41",
+    "last_tone": "warn",
+    "best": "2:20.618",
+    "best_note": "lap 6",
+    "flag": "GREEN FLAG",
+    "flag_tone": "good"
+   }
+  },
+  {
+   "name": "fuelCard lap11",
+   "module": "race",
+   "fn": "fuelCard",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "lap11"
+    }
+   ],
+   "expect": {
+    "title": "FUEL",
+    "status": "Stop needed",
+    "tone": "bad",
+    "value": "−3.9 laps",
+    "detail": "Short to the flag without a stop. 3.98 L a lap."
+   }
+  },
+  {
+   "name": "nextAction pit",
+   "module": "race",
+   "fn": "nextAction",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "pit"
+    }
+   ],
+   "expect": {
+    "source": "from the race plan (rule-based, v8 since lap 11)",
+    "tone": "warn",
+    "confirming": "",
+    "headline": "In the pit lane",
+    "detail": "The plan adds 17.3 L. Watch the pit limiter."
+   }
+  },
+  {
+   "name": "header pit",
+   "module": "race",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "pit"
+    }
+   ],
+   "expect": {
+    "lap": "12",
+    "position": "P4",
+    "remaining_label": "TIME LEFT",
+    "remaining": "13:43",
+    "remaining_note": "≈ 6 laps",
+    "last": "2:21.030",
+    "last_delta": "+0.41",
+    "last_tone": "warn",
+    "best": "2:20.618",
+    "best_note": "lap 6",
+    "flag": "GREEN FLAG",
+    "flag_tone": "good"
+   }
+  },
+  {
+   "name": "fuelCard pit",
+   "module": "race",
+   "fn": "fuelCard",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "pit"
+    }
+   ],
+   "expect": {
+    "title": "FUEL",
+    "status": "Stop needed",
+    "tone": "bad",
+    "value": "−3.9 laps",
+    "detail": "Short to the flag without a stop. 3.98 L a lap."
+   }
+  },
+  {
+   "name": "nextAction yellow",
+   "module": "race",
+   "fn": "nextAction",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "yellow"
+    }
+   ],
+   "expect": {
+    "source": "from the flags",
+    "tone": "warn",
+    "confirming": "",
+    "headline": "Yellow flag",
+    "detail": "No overtaking until the green."
+   }
+  },
+  {
+   "name": "header yellow",
+   "module": "race",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "yellow"
+    }
+   ],
+   "expect": {
+    "lap": "12",
+    "position": "P4",
+    "remaining_label": "TIME LEFT",
+    "remaining": "13:43",
+    "remaining_note": "≈ 6 laps",
+    "last": "2:21.030",
+    "last_delta": "+0.41",
+    "last_tone": "warn",
+    "best": "2:20.618",
+    "best_note": "lap 6",
+    "flag": "YELLOW FLAG",
+    "flag_tone": "warn"
+   }
+  },
+  {
+   "name": "fuelCard yellow",
+   "module": "race",
+   "fn": "fuelCard",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "yellow"
+    }
+   ],
+   "expect": {
+    "title": "FUEL",
+    "status": "Stop needed",
+    "tone": "bad",
+    "value": "−3.9 laps",
+    "detail": "Short to the flag without a stop. 3.98 L a lap."
+   }
+  },
+  {
+   "name": "nextAction penalty",
+   "module": "race",
+   "fn": "nextAction",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "penalty"
+    }
+   ],
+   "expect": {
+    "source": "from the driver flags",
+    "tone": "bad",
+    "confirming": "",
+    "headline": "Serve the penalty",
+    "detail": "Black flag showing: serve it in the pit lane."
+   }
+  },
+  {
+   "name": "header penalty",
+   "module": "race",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "penalty"
+    }
+   ],
+   "expect": {
+    "lap": "12",
+    "position": "P4",
+    "remaining_label": "TIME LEFT",
+    "remaining": "13:43",
+    "remaining_note": "≈ 6 laps",
+    "last": "2:21.030",
+    "last_delta": "+0.41",
+    "last_tone": "warn",
+    "best": "2:20.618",
+    "best_note": "lap 6",
+    "flag": "GREEN FLAG",
+    "flag_tone": "good"
+   }
+  },
+  {
+   "name": "fuelCard penalty",
+   "module": "race",
+   "fn": "fuelCard",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "penalty"
+    }
+   ],
+   "expect": {
+    "title": "FUEL",
+    "status": "Stop needed",
+    "tone": "bad",
+    "value": "−3.9 laps",
+    "detail": "Short to the flag without a stop. 3.98 L a lap."
+   }
+  },
+  {
+   "name": "nextAction over",
+   "module": "race",
+   "fn": "nextAction",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "over"
+    }
+   ],
+   "expect": {
+    "source": "from the session state",
+    "tone": "plain",
+    "confirming": "",
+    "headline": "Race over",
+    "detail": "You finished P4. The Debrief screen has what to work on."
+   }
+  },
+  {
+   "name": "header over",
+   "module": "race",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "over"
+    }
+   ],
+   "expect": {
+    "lap": "12",
+    "position": "P4",
+    "remaining_label": "TIME LEFT",
+    "remaining": "13:43",
+    "remaining_note": "≈ 6 laps",
+    "last": "2:21.030",
+    "last_delta": "+0.41",
+    "last_tone": "warn",
+    "best": "2:20.618",
+    "best_note": "lap 6",
+    "flag": "CHEQUERED",
+    "flag_tone": "muted"
+   }
+  },
+  {
+   "name": "fuelCard over",
+   "module": "race",
+   "fn": "fuelCard",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "over"
+    }
+   ],
+   "expect": {
+    "title": "FUEL",
+    "status": "Stop needed",
+    "tone": "bad",
+    "value": "−3.9 laps",
+    "detail": "Short to the flag without a stop. 3.98 L a lap."
+   }
+  },
+  {
+   "name": "nextAction no_plan",
+   "module": "race",
+   "fn": "nextAction",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "no_plan"
+    }
+   ],
+   "expect": {
+    "source": "",
+    "tone": "muted",
+    "confirming": "",
+    "headline": "No plan yet",
+    "detail": "It appears once the fuel model has a clean green lap."
+   }
+  },
+  {
+   "name": "header no_plan",
+   "module": "race",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "no_plan"
+    }
+   ],
+   "expect": {
+    "lap": "12",
+    "position": "P4",
+    "remaining_label": "TIME LEFT",
+    "remaining": "13:43",
+    "remaining_note": "≈ 6 laps",
+    "last": "2:21.030",
+    "last_delta": "+0.41",
+    "last_tone": "warn",
+    "best": "2:20.618",
+    "best_note": "lap 6",
+    "flag": "GREEN FLAG",
+    "flag_tone": "good"
+   }
+  },
+  {
+   "name": "fuelCard no_plan",
+   "module": "race",
+   "fn": "fuelCard",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "no_plan"
+    }
+   ],
+   "expect": {
+    "title": "FUEL",
+    "status": "Stop needed",
+    "tone": "bad",
+    "value": "−3.9 laps",
+    "detail": "Short to the flag without a stop. 3.98 L a lap."
+   }
+  },
+  {
+   "name": "nextAction no_stop",
+   "module": "race",
+   "fn": "nextAction",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "no_stop"
+    }
+   ],
+   "expect": {
+    "source": "from the race plan (rule-based, v2)",
+    "tone": "plain",
+    "confirming": "",
+    "headline": "No stop: race to the flag",
+    "detail": "Fuel to the flag with -3.9 laps in hand. Pace target 2:21.200."
+   }
+  },
+  {
+   "name": "header no_stop",
+   "module": "race",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "no_stop"
+    }
+   ],
+   "expect": {
+    "lap": "12",
+    "position": "P4",
+    "remaining_label": "TIME LEFT",
+    "remaining": "13:43",
+    "remaining_note": "≈ 6 laps",
+    "last": "2:21.030",
+    "last_delta": "+0.41",
+    "last_tone": "warn",
+    "best": "2:20.618",
+    "best_note": "lap 6",
+    "flag": "GREEN FLAG",
+    "flag_tone": "good"
+   }
+  },
+  {
+   "name": "fuelCard no_stop",
+   "module": "race",
+   "fn": "fuelCard",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "no_stop"
+    }
+   ],
+   "expect": {
+    "title": "FUEL",
+    "status": "Stop needed",
+    "tone": "bad",
+    "value": "−3.9 laps",
+    "detail": "Short to the flag without a stop. 3.98 L a lap."
+   }
+  },
+  {
+   "name": "nextAction no_session",
+   "module": "race",
+   "fn": "nextAction",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "no_session"
+    }
+   ],
+   "expect": {
+    "headline": "Waiting for telemetry",
+    "detail": "Start a replay of a recorded race, or live capture from iRacing.",
+    "source": "",
+    "tone": "muted",
+    "confirming": ""
+   }
+  },
+  {
+   "name": "header no_session",
+   "module": "race",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "no_session"
+    }
+   ],
+   "expect": {
+    "lap": "12",
+    "position": "P4",
+    "remaining_label": "TIME LEFT",
+    "remaining": "13:43",
+    "remaining_note": "≈ 6 laps",
+    "last": "2:21.030",
+    "last_delta": "+0.41",
+    "last_tone": "warn",
+    "best": "2:20.618",
+    "best_note": "lap 6",
+    "flag": "GREEN FLAG",
+    "flag_tone": "good"
+   }
+  },
+  {
+   "name": "fuelCard no_session",
+   "module": "race",
+   "fn": "fuelCard",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "no_session"
+    }
+   ],
+   "expect": {
+    "title": "FUEL",
+    "status": "",
+    "tone": "muted",
+    "value": "n/a",
+    "detail": "No fuel data in this session."
+   }
+  },
+  {
+   "name": "nextAction short",
+   "module": "race",
+   "fn": "nextAction",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "short"
+    }
+   ],
+   "expect": {
+    "source": "from the race plan (rule-based, v8 since lap 11)",
+    "tone": "bad",
+    "confirming": "",
+    "headline": "Box this lap",
+    "detail": "Add 17.3 L. You have 8.2 L, enough for 2.1 laps, and about 6 to the flag."
+   }
+  },
+  {
+   "name": "header short",
+   "module": "race",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "short"
+    }
+   ],
+   "expect": {
+    "lap": "12",
+    "position": "P4",
+    "remaining_label": "TIME LEFT",
+    "remaining": "13:43",
+    "remaining_note": "≈ 6 laps",
+    "last": "2:21.030",
+    "last_delta": "+0.41",
+    "last_tone": "warn",
+    "best": "2:20.618",
+    "best_note": "lap 6",
+    "flag": "GREEN FLAG",
+    "flag_tone": "good"
+   }
+  },
+  {
+   "name": "fuelCard short",
+   "module": "race",
+   "fn": "fuelCard",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "short"
+    }
+   ],
+   "expect": {
+    "title": "FUEL",
+    "status": "Tight",
+    "tone": "warn",
+    "value": "+0.4 laps",
+    "detail": "Just enough to the flag: save a little. 3.98 L a lap."
+   }
+  },
+  {
+   "name": "nextAction plenty",
+   "module": "race",
+   "fn": "nextAction",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "plenty"
+    }
+   ],
+   "expect": {
+    "source": "from the race plan (rule-based, v8 since lap 11)",
+    "tone": "bad",
+    "confirming": "",
+    "headline": "Box this lap",
+    "detail": "Add 17.3 L. You have 8.2 L, enough for 2.1 laps, and about 6 to the flag."
+   }
+  },
+  {
+   "name": "header plenty",
+   "module": "race",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "plenty"
+    }
+   ],
+   "expect": {
+    "lap": "12",
+    "position": "P4",
+    "remaining_label": "TIME LEFT",
+    "remaining": "13:43",
+    "remaining_note": "≈ 6 laps",
+    "last": "2:21.030",
+    "last_delta": "+0.41",
+    "last_tone": "warn",
+    "best": "2:20.618",
+    "best_note": "lap 6",
+    "flag": "GREEN FLAG",
+    "flag_tone": "good"
+   }
+  },
+  {
+   "name": "fuelCard plenty",
+   "module": "race",
+   "fn": "fuelCard",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "plenty"
+    }
+   ],
+   "expect": {
+    "title": "FUEL",
+    "status": "Enough",
+    "tone": "good",
+    "value": "+2.6 laps",
+    "detail": "In hand at the flag. 3.98 L a lap."
+   }
+  },
+  {
+   "name": "nextAction learning",
+   "module": "race",
+   "fn": "nextAction",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "learning"
+    }
+   ],
+   "expect": {
+    "source": "from the race plan (rule-based, v8 since lap 11)",
+    "tone": "bad",
+    "confirming": "",
+    "headline": "Box this lap",
+    "detail": "Add 17.3 L. You have 8.2 L, enough for 2.1 laps, and about 6 to the flag."
+   }
+  },
+  {
+   "name": "header learning",
+   "module": "race",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "learning"
+    }
+   ],
+   "expect": {
+    "lap": "12",
+    "position": "P4",
+    "remaining_label": "TIME LEFT",
+    "remaining": "13:43",
+    "remaining_note": "≈ 6 laps",
+    "last": "2:21.030",
+    "last_delta": "+0.41",
+    "last_tone": "warn",
+    "best": "2:20.618",
+    "best_note": "lap 6",
+    "flag": "GREEN FLAG",
+    "flag_tone": "good"
+   }
+  },
+  {
+   "name": "fuelCard learning",
+   "module": "race",
+   "fn": "fuelCard",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "learning"
+    }
+   ],
+   "expect": {
+    "title": "FUEL",
+    "status": "Learning",
+    "tone": "muted",
+    "value": "8.2 L",
+    "detail": "The margin appears after a clean green lap."
+   }
+  },
+  {
+   "name": "nextAction laps_race",
+   "module": "race",
+   "fn": "nextAction",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "laps_race"
+    }
+   ],
+   "expect": {
+    "source": "from the race plan (rule-based, v8 since lap 11)",
+    "tone": "bad",
+    "confirming": "",
+    "headline": "Box this lap",
+    "detail": "Add 17.3 L. You have 8.2 L, enough for 2.1 laps, and about 6 to the flag."
+   }
+  },
+  {
+   "name": "header laps_race",
+   "module": "race",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "laps_race"
+    }
+   ],
+   "expect": {
+    "lap": "12",
+    "position": "P4",
+    "remaining_label": "LAPS LEFT",
+    "remaining": "5",
+    "remaining_note": "of 20",
+    "last": "2:21.030",
+    "last_delta": "+0.41",
+    "last_tone": "warn",
+    "best": "2:20.618",
+    "best_note": "lap 6",
+    "flag": "GREEN FLAG",
+    "flag_tone": "good"
+   }
+  },
+  {
+   "name": "fuelCard laps_race",
+   "module": "race",
+   "fn": "fuelCard",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "laps_race"
+    }
+   ],
+   "expect": {
+    "title": "FUEL",
+    "status": "Stop needed",
+    "tone": "bad",
+    "value": "−3.9 laps",
+    "detail": "Short to the flag without a stop. 3.98 L a lap."
+   }
+  },
+  {
+   "name": "tyreCard uneven",
+   "module": "race",
+   "fn": "tyreCard",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "uneven"
+    }
+   ],
+   "expect": {
+    "title": "TYRES",
+    "status": "Uneven",
+    "tone": "warn",
+    "value": "73 °C · 186 kPa",
+    "detail": "RF runs 10 °C hotter than the coolest. 9 laps on this set."
+   }
+  },
+  {
+   "name": "carCard uneven",
+   "module": "race",
+   "fn": "carCard",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "uneven"
+    }
+   ],
+   "expect": {
+    "title": "CAR",
+    "status": "Healthy",
+    "tone": "good",
+    "value": "No warnings",
+    "detail": "Oil 94 °C, water 90 °C."
+   }
+  },
+  {
+   "name": "tyreCard warning",
+   "module": "race",
+   "fn": "tyreCard",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "warning"
+    }
+   ],
+   "expect": {
+    "title": "TYRES",
+    "status": "Even",
+    "tone": "good",
+    "value": "55 °C · 186 kPa",
+    "detail": "All four within 1 °C. 9 laps on this set. Pressures rising 1.9 kPa a lap."
+   }
+  },
+  {
+   "name": "carCard warning",
+   "module": "race",
+   "fn": "carCard",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "warning"
+    }
+   ],
+   "expect": {
+    "title": "CAR",
+    "status": "Warning",
+    "tone": "bad",
+    "value": "Oil pressure",
+    "detail": "Oil 94 °C, water 90 °C."
+   }
+  },
+  {
+   "name": "tyreCard no_session",
+   "module": "race",
+   "fn": "tyreCard",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "no_session"
+    }
+   ],
+   "expect": {
+    "title": "TYRES",
+    "status": "",
+    "tone": "muted",
+    "value": "n/a",
+    "detail": "No tyre data in this session."
+   }
+  },
+  {
+   "name": "carCard no_session",
+   "module": "race",
+   "fn": "carCard",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "no_session"
+    }
+   ],
+   "expect": {
+    "title": "CAR",
+    "status": "",
+    "tone": "muted",
+    "value": "n/a",
+    "detail": "No car health data in this session."
+   }
+  },
+  {
+   "name": "mergeLive of the first 15 minutes",
+   "module": "calls",
+   "fn": "mergeLive",
+   "args": [
+    {
+     "$input": "live_feeds",
+     "index": "activity"
+    },
+    {
+     "$input": "live_feeds",
+     "index": "events"
+    },
+    {
+     "$input": "live_feeds",
+     "index": "radio"
+    }
+   ],
+   "expect": [
+    {
+     "kind": "race_event",
+     "session_time": 22.683333334823445,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "session_start",
+     "data": {
+      "event_type": "session_start",
+      "lap": null,
+      "severity": "info",
+      "payload": {
+       "session_num": 3,
+       "session_type": "race",
+       "segment": 1,
+       "from": "idle",
+       "to": "race",
+       "reason": "start"
+      },
+      "key": "session_start",
+      "session_time": 22.683333334823445
+     },
+     "seq": 1
+    },
+    {
+     "kind": "race_event",
+     "session_time": 22.683333334823445,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "session_state_change",
+     "data": {
+      "event_type": "session_state_change",
+      "lap": 0,
+      "severity": "info",
+      "payload": {
+       "session_num": 3,
+       "session_type": "race",
+       "segment": 1,
+       "from": null,
+       "to": "get_in_car"
+      },
+      "key": "session_state_change",
+      "session_time": 22.683333334823445
+     },
+     "seq": 2
+    },
+    {
+     "kind": "race_event",
+     "session_time": 22.683333334823445,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "car_health_warning",
+     "data": {
+      "event_type": "car_health_warning",
+      "lap": 0,
+      "severity": "critical",
+      "payload": {
+       "measure": "engine_warning",
+       "warnings": [
+        "oil_pressure_warning",
+        "engine_stalled"
+       ],
+       "oil_temp_c": 77.0,
+       "water_temp_c": 77.0,
+       "critical": true
+      },
+      "key": "car_health_warning",
+      "session_time": 22.683333334823445
+     },
+     "seq": 3
+    },
+    {
+     "seq": 4,
+     "session_time": 22.683333334823445,
+     "tick": 180599,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "session_start",
+     "data": {
+      "event_type": "session_start",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 5,
+     "session_time": 22.683333334823445,
+     "tick": 180599,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "session_state_change",
+     "data": {
+      "event_type": "session_state_change",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 6,
+     "session_time": 22.683333334823445,
+     "tick": 180599,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "car_health_warning",
+     "data": {
+      "event_type": "car_health_warning",
+      "severity": "critical",
+      "accepted": [
+       "vehicle_engineer"
+      ],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 7,
+     "session_time": 22.683333334823445,
+     "tick": 180599,
+     "kind": "run_start",
+     "agent": "vehicle_engineer",
+     "run_id": "vehicle_engineer-1",
+     "event_key": "car_health_warning",
+     "data": {
+      "trigger": "car_health_warning",
+      "severity": "critical",
+      "model": "kimi-k3"
+     }
+    },
+    {
+     "seq": 8,
+     "session_time": 22.683333334823445,
+     "tick": 180599,
+     "kind": "tool_call",
+     "agent": "vehicle_engineer",
+     "run_id": "vehicle_engineer-1",
+     "event_key": "car_health_warning",
+     "data": {
+      "tool": "get_car_health",
+      "ok": true,
+      "latency_ms": 0.21
+     }
+    },
+    {
+     "seq": 9,
+     "session_time": 22.683333334823445,
+     "tick": 180599,
+     "kind": "tool_call",
+     "agent": "vehicle_engineer",
+     "run_id": "vehicle_engineer-1",
+     "event_key": "car_health_warning",
+     "data": {
+      "tool": "get_tyre_trend",
+      "ok": true,
+      "latency_ms": 0.51
+     }
+    },
+    {
+     "seq": 10,
+     "session_time": 22.683333334823445,
+     "tick": 180599,
+     "kind": "tool_call",
+     "agent": "vehicle_engineer",
+     "run_id": "vehicle_engineer-1",
+     "event_key": "car_health_warning",
+     "data": {
+      "tool": "get_recent_detector_events",
+      "ok": true,
+      "latency_ms": 0.51
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 26.800000001489877,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "session_state_change",
+     "data": {
+      "event_type": "session_state_change",
+      "lap": 0,
+      "severity": "info",
+      "payload": {
+       "session_num": 3,
+       "session_type": "race",
+       "segment": 1,
+       "from": "get_in_car",
+       "to": "warmup"
+      },
+      "key": "session_state_change",
+      "session_time": 26.800000001489877
+     },
+     "seq": 11
+    },
+    {
+     "seq": 12,
+     "session_time": 26.800000001489877,
+     "tick": 180846,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "session_state_change",
+     "data": {
+      "event_type": "session_state_change",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 37.950000001489244,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "session_state_change",
+     "data": {
+      "event_type": "session_state_change",
+      "lap": 0,
+      "severity": "info",
+      "payload": {
+       "session_num": 3,
+       "session_type": "race",
+       "segment": 1,
+       "from": "warmup",
+       "to": "parade_laps"
+      },
+      "key": "session_state_change",
+      "session_time": 37.950000001489244
+     },
+     "seq": 13
+    },
+    {
+     "seq": 14,
+     "session_time": 37.950000001489244,
+     "tick": 181515,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "session_state_change",
+     "data": {
+      "event_type": "session_state_change",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 47.90000000148868,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "wheelspin",
+     "data": {
+      "event_type": "wheelspin",
+      "lap": 0,
+      "severity": "info",
+      "payload": {
+       "speed": 3.126,
+       "throttle": 1.0,
+       "wheel_speed": 3.623,
+       "corner": "RR",
+       "wheel": "RR",
+       "lap_dist_pct": 0.8676908612251282,
+       "slip": 0.1592,
+       "axle": "rear",
+       "place": {
+        "label": "C17",
+        "name": null,
+        "lap_dist_pct": 0.8677,
+        "provisional": true
+       }
+      },
+      "key": "wheelspin",
+      "session_time": 47.90000000148868
+     },
+     "seq": 15
+    },
+    {
+     "seq": 16,
+     "session_time": 47.90000000148868,
+     "tick": 182111,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "wheelspin",
+     "data": {
+      "event_type": "wheelspin",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 17,
+     "session_time": 22.683333334823445,
+     "tick": 180599,
+     "kind": "llm_call_end",
+     "agent": "vehicle_engineer",
+     "run_id": "vehicle_engineer-1",
+     "event_key": "car_health_warning",
+     "data": {
+      "call": 1,
+      "ok": true,
+      "latency_ms": 12743.05
+     }
+    },
+    {
+     "seq": 18,
+     "session_time": 22.683333334823445,
+     "tick": 180599,
+     "kind": "validate",
+     "agent": "vehicle_engineer",
+     "run_id": "vehicle_engineer-1",
+     "event_key": "car_health_warning",
+     "data": {
+      "ok": true,
+      "unsupported": [],
+      "unsupported_detail": [],
+      "repaired": false,
+      "over_word_limit": false,
+      "word_count": 20
+     }
+    },
+    {
+     "seq": 19,
+     "session_time": 22.683333334823445,
+     "tick": 180599,
+     "kind": "run_end",
+     "agent": "vehicle_engineer",
+     "run_id": "vehicle_engineer-1",
+     "event_key": "car_health_warning",
+     "data": {
+      "outcome": "radio",
+      "message_id": "6f1f481c6956eda4",
+      "priority": "critical",
+      "tools_used": [
+       "get_car_health",
+       "get_tyre_trend",
+       "get_recent_detector_events"
+      ],
+      "turns": 1,
+      "latency_ms": 12750.3
+     }
+    },
+    {
+     "seq": 20,
+     "session_time": 48.650000001488635,
+     "tick": 182156,
+     "kind": "radio_queued",
+     "agent": "vehicle_engineer",
+     "run_id": null,
+     "event_key": "car_health_warning",
+     "data": {
+      "message_id": "6f1f481c6956eda4",
+      "priority": "critical",
+      "subject": "car_health"
+     }
+    },
+    {
+     "seq": 21,
+     "session_time": 48.650000001488635,
+     "tick": 182156,
+     "kind": "radio_late",
+     "agent": "vehicle_engineer",
+     "run_id": null,
+     "event_key": "car_health_warning",
+     "data": {
+      "message_id": "6f1f481c6956eda4",
+      "priority": "critical",
+      "late_by_s": 25.5,
+      "max_age_s": 20.0
+     }
+    },
+    {
+     "seq": 22,
+     "session_time": 48.650000001488635,
+     "tick": 182156,
+     "kind": "radio_aired",
+     "agent": "vehicle_engineer",
+     "run_id": null,
+     "event_key": "car_health_warning",
+     "data": {
+      "message_id": "6f1f481c6956eda4",
+      "priority": "critical",
+      "late": true,
+      "late_by_s": 25.5
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 59.33333333482136,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "flag_change:green",
+     "data": {
+      "event_type": "flag_change",
+      "lap": 0,
+      "severity": "info",
+      "payload": {
+       "from": "unknown",
+       "to": "green",
+       "active": [
+        "one_lap_to_green",
+        "green_held",
+        "servicible",
+        "start_ready"
+       ]
+      },
+      "key": "flag_change:green",
+      "session_time": 59.33333333482136
+     },
+     "seq": 23
+    },
+    {
+     "seq": 24,
+     "session_time": 59.33333333482136,
+     "tick": 182797,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "flag_change:green",
+     "data": {
+      "event_type": "flag_change",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 79.41666666815355,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "session_state_change",
+     "data": {
+      "event_type": "session_state_change",
+      "lap": 0,
+      "severity": "info",
+      "payload": {
+       "session_num": 3,
+       "session_type": "race",
+       "segment": 1,
+       "from": "parade_laps",
+       "to": "racing"
+      },
+      "key": "session_state_change",
+      "session_time": 79.41666666815355
+     },
+     "seq": 25
+    },
+    {
+     "kind": "race_event",
+     "session_time": 79.41666666815355,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "session_green",
+     "data": {
+      "event_type": "session_green",
+      "lap": 0,
+      "severity": "info",
+      "payload": {
+       "session_num": 3,
+       "session_type": "race",
+       "segment": 1,
+       "from": "pre_green",
+       "to": "green"
+      },
+      "key": "session_green",
+      "session_time": 79.41666666815355
+     },
+     "seq": 26
+    },
+    {
+     "seq": 27,
+     "session_time": 79.41666666815355,
+     "tick": 184002,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "session_state_change",
+     "data": {
+      "event_type": "session_state_change",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 28,
+     "session_time": 79.41666666815355,
+     "tick": 184002,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "session_green",
+     "data": {
+      "event_type": "session_green",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 81.71666666815342,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "lap_completed",
+     "data": {
+      "event_type": "lap_completed",
+      "lap": 1,
+      "severity": "info",
+      "payload": {
+       "lap": 0,
+       "lap_time": null,
+       "stint": 1,
+       "green": false
+      },
+      "key": "lap_completed",
+      "session_time": 81.71666666815342
+     },
+     "seq": 29
+    },
+    {
+     "seq": 30,
+     "session_time": 81.71666666815342,
+     "tick": 184140,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "lap_completed",
+     "data": {
+      "event_type": "lap_completed",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 227.5833333348967,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "lap_completed",
+     "data": {
+      "event_type": "lap_completed",
+      "lap": 2,
+      "severity": "info",
+      "payload": {
+       "lap": 1,
+       "lap_time": 145.867,
+       "stint": 1,
+       "green": true
+      },
+      "key": "lap_completed",
+      "session_time": 227.5833333348967
+     },
+     "seq": 31
+    },
+    {
+     "kind": "race_event",
+     "session_time": 227.5833333348967,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "personal_best",
+     "data": {
+      "event_type": "personal_best",
+      "lap": 2,
+      "severity": "info",
+      "payload": {
+       "lap": 1,
+       "lap_time": 145.867
+      },
+      "key": "personal_best",
+      "session_time": 227.5833333348967
+     },
+     "seq": 32
+    },
+    {
+     "kind": "race_event",
+     "session_time": 227.5833333348967,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "session_fastest_lap",
+     "data": {
+      "event_type": "session_fastest_lap",
+      "lap": 2,
+      "severity": "info",
+      "payload": {
+       "lap": 1,
+       "lap_time": 145.867
+      },
+      "key": "session_fastest_lap",
+      "session_time": 227.5833333348967
+     },
+     "seq": 33
+    },
+    {
+     "kind": "race_event",
+     "session_time": 227.5833333348967,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "pit_window_open",
+     "data": {
+      "event_type": "pit_window_open",
+      "lap": 2,
+      "severity": "advisory",
+      "payload": {
+       "lap": 2,
+       "earliest_lap": 2,
+       "latest_lap": 13,
+       "laps_remaining": 12.94,
+       "per_lap": 3.6882
+      },
+      "key": "pit_window_open",
+      "session_time": 227.5833333348967
+     },
+     "seq": 34
+    },
+    {
+     "kind": "race_event",
+     "session_time": 227.5833333348967,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "fuel_margin_low",
+     "data": {
+      "event_type": "fuel_margin_low",
+      "lap": 2,
+      "severity": "advisory",
+      "payload": {
+       "lap": 2,
+       "margin_laps": -3.06,
+       "margin_l": -11.285,
+       "threshold_laps": 1.0,
+       "per_lap": 3.6882
+      },
+      "key": "fuel_margin_low",
+      "session_time": 227.5833333348967
+     },
+     "seq": 35
+    },
+    {
+     "kind": "race_event",
+     "session_time": 227.5833333348967,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "plan_revised",
+     "data": {
+      "event_type": "plan_revised",
+      "lap": 2,
+      "severity": "info",
+      "payload": {
+       "old_version": null,
+       "new_version": 1,
+       "provenance": "derived",
+       "agent": null,
+       "changes": {
+        "stop_count": {
+         "from": null,
+         "to": 1
+        },
+        "next_stop_lap": {
+         "from": null,
+         "to": 13
+        },
+        "fuel_to_add_l": {
+         "from": null,
+         "to": 13.129
+        },
+        "fuel_per_lap_target_l": {
+         "from": null,
+         "to": 3.6882
+        }
+       },
+       "rationale": "Baseline plan from the stop plan and projections.",
+       "lap": 2
+      },
+      "key": "plan_revised",
+      "session_time": 227.5833333348967
+     },
+     "seq": 36
+    },
+    {
+     "seq": 37,
+     "session_time": 227.5833333348967,
+     "tick": 192892,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "lap_completed",
+     "data": {
+      "event_type": "lap_completed",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 38,
+     "session_time": 227.5833333348967,
+     "tick": 192892,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "personal_best",
+     "data": {
+      "event_type": "personal_best",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 39,
+     "session_time": 227.5833333348967,
+     "tick": 192892,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "session_fastest_lap",
+     "data": {
+      "event_type": "session_fastest_lap",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 40,
+     "session_time": 227.5833333348967,
+     "tick": 192892,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "pit_window_open",
+     "data": {
+      "event_type": "pit_window_open",
+      "severity": "advisory",
+      "accepted": [
+       "strategist"
+      ],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 41,
+     "session_time": 227.5833333348967,
+     "tick": 192892,
+     "kind": "inbox_superseded",
+     "agent": "strategist",
+     "run_id": null,
+     "event_key": "fuel_margin_low",
+     "data": {
+      "dropped": "pit_window_open",
+      "kept": "fuel_margin_low"
+     }
+    },
+    {
+     "seq": 42,
+     "session_time": 227.5833333348967,
+     "tick": 192892,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "fuel_margin_low",
+     "data": {
+      "event_type": "fuel_margin_low",
+      "severity": "advisory",
+      "accepted": [
+       "strategist"
+      ],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 43,
+     "session_time": 227.5833333348967,
+     "tick": 192892,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "plan_revised",
+     "data": {
+      "event_type": "plan_revised",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 44,
+     "session_time": 227.5833333348967,
+     "tick": 192892,
+     "kind": "run_start",
+     "agent": "strategist",
+     "run_id": "strategist-1",
+     "event_key": "fuel_margin_low",
+     "data": {
+      "trigger": "fuel_margin_low",
+      "severity": "advisory",
+      "model": "kimi-k3"
+     }
+    },
+    {
+     "seq": 45,
+     "session_time": 227.5833333348967,
+     "tick": 192892,
+     "kind": "tool_call",
+     "agent": "strategist",
+     "run_id": "strategist-1",
+     "event_key": "fuel_margin_low",
+     "data": {
+      "tool": "get_fuel_projection",
+      "ok": true,
+      "latency_ms": 0.64
+     }
+    },
+    {
+     "seq": 46,
+     "session_time": 227.5833333348967,
+     "tick": 192892,
+     "kind": "tool_call",
+     "agent": "strategist",
+     "run_id": "strategist-1",
+     "event_key": "fuel_margin_low",
+     "data": {
+      "tool": "simulate_pit_outcome",
+      "ok": true,
+      "latency_ms": 0.36
+     }
+    },
+    {
+     "seq": 47,
+     "session_time": 229.30000000156474,
+     "tick": 192995,
+     "kind": "radio_aired",
+     "agent": "driver",
+     "run_id": null,
+     "event_key": "driver_message",
+     "data": {
+      "message_id": "b2de2b8a1ffab7f3",
+      "priority": "info"
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 229.31666666823142,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "driver_question",
+     "data": {
+      "event_type": "driver_question",
+      "lap": 2,
+      "severity": "advisory",
+      "payload": {
+       "text": "How many laps of fuel do I have?",
+       "source": "text",
+       "question_id": "b2de2b8a1ffab7f3",
+       "owner": "strategist",
+       "intent": "fuel_laps",
+       "matched": true,
+       "answered_by": "template"
+      },
+      "key": "driver_question",
+      "session_time": 229.31666666823142
+     },
+     "seq": 48
+    },
+    {
+     "seq": 49,
+     "session_time": 229.31666666823142,
+     "tick": 192996,
+     "kind": "template_call",
+     "agent": "driver_questions",
+     "run_id": null,
+     "event_key": "driver_question",
+     "data": {
+      "message_id": "f35d41d6d6f2a284",
+      "priority": "advisory",
+      "subject": "answer:b2de2b8a1ffab7f3",
+      "spoken_text": "12.9 laps of fuel. 3.1 laps short of the flag."
+     }
+    },
+    {
+     "seq": 50,
+     "session_time": 229.31666666823142,
+     "tick": 192996,
+     "kind": "radio_queued",
+     "agent": "strategist",
+     "run_id": null,
+     "event_key": "driver_question",
+     "data": {
+      "message_id": "f35d41d6d6f2a284",
+      "priority": "advisory",
+      "subject": "answer:b2de2b8a1ffab7f3"
+     }
+    },
+    {
+     "seq": 51,
+     "session_time": 229.31666666823142,
+     "tick": 192996,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "driver_question",
+     "data": {
+      "event_type": "driver_question",
+      "severity": "advisory",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 52,
+     "session_time": 229.31666666823142,
+     "tick": 192996,
+     "kind": "radio_aired",
+     "agent": "strategist",
+     "run_id": null,
+     "event_key": "driver_question",
+     "data": {
+      "message_id": "f35d41d6d6f2a284",
+      "priority": "advisory"
+     }
+    },
+    {
+     "seq": 53,
+     "session_time": 227.5833333348967,
+     "tick": 192892,
+     "kind": "llm_call_end",
+     "agent": "strategist",
+     "run_id": "strategist-1",
+     "event_key": "fuel_margin_low",
+     "data": {
+      "call": 1,
+      "ok": true,
+      "latency_ms": 10239.8
+     }
+    },
+    {
+     "seq": 54,
+     "session_time": 227.5833333348967,
+     "tick": 192892,
+     "kind": "validate",
+     "agent": "strategist",
+     "run_id": "strategist-1",
+     "event_key": "fuel_margin_low",
+     "data": {
+      "ok": true,
+      "unsupported": [],
+      "unsupported_detail": [],
+      "repaired": false,
+      "over_word_limit": false,
+      "word_count": 20
+     }
+    },
+    {
+     "seq": 55,
+     "session_time": 227.5833333348967,
+     "tick": 192892,
+     "kind": "run_end",
+     "agent": "strategist",
+     "run_id": "strategist-1",
+     "event_key": "fuel_margin_low",
+     "data": {
+      "outcome": "radio",
+      "message_id": "4db293363d14ba86",
+      "priority": "advisory",
+      "tools_used": [
+       "get_fuel_projection",
+       "simulate_pit_outcome"
+      ],
+      "turns": 1,
+      "latency_ms": 10248.14
+     }
+    },
+    {
+     "seq": 56,
+     "session_time": 248.9333333349137,
+     "tick": 194173,
+     "kind": "radio_queued",
+     "agent": "strategist",
+     "run_id": null,
+     "event_key": "fuel_margin_low",
+     "data": {
+      "message_id": "4db293363d14ba86",
+      "priority": "advisory",
+      "subject": "pit_stop"
+     }
+    },
+    {
+     "seq": 57,
+     "session_time": 248.9333333349137,
+     "tick": 194173,
+     "kind": "radio_aired",
+     "agent": "strategist",
+     "run_id": null,
+     "event_key": "fuel_margin_low",
+     "data": {
+      "message_id": "4db293363d14ba86",
+      "priority": "advisory"
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 367.71666666815105,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "offtrack",
+     "data": {
+      "event_type": "offtrack",
+      "lap": 2,
+      "severity": "advisory",
+      "payload": {
+       "surface": "off_track",
+       "from": "on_track",
+       "lap_dist_pct": 0.9794633984565735,
+       "speed": 27.74091339111328,
+       "place": {
+        "label": "C19",
+        "name": null,
+        "lap_dist_pct": 0.9795,
+        "provisional": true
+       }
+      },
+      "key": "offtrack",
+      "session_time": 367.71666666815105
+     },
+     "seq": 58
+    },
+    {
+     "seq": 59,
+     "session_time": 367.71666666815105,
+     "tick": 201300,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "offtrack",
+     "data": {
+      "event_type": "offtrack",
+      "severity": "advisory",
+      "accepted": [
+       "coach"
+      ],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 60,
+     "session_time": 367.71666666815105,
+     "tick": 201300,
+     "kind": "run_start",
+     "agent": "coach",
+     "run_id": "coach-1",
+     "event_key": "offtrack",
+     "data": {
+      "trigger": "offtrack",
+      "severity": "advisory",
+      "model": "kimi-k3"
+     }
+    },
+    {
+     "seq": 61,
+     "session_time": 367.71666666815105,
+     "tick": 201300,
+     "kind": "tool_call",
+     "agent": "coach",
+     "run_id": "coach-1",
+     "event_key": "offtrack",
+     "data": {
+      "tool": "get_recent_detector_events",
+      "ok": true,
+      "latency_ms": 1.96
+     }
+    },
+    {
+     "seq": 62,
+     "session_time": 367.71666666815105,
+     "tick": 201300,
+     "kind": "tool_call",
+     "agent": "coach",
+     "run_id": "coach-1",
+     "event_key": "offtrack",
+     "data": {
+      "tool": "get_corner_detail",
+      "ok": true,
+      "latency_ms": 1082.35
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 371.5500000014809,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "lap_completed",
+     "data": {
+      "event_type": "lap_completed",
+      "lap": 3,
+      "severity": "info",
+      "payload": {
+       "lap": 2,
+       "lap_time": 143.967,
+       "stint": 1,
+       "green": true
+      },
+      "key": "lap_completed",
+      "session_time": 371.5500000014809
+     },
+     "seq": 63
+    },
+    {
+     "kind": "race_event",
+     "session_time": 371.5500000014809,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "personal_best",
+     "data": {
+      "event_type": "personal_best",
+      "lap": 3,
+      "severity": "info",
+      "payload": {
+       "lap": 2,
+       "lap_time": 143.967
+      },
+      "key": "personal_best",
+      "session_time": 371.5500000014809
+     },
+     "seq": 64
+    },
+    {
+     "kind": "race_event",
+     "session_time": 371.5500000014809,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "session_fastest_lap",
+     "data": {
+      "event_type": "session_fastest_lap",
+      "lap": 3,
+      "severity": "info",
+      "payload": {
+       "lap": 2,
+       "lap_time": 143.967
+      },
+      "key": "session_fastest_lap",
+      "session_time": 371.5500000014809
+     },
+     "seq": 65
+    },
+    {
+     "kind": "race_event",
+     "session_time": 371.5500000014809,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "tyre_out_of_band",
+     "data": {
+      "event_type": "tyre_out_of_band",
+      "lap": 3,
+      "severity": "advisory",
+      "payload": {
+       "measure": "tyre_pressure_trend",
+       "corner": "RF",
+       "value": 4.184,
+       "threshold": 2.0,
+       "excess": 2.184,
+       "unit": "kPa/lap",
+       "temps_c": {
+        "LF": 55.096466064453125,
+        "RF": 55.5421142578125,
+        "LR": 54.917694091796875,
+        "RR": 55.076263427734375
+       },
+       "pressures": {
+        "LF": 175.65097045898438,
+        "RF": 176.78440856933594,
+        "LR": 174.87442016601562,
+        "RR": 175.71543884277344
+       },
+       "temp_trend_c_per_lap": {
+        "LF": 0.0,
+        "RF": 0.0,
+        "LR": 0.0,
+        "RR": 0.0
+       },
+       "pressure_trend_per_lap": {
+        "LF": 4.0663,
+        "RF": 4.184,
+        "LR": 3.9214,
+        "RR": 3.9583
+       },
+       "stint_laps": 3
+      },
+      "key": "tyre_out_of_band",
+      "session_time": 371.5500000014809
+     },
+     "seq": 66
+    },
+    {
+     "kind": "race_event",
+     "session_time": 371.5500000014809,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "plan_revised",
+     "data": {
+      "event_type": "plan_revised",
+      "lap": 3,
+      "severity": "info",
+      "payload": {
+       "old_version": 1,
+       "new_version": 2,
+       "provenance": "derived",
+       "agent": null,
+       "changes": {
+        "fuel_to_add_l": {
+         "from": 13.129,
+         "to": 14.956
+        },
+        "fuel_per_lap_target_l": {
+         "from": 3.6882,
+         "to": 3.7926
+        }
+       },
+       "rationale": "Derived values moved with the data.",
+       "lap": 3
+      },
+      "key": "plan_revised",
+      "session_time": 371.5500000014809
+     },
+     "seq": 67
+    },
+    {
+     "seq": 68,
+     "session_time": 371.5500000014809,
+     "tick": 201530,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "lap_completed",
+     "data": {
+      "event_type": "lap_completed",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 69,
+     "session_time": 371.5500000014809,
+     "tick": 201530,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "personal_best",
+     "data": {
+      "event_type": "personal_best",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 70,
+     "session_time": 371.5500000014809,
+     "tick": 201530,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "session_fastest_lap",
+     "data": {
+      "event_type": "session_fastest_lap",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 71,
+     "session_time": 371.5500000014809,
+     "tick": 201530,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "tyre_out_of_band",
+     "data": {
+      "event_type": "tyre_out_of_band",
+      "severity": "advisory",
+      "accepted": [
+       "vehicle_engineer"
+      ],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 72,
+     "session_time": 371.5500000014809,
+     "tick": 201530,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "plan_revised",
+     "data": {
+      "event_type": "plan_revised",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 73,
+     "session_time": 371.5500000014809,
+     "tick": 201530,
+     "kind": "run_start",
+     "agent": "vehicle_engineer",
+     "run_id": "vehicle_engineer-2",
+     "event_key": "tyre_out_of_band",
+     "data": {
+      "trigger": "tyre_out_of_band",
+      "severity": "advisory",
+      "model": "kimi-k3"
+     }
+    },
+    {
+     "seq": 74,
+     "session_time": 371.5500000014809,
+     "tick": 201530,
+     "kind": "tool_call",
+     "agent": "vehicle_engineer",
+     "run_id": "vehicle_engineer-2",
+     "event_key": "tyre_out_of_band",
+     "data": {
+      "tool": "get_car_health",
+      "ok": true,
+      "latency_ms": 0.32
+     }
+    },
+    {
+     "seq": 75,
+     "session_time": 371.5500000014809,
+     "tick": 201530,
+     "kind": "tool_call",
+     "agent": "vehicle_engineer",
+     "run_id": "vehicle_engineer-2",
+     "event_key": "tyre_out_of_band",
+     "data": {
+      "tool": "get_tyre_trend",
+      "ok": true,
+      "latency_ms": 6.88
+     }
+    },
+    {
+     "seq": 76,
+     "session_time": 371.5500000014809,
+     "tick": 201530,
+     "kind": "tool_call",
+     "agent": "vehicle_engineer",
+     "run_id": "vehicle_engineer-2",
+     "event_key": "tyre_out_of_band",
+     "data": {
+      "tool": "get_recent_detector_events",
+      "ok": true,
+      "latency_ms": 2.11
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 373.28333333481265,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "driver_question",
+     "data": {
+      "event_type": "driver_question",
+      "lap": 3,
+      "severity": "advisory",
+      "payload": {
+       "text": "What's the gap behind?",
+       "source": "text",
+       "question_id": "932242b6723ad5e1",
+       "owner": "spotter",
+       "intent": "gap_behind",
+       "matched": true,
+       "answered_by": "template"
+      },
+      "key": "driver_question",
+      "session_time": 373.28333333481265
+     },
+     "seq": 77
+    },
+    {
+     "seq": 78,
+     "session_time": 373.28333333481265,
+     "tick": 201634,
+     "kind": "radio_aired",
+     "agent": "driver",
+     "run_id": null,
+     "event_key": "driver_message",
+     "data": {
+      "message_id": "932242b6723ad5e1",
+      "priority": "info"
+     }
+    },
+    {
+     "seq": 79,
+     "session_time": 373.28333333481265,
+     "tick": 201634,
+     "kind": "template_call",
+     "agent": "driver_questions",
+     "run_id": null,
+     "event_key": "driver_question",
+     "data": {
+      "message_id": "52ba4485cbe4931c",
+      "priority": "advisory",
+      "subject": "answer:932242b6723ad5e1",
+      "spoken_text": "No gap data behind in this session."
+     }
+    },
+    {
+     "seq": 80,
+     "session_time": 373.28333333481265,
+     "tick": 201634,
+     "kind": "radio_queued",
+     "agent": "spotter",
+     "run_id": null,
+     "event_key": "driver_question",
+     "data": {
+      "message_id": "52ba4485cbe4931c",
+      "priority": "advisory",
+      "subject": "answer:932242b6723ad5e1"
+     }
+    },
+    {
+     "seq": 81,
+     "session_time": 373.28333333481265,
+     "tick": 201634,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "driver_question",
+     "data": {
+      "event_type": "driver_question",
+      "severity": "advisory",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 82,
+     "session_time": 373.28333333481265,
+     "tick": 201634,
+     "kind": "radio_aired",
+     "agent": "spotter",
+     "run_id": null,
+     "event_key": "driver_question",
+     "data": {
+      "message_id": "52ba4485cbe4931c",
+      "priority": "advisory"
+     }
+    },
+    {
+     "seq": 83,
+     "session_time": 371.5500000014809,
+     "tick": 201530,
+     "kind": "llm_call_end",
+     "agent": "vehicle_engineer",
+     "run_id": "vehicle_engineer-2",
+     "event_key": "tyre_out_of_band",
+     "data": {
+      "call": 1,
+      "ok": true,
+      "latency_ms": 13055.47
+     }
+    },
+    {
+     "seq": 84,
+     "session_time": 371.5500000014809,
+     "tick": 201530,
+     "kind": "validate",
+     "agent": "vehicle_engineer",
+     "run_id": "vehicle_engineer-2",
+     "event_key": "tyre_out_of_band",
+     "data": {
+      "ok": true,
+      "unsupported": [],
+      "unsupported_detail": [],
+      "repaired": false,
+      "over_word_limit": false,
+      "word_count": 25
+     }
+    },
+    {
+     "seq": 85,
+     "session_time": 371.5500000014809,
+     "tick": 201530,
+     "kind": "run_end",
+     "agent": "vehicle_engineer",
+     "run_id": "vehicle_engineer-2",
+     "event_key": "tyre_out_of_band",
+     "data": {
+      "outcome": "radio",
+      "message_id": "1de283b26bd3c414",
+      "priority": "info",
+      "tools_used": [
+       "get_car_health",
+       "get_tyre_trend",
+       "get_recent_detector_events"
+      ],
+      "turns": 1,
+      "latency_ms": 13079.78
+     }
+    },
+    {
+     "seq": 86,
+     "session_time": 398.8666666681227,
+     "tick": 203169,
+     "kind": "radio_queued",
+     "agent": "vehicle_engineer",
+     "run_id": null,
+     "event_key": "tyre_out_of_band",
+     "data": {
+      "message_id": "1de283b26bd3c414",
+      "priority": "info",
+      "subject": "tyres"
+     }
+    },
+    {
+     "seq": 87,
+     "session_time": 398.8666666681227,
+     "tick": 203169,
+     "kind": "radio_late",
+     "agent": "vehicle_engineer",
+     "run_id": null,
+     "event_key": "tyre_out_of_band",
+     "data": {
+      "message_id": "1de283b26bd3c414",
+      "priority": "info",
+      "late_by_s": 27.3,
+      "max_age_s": 20.0
+     }
+    },
+    {
+     "seq": 88,
+     "session_time": 398.8666666681227,
+     "tick": 203169,
+     "kind": "radio_aired",
+     "agent": "vehicle_engineer",
+     "run_id": null,
+     "event_key": "tyre_out_of_band",
+     "data": {
+      "message_id": "1de283b26bd3c414",
+      "priority": "info",
+      "late": true,
+      "late_by_s": 27.3
+     }
+    },
+    {
+     "seq": 89,
+     "session_time": 367.71666666815105,
+     "tick": 201300,
+     "kind": "llm_call_end",
+     "agent": "coach",
+     "run_id": "coach-1",
+     "event_key": "offtrack",
+     "data": {
+      "call": 1,
+      "ok": true,
+      "latency_ms": 15418.93
+     }
+    },
+    {
+     "seq": 90,
+     "session_time": 367.71666666815105,
+     "tick": 201300,
+     "kind": "validate",
+     "agent": "coach",
+     "run_id": "coach-1",
+     "event_key": "offtrack",
+     "data": {
+      "ok": true,
+      "unsupported": [],
+      "unsupported_detail": [],
+      "repaired": false,
+      "over_word_limit": false,
+      "word_count": 22
+     }
+    },
+    {
+     "seq": 91,
+     "session_time": 367.71666666815105,
+     "tick": 201300,
+     "kind": "run_end",
+     "agent": "coach",
+     "run_id": "coach-1",
+     "event_key": "offtrack",
+     "data": {
+      "outcome": "radio",
+      "message_id": "6faaf7bb44753ca7",
+      "priority": "advisory",
+      "tools_used": [
+       "get_recent_detector_events",
+       "get_corner_detail"
+      ],
+      "turns": 1,
+      "latency_ms": 16548.99
+     }
+    },
+    {
+     "seq": 92,
+     "session_time": 400.8000000014543,
+     "tick": 203285,
+     "kind": "radio_queued",
+     "agent": "coach",
+     "run_id": null,
+     "event_key": "offtrack",
+     "data": {
+      "message_id": "6faaf7bb44753ca7",
+      "priority": "advisory",
+      "subject": "coaching"
+     }
+    },
+    {
+     "seq": 93,
+     "session_time": 420.4833333347697,
+     "tick": 204466,
+     "kind": "radio_late",
+     "agent": "coach",
+     "run_id": null,
+     "event_key": "offtrack",
+     "data": {
+      "message_id": "6faaf7bb44753ca7",
+      "priority": "advisory",
+      "late_by_s": 52.8,
+      "max_age_s": 30.0
+     }
+    },
+    {
+     "seq": 94,
+     "session_time": 420.4833333347697,
+     "tick": 204466,
+     "kind": "radio_aired",
+     "agent": "coach",
+     "run_id": null,
+     "event_key": "offtrack",
+     "data": {
+      "message_id": "6faaf7bb44753ca7",
+      "priority": "advisory",
+      "late": true,
+      "late_by_s": 52.8
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 500.81666666803,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "flag_change:yellow",
+     "data": {
+      "event_type": "flag_change",
+      "lap": 3,
+      "severity": "critical",
+      "payload": {
+       "from": "green",
+       "to": "yellow",
+       "active": [
+        "yellow_waving",
+        "servicible",
+        "start_hidden"
+       ]
+      },
+      "key": "flag_change:yellow",
+      "session_time": 500.81666666803
+     },
+     "seq": 95
+    },
+    {
+     "seq": 96,
+     "session_time": 500.81666666803,
+     "tick": 209286,
+     "kind": "template_call",
+     "agent": "spotter",
+     "run_id": null,
+     "event_key": "flag_change:yellow",
+     "data": {
+      "message_id": "02082afb1a987ad6",
+      "priority": "critical",
+      "subject": "hazard:flag",
+      "spoken_text": "Yellow flag, careful."
+     }
+    },
+    {
+     "seq": 97,
+     "session_time": 500.81666666803,
+     "tick": 209286,
+     "kind": "radio_queued",
+     "agent": "spotter",
+     "run_id": null,
+     "event_key": "flag_change:yellow",
+     "data": {
+      "message_id": "02082afb1a987ad6",
+      "priority": "critical",
+      "subject": "hazard:flag"
+     }
+    },
+    {
+     "seq": 98,
+     "session_time": 500.81666666803,
+     "tick": 209286,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "flag_change:yellow",
+     "data": {
+      "event_type": "flag_change",
+      "severity": "critical",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 99,
+     "session_time": 500.81666666803,
+     "tick": 209286,
+     "kind": "radio_aired",
+     "agent": "spotter",
+     "run_id": null,
+     "event_key": "flag_change:yellow",
+     "data": {
+      "message_id": "02082afb1a987ad6",
+      "priority": "critical"
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 510.73333333468764,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "flag_change:green",
+     "data": {
+      "event_type": "flag_change",
+      "lap": 3,
+      "severity": "info",
+      "payload": {
+       "from": "yellow",
+       "to": "green",
+       "active": [
+        "servicible",
+        "start_hidden"
+       ]
+      },
+      "key": "flag_change:green",
+      "session_time": 510.73333333468764
+     },
+     "seq": 100
+    },
+    {
+     "seq": 101,
+     "session_time": 510.73333333468764,
+     "tick": 209881,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "flag_change:green",
+     "data": {
+      "event_type": "flag_change",
+      "severity": "info",
+      "accepted": [
+       "strategist"
+      ],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 102,
+     "session_time": 510.73333333468764,
+     "tick": 209881,
+     "kind": "run_start",
+     "agent": "strategist",
+     "run_id": "strategist-2",
+     "event_key": "flag_change:green",
+     "data": {
+      "trigger": "flag_change",
+      "severity": "info",
+      "model": "kimi-k3"
+     }
+    },
+    {
+     "seq": 103,
+     "session_time": 510.73333333468764,
+     "tick": 209881,
+     "kind": "tool_call",
+     "agent": "strategist",
+     "run_id": "strategist-2",
+     "event_key": "flag_change:green",
+     "data": {
+      "tool": "get_fuel_projection",
+      "ok": true,
+      "latency_ms": 0.63
+     }
+    },
+    {
+     "seq": 104,
+     "session_time": 510.73333333468764,
+     "tick": 209881,
+     "kind": "tool_call",
+     "agent": "strategist",
+     "run_id": "strategist-2",
+     "event_key": "flag_change:green",
+     "data": {
+      "tool": "simulate_pit_outcome",
+      "ok": true,
+      "latency_ms": 0.37
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 513.300000001352,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "lap_completed",
+     "data": {
+      "event_type": "lap_completed",
+      "lap": 4,
+      "severity": "info",
+      "payload": {
+       "lap": 3,
+       "lap_time": 141.75,
+       "stint": 1,
+       "green": false
+      },
+      "key": "lap_completed",
+      "session_time": 513.300000001352
+     },
+     "seq": 105
+    },
+    {
+     "kind": "race_event",
+     "session_time": 513.300000001352,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "personal_best",
+     "data": {
+      "event_type": "personal_best",
+      "lap": 4,
+      "severity": "info",
+      "payload": {
+       "lap": 3,
+       "lap_time": 141.75
+      },
+      "key": "personal_best",
+      "session_time": 513.300000001352
+     },
+     "seq": 106
+    },
+    {
+     "kind": "race_event",
+     "session_time": 513.300000001352,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "session_fastest_lap",
+     "data": {
+      "event_type": "session_fastest_lap",
+      "lap": 4,
+      "severity": "info",
+      "payload": {
+       "lap": 3,
+       "lap_time": 141.75
+      },
+      "key": "session_fastest_lap",
+      "session_time": 513.300000001352
+     },
+     "seq": 107
+    },
+    {
+     "seq": 108,
+     "session_time": 513.300000001352,
+     "tick": 210035,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "lap_completed",
+     "data": {
+      "event_type": "lap_completed",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 109,
+     "session_time": 513.300000001352,
+     "tick": 210035,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "personal_best",
+     "data": {
+      "event_type": "personal_best",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 110,
+     "session_time": 513.300000001352,
+     "tick": 210035,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "session_fastest_lap",
+     "data": {
+      "event_type": "session_fastest_lap",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 514.2833333346845,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "driver_question",
+     "data": {
+      "event_type": "driver_question",
+      "lap": 4,
+      "severity": "advisory",
+      "payload": {
+       "text": "What was my last lap?",
+       "source": "text",
+       "question_id": "2f325689296673ee",
+       "owner": "coach",
+       "intent": "last_lap",
+       "matched": true,
+       "answered_by": "template"
+      },
+      "key": "driver_question",
+      "session_time": 514.2833333346845
+     },
+     "seq": 111
+    },
+    {
+     "seq": 112,
+     "session_time": 514.2833333346845,
+     "tick": 210094,
+     "kind": "radio_aired",
+     "agent": "driver",
+     "run_id": null,
+     "event_key": "driver_message",
+     "data": {
+      "message_id": "2f325689296673ee",
+      "priority": "info"
+     }
+    },
+    {
+     "seq": 113,
+     "session_time": 514.2833333346845,
+     "tick": 210094,
+     "kind": "template_call",
+     "agent": "driver_questions",
+     "run_id": null,
+     "event_key": "driver_question",
+     "data": {
+      "message_id": "9cbdfb2c05462a8a",
+      "priority": "advisory",
+      "subject": "answer:2f325689296673ee",
+      "spoken_text": "Last lap 2:24.0."
+     }
+    },
+    {
+     "seq": 114,
+     "session_time": 514.2833333346845,
+     "tick": 210094,
+     "kind": "radio_queued",
+     "agent": "coach",
+     "run_id": null,
+     "event_key": "driver_question",
+     "data": {
+      "message_id": "9cbdfb2c05462a8a",
+      "priority": "advisory",
+      "subject": "answer:2f325689296673ee"
+     }
+    },
+    {
+     "seq": 115,
+     "session_time": 514.2833333346845,
+     "tick": 210094,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "driver_question",
+     "data": {
+      "event_type": "driver_question",
+      "severity": "advisory",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 116,
+     "session_time": 514.2833333346845,
+     "tick": 210094,
+     "kind": "radio_aired",
+     "agent": "coach",
+     "run_id": null,
+     "event_key": "driver_question",
+     "data": {
+      "message_id": "9cbdfb2c05462a8a",
+      "priority": "advisory"
+     }
+    },
+    {
+     "seq": 117,
+     "session_time": 510.73333333468764,
+     "tick": 209881,
+     "kind": "llm_call_end",
+     "agent": "strategist",
+     "run_id": "strategist-2",
+     "event_key": "flag_change:green",
+     "data": {
+      "call": 1,
+      "ok": true,
+      "latency_ms": 12285.71
+     }
+    },
+    {
+     "seq": 118,
+     "session_time": 510.73333333468764,
+     "tick": 209881,
+     "kind": "validate",
+     "agent": "strategist",
+     "run_id": "strategist-2",
+     "event_key": "flag_change:green",
+     "data": {
+      "ok": true,
+      "unsupported": [],
+      "unsupported_detail": [],
+      "repaired": false,
+      "over_word_limit": false,
+      "word_count": 17
+     }
+    },
+    {
+     "seq": 119,
+     "session_time": 510.73333333468764,
+     "tick": 209881,
+     "kind": "run_end",
+     "agent": "strategist",
+     "run_id": "strategist-2",
+     "event_key": "flag_change:green",
+     "data": {
+      "outcome": "radio",
+      "message_id": "fd7346d04cf4661f",
+      "priority": "info",
+      "tools_used": [
+       "get_fuel_projection",
+       "simulate_pit_outcome"
+      ],
+      "turns": 1,
+      "latency_ms": 12294.33
+     }
+    },
+    {
+     "seq": 120,
+     "session_time": 535.3166666679987,
+     "tick": 211356,
+     "kind": "radio_queued",
+     "agent": "strategist",
+     "run_id": null,
+     "event_key": "flag_change:green",
+     "data": {
+      "message_id": "fd7346d04cf4661f",
+      "priority": "info",
+      "subject": "pit_stop"
+     }
+    },
+    {
+     "seq": 121,
+     "session_time": 535.3166666679987,
+     "tick": 211356,
+     "kind": "radio_aired",
+     "agent": "strategist",
+     "run_id": null,
+     "event_key": "flag_change:green",
+     "data": {
+      "message_id": "fd7346d04cf4661f",
+      "priority": "info"
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 570.933333334633,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "flag_change:yellow",
+     "data": {
+      "event_type": "flag_change",
+      "lap": 4,
+      "severity": "critical",
+      "payload": {
+       "from": "green",
+       "to": "yellow",
+       "active": [
+        "yellow_waving",
+        "servicible",
+        "start_hidden"
+       ]
+      },
+      "key": "flag_change:yellow",
+      "session_time": 570.933333334633
+     },
+     "seq": 122
+    },
+    {
+     "seq": 123,
+     "session_time": 570.933333334633,
+     "tick": 213493,
+     "kind": "template_call",
+     "agent": "spotter",
+     "run_id": null,
+     "event_key": "flag_change:yellow",
+     "data": {
+      "message_id": "827e665f245fd8e2",
+      "priority": "critical",
+      "subject": "hazard:flag",
+      "spoken_text": "Yellow flag, careful."
+     }
+    },
+    {
+     "seq": 124,
+     "session_time": 570.933333334633,
+     "tick": 213493,
+     "kind": "radio_queued",
+     "agent": "spotter",
+     "run_id": null,
+     "event_key": "flag_change:yellow",
+     "data": {
+      "message_id": "827e665f245fd8e2",
+      "priority": "critical",
+      "subject": "hazard:flag"
+     }
+    },
+    {
+     "seq": 125,
+     "session_time": 570.933333334633,
+     "tick": 213493,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "flag_change:yellow",
+     "data": {
+      "event_type": "flag_change",
+      "severity": "critical",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 126,
+     "session_time": 570.933333334633,
+     "tick": 213493,
+     "kind": "radio_aired",
+     "agent": "spotter",
+     "run_id": null,
+     "event_key": "flag_change:yellow",
+     "data": {
+      "message_id": "827e665f245fd8e2",
+      "priority": "critical"
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 573.6166666679638,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "flag_change:green",
+     "data": {
+      "event_type": "flag_change",
+      "lap": 4,
+      "severity": "info",
+      "payload": {
+       "from": "yellow",
+       "to": "green",
+       "active": [
+        "servicible",
+        "start_hidden"
+       ]
+      },
+      "key": "flag_change:green",
+      "session_time": 573.6166666679638
+     },
+     "seq": 127
+    },
+    {
+     "seq": 128,
+     "session_time": 573.6166666679638,
+     "tick": 213654,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "flag_change:green",
+     "data": {
+      "event_type": "flag_change",
+      "severity": "info",
+      "accepted": [
+       "strategist"
+      ],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 129,
+     "session_time": 573.6166666679638,
+     "tick": 213654,
+     "kind": "run_start",
+     "agent": "strategist",
+     "run_id": "strategist-3",
+     "event_key": "flag_change:green",
+     "data": {
+      "trigger": "flag_change",
+      "severity": "info",
+      "model": "kimi-k3"
+     }
+    },
+    {
+     "seq": 130,
+     "session_time": 573.6166666679638,
+     "tick": 213654,
+     "kind": "tool_call",
+     "agent": "strategist",
+     "run_id": "strategist-3",
+     "event_key": "flag_change:green",
+     "data": {
+      "tool": "get_fuel_projection",
+      "ok": true,
+      "latency_ms": 0.87
+     }
+    },
+    {
+     "seq": 131,
+     "session_time": 573.6166666679638,
+     "tick": 213654,
+     "kind": "tool_call",
+     "agent": "strategist",
+     "run_id": "strategist-3",
+     "event_key": "flag_change:green",
+     "data": {
+      "tool": "simulate_pit_outcome",
+      "ok": true,
+      "latency_ms": 0.68
+     }
+    },
+    {
+     "seq": 132,
+     "session_time": 573.6166666679638,
+     "tick": 213654,
+     "kind": "llm_call_end",
+     "agent": "strategist",
+     "run_id": "strategist-3",
+     "event_key": "flag_change:green",
+     "data": {
+      "call": 1,
+      "ok": true,
+      "latency_ms": 10966.93
+     }
+    },
+    {
+     "seq": 133,
+     "session_time": 573.6166666679638,
+     "tick": 213654,
+     "kind": "validate",
+     "agent": "strategist",
+     "run_id": "strategist-3",
+     "event_key": "flag_change:green",
+     "data": {
+      "ok": true,
+      "unsupported": [],
+      "unsupported_detail": [],
+      "repaired": false,
+      "over_word_limit": false,
+      "word_count": 16
+     }
+    },
+    {
+     "seq": 134,
+     "session_time": 573.6166666679638,
+     "tick": 213654,
+     "kind": "run_end",
+     "agent": "strategist",
+     "run_id": "strategist-3",
+     "event_key": "flag_change:green",
+     "data": {
+      "outcome": "radio",
+      "message_id": "bc2d97ecdabab6c6",
+      "priority": "info",
+      "tools_used": [
+       "get_fuel_projection",
+       "simulate_pit_outcome"
+      ],
+      "turns": 1,
+      "latency_ms": 10978.52
+     }
+    },
+    {
+     "seq": 135,
+     "session_time": 595.5666666679439,
+     "tick": 214971,
+     "kind": "radio_queued",
+     "agent": "strategist",
+     "run_id": null,
+     "event_key": "flag_change:green",
+     "data": {
+      "message_id": "bc2d97ecdabab6c6",
+      "priority": "info",
+      "subject": "pit_stop"
+     }
+    },
+    {
+     "seq": 136,
+     "session_time": 595.5666666679439,
+     "tick": 214971,
+     "kind": "radio_aired",
+     "agent": "strategist",
+     "run_id": null,
+     "event_key": "flag_change:green",
+     "data": {
+      "message_id": "bc2d97ecdabab6c6",
+      "priority": "info"
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 650.6500000012271,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "wheelspin",
+     "data": {
+      "event_type": "wheelspin",
+      "lap": 4,
+      "severity": "info",
+      "payload": {
+       "speed": 18.791,
+       "throttle": 1.0,
+       "wheel_speed": 22.085,
+       "corner": "RR",
+       "wheel": "RR",
+       "lap_dist_pct": 0.9764707684516907,
+       "slip": 0.1753,
+       "axle": "rear",
+       "place": {
+        "label": "C19",
+        "name": null,
+        "lap_dist_pct": 0.9765,
+        "provisional": true
+       }
+      },
+      "key": "wheelspin",
+      "session_time": 650.6500000012271
+     },
+     "seq": 137
+    },
+    {
+     "seq": 138,
+     "session_time": 650.6500000012271,
+     "tick": 218276,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "wheelspin",
+     "data": {
+      "event_type": "wheelspin",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 655.533333334556,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "lap_completed",
+     "data": {
+      "event_type": "lap_completed",
+      "lap": 5,
+      "severity": "info",
+      "payload": {
+       "lap": 4,
+       "lap_time": 142.233,
+       "stint": 1,
+       "green": false
+      },
+      "key": "lap_completed",
+      "session_time": 655.533333334556
+     },
+     "seq": 139
+    },
+    {
+     "seq": 140,
+     "session_time": 655.533333334556,
+     "tick": 218569,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "lap_completed",
+     "data": {
+      "event_type": "lap_completed",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 657.4500000012209,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "driver_question",
+     "data": {
+      "event_type": "driver_question",
+      "lap": 5,
+      "severity": "advisory",
+      "payload": {
+       "text": "How are the tyres holding up?",
+       "source": "text",
+       "question_id": "c9bc4bbb4abb0c9f",
+       "owner": "vehicle_engineer",
+       "intent": null,
+       "matched": true,
+       "answered_by": "agent"
+      },
+      "key": "driver_question",
+      "session_time": 657.4500000012209
+     },
+     "seq": 141
+    },
+    {
+     "seq": 142,
+     "session_time": 657.4500000012209,
+     "tick": 218684,
+     "kind": "radio_aired",
+     "agent": "driver",
+     "run_id": null,
+     "event_key": "driver_message",
+     "data": {
+      "message_id": "c9bc4bbb4abb0c9f",
+      "priority": "info"
+     }
+    },
+    {
+     "seq": 143,
+     "session_time": 657.4500000012209,
+     "tick": 218684,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "driver_question",
+     "data": {
+      "event_type": "driver_question",
+      "severity": "advisory",
+      "accepted": [
+       "vehicle_engineer"
+      ],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 144,
+     "session_time": 657.4500000012209,
+     "tick": 218684,
+     "kind": "run_start",
+     "agent": "vehicle_engineer",
+     "run_id": "vehicle_engineer-3",
+     "event_key": "driver_question",
+     "data": {
+      "trigger": "driver_question",
+      "severity": "advisory",
+      "model": "kimi-k3"
+     }
+    },
+    {
+     "seq": 145,
+     "session_time": 657.4500000012209,
+     "tick": 218684,
+     "kind": "tool_call",
+     "agent": "vehicle_engineer",
+     "run_id": "vehicle_engineer-3",
+     "event_key": "driver_question",
+     "data": {
+      "tool": "get_car_health",
+      "ok": true,
+      "latency_ms": 0.2
+     }
+    },
+    {
+     "seq": 146,
+     "session_time": 657.4500000012209,
+     "tick": 218684,
+     "kind": "tool_call",
+     "agent": "vehicle_engineer",
+     "run_id": "vehicle_engineer-3",
+     "event_key": "driver_question",
+     "data": {
+      "tool": "get_tyre_trend",
+      "ok": true,
+      "latency_ms": 0.65
+     }
+    },
+    {
+     "seq": 147,
+     "session_time": 657.4500000012209,
+     "tick": 218684,
+     "kind": "tool_call",
+     "agent": "vehicle_engineer",
+     "run_id": "vehicle_engineer-3",
+     "event_key": "driver_question",
+     "data": {
+      "tool": "get_recent_detector_events",
+      "ok": true,
+      "latency_ms": 1.47
+     }
+    },
+    {
+     "seq": 148,
+     "session_time": 657.4500000012209,
+     "tick": 218684,
+     "kind": "llm_call_end",
+     "agent": "vehicle_engineer",
+     "run_id": "vehicle_engineer-3",
+     "event_key": "driver_question",
+     "data": {
+      "call": 1,
+      "ok": true,
+      "latency_ms": 13574.93
+     }
+    },
+    {
+     "seq": 149,
+     "session_time": 657.4500000012209,
+     "tick": 218684,
+     "kind": "validate",
+     "agent": "vehicle_engineer",
+     "run_id": "vehicle_engineer-3",
+     "event_key": "driver_question",
+     "data": {
+      "ok": true,
+      "unsupported": [],
+      "unsupported_detail": [],
+      "repaired": false,
+      "over_word_limit": false,
+      "word_count": 22
+     }
+    },
+    {
+     "seq": 150,
+     "session_time": 657.4500000012209,
+     "tick": 218684,
+     "kind": "run_end",
+     "agent": "vehicle_engineer",
+     "run_id": "vehicle_engineer-3",
+     "event_key": "driver_question",
+     "data": {
+      "outcome": "radio",
+      "message_id": "67a8ceb34f50ea76",
+      "priority": "info",
+      "tools_used": [
+       "get_car_health",
+       "get_tyre_trend",
+       "get_recent_detector_events"
+      ],
+      "turns": 1,
+      "latency_ms": 13587.37
+     }
+    },
+    {
+     "seq": 151,
+     "session_time": 684.6166666678629,
+     "tick": 220314,
+     "kind": "radio_queued",
+     "agent": "vehicle_engineer",
+     "run_id": null,
+     "event_key": "driver_question",
+     "data": {
+      "message_id": "67a8ceb34f50ea76",
+      "priority": "info",
+      "subject": "answer:c9bc4bbb4abb0c9f"
+     }
+    },
+    {
+     "seq": 152,
+     "session_time": 684.6166666678629,
+     "tick": 220314,
+     "kind": "radio_aired",
+     "agent": "vehicle_engineer",
+     "run_id": null,
+     "event_key": "driver_question",
+     "data": {
+      "message_id": "67a8ceb34f50ea76",
+      "priority": "info"
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 724.2000000011602,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "offtrack",
+     "data": {
+      "event_type": "offtrack",
+      "lap": 5,
+      "severity": "advisory",
+      "payload": {
+       "surface": "off_track",
+       "from": "on_track",
+       "lap_dist_pct": 0.48010456562042236,
+       "speed": 42.96210479736328,
+       "place": {
+        "label": "C09",
+        "name": null,
+        "lap_dist_pct": 0.4801,
+        "provisional": true
+       }
+      },
+      "key": "offtrack",
+      "session_time": 724.2000000011602
+     },
+     "seq": 153
+    },
+    {
+     "seq": 154,
+     "session_time": 724.2000000011602,
+     "tick": 222689,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "offtrack",
+     "data": {
+      "event_type": "offtrack",
+      "severity": "advisory",
+      "accepted": [
+       "coach"
+      ],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 155,
+     "session_time": 724.2000000011602,
+     "tick": 222689,
+     "kind": "run_start",
+     "agent": "coach",
+     "run_id": "coach-2",
+     "event_key": "offtrack",
+     "data": {
+      "trigger": "offtrack",
+      "severity": "advisory",
+      "model": "kimi-k3"
+     }
+    },
+    {
+     "seq": 156,
+     "session_time": 724.2000000011602,
+     "tick": 222689,
+     "kind": "tool_call",
+     "agent": "coach",
+     "run_id": "coach-2",
+     "event_key": "offtrack",
+     "data": {
+      "tool": "get_recent_detector_events",
+      "ok": true,
+      "latency_ms": 2.26
+     }
+    },
+    {
+     "seq": 157,
+     "session_time": 724.2000000011602,
+     "tick": 222689,
+     "kind": "tool_call",
+     "agent": "coach",
+     "run_id": "coach-2",
+     "event_key": "offtrack",
+     "data": {
+      "tool": "get_corner_detail",
+      "ok": true,
+      "latency_ms": 475.05
+     }
+    },
+    {
+     "seq": 158,
+     "session_time": 724.2000000011602,
+     "tick": 222689,
+     "kind": "llm_call_end",
+     "agent": "coach",
+     "run_id": "coach-2",
+     "event_key": "offtrack",
+     "data": {
+      "call": 1,
+      "ok": true,
+      "latency_ms": 9975.0
+     }
+    },
+    {
+     "seq": 159,
+     "session_time": 724.2000000011602,
+     "tick": 222689,
+     "kind": "validate",
+     "agent": "coach",
+     "run_id": "coach-2",
+     "event_key": "offtrack",
+     "data": {
+      "ok": true,
+      "unsupported": [],
+      "unsupported_detail": [],
+      "repaired": false,
+      "over_word_limit": false,
+      "word_count": 21
+     }
+    },
+    {
+     "seq": 160,
+     "session_time": 724.2000000011602,
+     "tick": 222689,
+     "kind": "run_end",
+     "agent": "coach",
+     "run_id": "coach-2",
+     "event_key": "offtrack",
+     "data": {
+      "outcome": "radio",
+      "message_id": "a8eb40d21f877591",
+      "priority": "advisory",
+      "tools_used": [
+       "get_recent_detector_events",
+       "get_corner_detail"
+      ],
+      "turns": 1,
+      "latency_ms": 10487.51
+     }
+    },
+    {
+     "seq": 161,
+     "session_time": 745.1666666678078,
+     "tick": 223947,
+     "kind": "radio_queued",
+     "agent": "coach",
+     "run_id": null,
+     "event_key": "offtrack",
+     "data": {
+      "message_id": "a8eb40d21f877591",
+      "priority": "advisory",
+      "subject": "coaching"
+     }
+    },
+    {
+     "seq": 162,
+     "session_time": 745.1666666678078,
+     "tick": 223947,
+     "kind": "radio_aired",
+     "agent": "coach",
+     "run_id": null,
+     "event_key": "offtrack",
+     "data": {
+      "message_id": "a8eb40d21f877591",
+      "priority": "advisory"
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 797.4166666677603,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "lap_completed",
+     "data": {
+      "event_type": "lap_completed",
+      "lap": 6,
+      "severity": "info",
+      "payload": {
+       "lap": 5,
+       "lap_time": 141.883,
+       "stint": 1,
+       "green": true
+      },
+      "key": "lap_completed",
+      "session_time": 797.4166666677603
+     },
+     "seq": 163
+    },
+    {
+     "kind": "race_event",
+     "session_time": 797.4166666677603,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "plan_revised",
+     "data": {
+      "event_type": "plan_revised",
+      "lap": 6,
+      "severity": "info",
+      "payload": {
+       "old_version": 2,
+       "new_version": 3,
+       "provenance": "derived",
+       "agent": null,
+       "changes": {
+        "next_stop_lap": {
+         "from": 13,
+         "to": 12
+        }
+       },
+       "rationale": "Derived values moved with the data.",
+       "lap": 6
+      },
+      "key": "plan_revised",
+      "session_time": 797.4166666677603
+     },
+     "seq": 164
+    },
+    {
+     "seq": 165,
+     "session_time": 797.4166666677603,
+     "tick": 227082,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "lap_completed",
+     "data": {
+      "event_type": "lap_completed",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 166,
+     "session_time": 797.4166666677603,
+     "tick": 227082,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "plan_revised",
+     "data": {
+      "event_type": "plan_revised",
+      "severity": "info",
+      "accepted": [],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 167,
+     "session_time": 798.2833333344262,
+     "tick": 227134,
+     "kind": "radio_aired",
+     "agent": "driver",
+     "run_id": null,
+     "event_key": "driver_message",
+     "data": {
+      "message_id": "2cbd2835a1ffe22f",
+      "priority": "info"
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 798.3000000010928,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "driver_question",
+     "data": {
+      "event_type": "driver_question",
+      "lap": 6,
+      "severity": "advisory",
+      "payload": {
+       "text": "Where am I losing time?",
+       "source": "text",
+       "question_id": "2cbd2835a1ffe22f",
+       "owner": "coach",
+       "intent": null,
+       "matched": true,
+       "answered_by": "agent"
+      },
+      "key": "driver_question",
+      "session_time": 798.3000000010928
+     },
+     "seq": 168
+    },
+    {
+     "seq": 169,
+     "session_time": 798.3000000010928,
+     "tick": 227135,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "driver_question",
+     "data": {
+      "event_type": "driver_question",
+      "severity": "advisory",
+      "accepted": [
+       "coach"
+      ],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 170,
+     "session_time": 798.3000000010928,
+     "tick": 227135,
+     "kind": "run_start",
+     "agent": "coach",
+     "run_id": "coach-3",
+     "event_key": "driver_question",
+     "data": {
+      "trigger": "driver_question",
+      "severity": "advisory",
+      "model": "kimi-k3"
+     }
+    },
+    {
+     "seq": 171,
+     "session_time": 798.3000000010928,
+     "tick": 227135,
+     "kind": "tool_call",
+     "agent": "coach",
+     "run_id": "coach-3",
+     "event_key": "driver_question",
+     "data": {
+      "tool": "get_recent_detector_events",
+      "ok": true,
+      "latency_ms": 1.42
+     }
+    },
+    {
+     "seq": 172,
+     "session_time": 798.3000000010928,
+     "tick": 227135,
+     "kind": "tool_call",
+     "agent": "coach",
+     "run_id": "coach-3",
+     "event_key": "driver_question",
+     "data": {
+      "tool": "get_corner_detail",
+      "ok": true,
+      "latency_ms": 441.64
+     }
+    },
+    {
+     "seq": 173,
+     "session_time": 798.3000000010928,
+     "tick": 227135,
+     "kind": "llm_call_end",
+     "agent": "coach",
+     "run_id": "coach-3",
+     "event_key": "driver_question",
+     "data": {
+      "call": 1,
+      "ok": true,
+      "latency_ms": 10991.42
+     }
+    },
+    {
+     "seq": 174,
+     "session_time": 798.3000000010928,
+     "tick": 227135,
+     "kind": "validate",
+     "agent": "coach",
+     "run_id": "coach-3",
+     "event_key": "driver_question",
+     "data": {
+      "ok": true,
+      "unsupported": [],
+      "unsupported_detail": [],
+      "repaired": false,
+      "over_word_limit": false,
+      "word_count": 23
+     }
+    },
+    {
+     "seq": 175,
+     "session_time": 798.3000000010928,
+     "tick": 227135,
+     "kind": "run_end",
+     "agent": "coach",
+     "run_id": "coach-3",
+     "event_key": "driver_question",
+     "data": {
+      "outcome": "radio",
+      "message_id": "d3ddf3b5d78e9aac",
+      "priority": "advisory",
+      "tools_used": [
+       "get_recent_detector_events",
+       "get_corner_detail"
+      ],
+      "turns": 1,
+      "latency_ms": 11463.14
+     }
+    },
+    {
+     "seq": 176,
+     "session_time": 821.2166666677387,
+     "tick": 228510,
+     "kind": "radio_queued",
+     "agent": "coach",
+     "run_id": null,
+     "event_key": "driver_question",
+     "data": {
+      "message_id": "d3ddf3b5d78e9aac",
+      "priority": "advisory",
+      "subject": "answer:2cbd2835a1ffe22f"
+     }
+    },
+    {
+     "seq": 177,
+     "session_time": 821.2166666677387,
+     "tick": 228510,
+     "kind": "radio_aired",
+     "agent": "coach",
+     "run_id": null,
+     "event_key": "driver_question",
+     "data": {
+      "message_id": "d3ddf3b5d78e9aac",
+      "priority": "advisory"
+     }
+    },
+    {
+     "kind": "race_event",
+     "session_time": 865.6000000010316,
+     "tick": null,
+     "agent": null,
+     "run_id": null,
+     "event_key": "offtrack",
+     "data": {
+      "event_type": "offtrack",
+      "lap": 6,
+      "severity": "advisory",
+      "payload": {
+       "surface": "off_track",
+       "from": "on_track",
+       "lap_dist_pct": 0.48037588596343994,
+       "speed": 41.594818115234375,
+       "place": {
+        "label": "T4",
+        "name": "Speaker's Corner",
+        "lap_dist_pct": 0.4804,
+        "provisional": false
+       }
+      },
+      "key": "offtrack",
+      "session_time": 865.6000000010316
+     },
+     "seq": 178
+    },
+    {
+     "seq": 179,
+     "session_time": 865.6000000010316,
+     "tick": 231173,
+     "kind": "dispatch",
+     "agent": null,
+     "run_id": null,
+     "event_key": "offtrack",
+     "data": {
+      "event_type": "offtrack",
+      "severity": "advisory",
+      "accepted": [
+       "coach"
+      ],
+      "skipped": {},
+      "blocked": null
+     }
+    },
+    {
+     "seq": 180,
+     "session_time": 865.6000000010316,
+     "tick": 231173,
+     "kind": "run_start",
+     "agent": "coach",
+     "run_id": "coach-4",
+     "event_key": "offtrack",
+     "data": {
+      "trigger": "offtrack",
+      "severity": "advisory",
+      "model": "kimi-k3"
+     }
+    },
+    {
+     "seq": 181,
+     "session_time": 865.6000000010316,
+     "tick": 231173,
+     "kind": "tool_call",
+     "agent": "coach",
+     "run_id": "coach-4",
+     "event_key": "offtrack",
+     "data": {
+      "tool": "get_recent_detector_events",
+      "ok": true,
+      "latency_ms": 2.84
+     }
+    },
+    {
+     "seq": 182,
+     "session_time": 865.6000000010316,
+     "tick": 231173,
+     "kind": "tool_call",
+     "agent": "coach",
+     "run_id": "coach-4",
+     "event_key": "offtrack",
+     "data": {
+      "tool": "get_corner_detail",
+      "ok": true,
+      "latency_ms": 475.39
+     }
+    },
+    {
+     "seq": 183,
+     "session_time": 865.6000000010316,
+     "tick": 231173,
+     "kind": "llm_call_end",
+     "agent": "coach",
+     "run_id": "coach-4",
+     "event_key": "offtrack",
+     "data": {
+      "call": 1,
+      "ok": true,
+      "latency_ms": 11668.87
+     }
+    },
+    {
+     "seq": 184,
+     "session_time": 865.6000000010316,
+     "tick": 231173,
+     "kind": "validate",
+     "agent": "coach",
+     "run_id": "coach-4",
+     "event_key": "offtrack",
+     "data": {
+      "ok": true,
+      "unsupported": [],
+      "unsupported_detail": [],
+      "repaired": false,
+      "over_word_limit": false,
+      "word_count": 20
+     }
+    },
+    {
+     "seq": 185,
+     "session_time": 865.6000000010316,
+     "tick": 231173,
+     "kind": "run_end",
+     "agent": "coach",
+     "run_id": "coach-4",
+     "event_key": "offtrack",
+     "data": {
+      "outcome": "radio",
+      "message_id": "768b5b060138cca3",
+      "priority": "advisory",
+      "tools_used": [
+       "get_recent_detector_events",
+       "get_corner_detail"
+      ],
+      "turns": 1,
+      "latency_ms": 12180.82
+     }
+    },
+    {
+     "seq": 186,
+     "session_time": 889.9666666676761,
+     "tick": 232635,
+     "kind": "radio_queued",
+     "agent": "coach",
+     "run_id": null,
+     "event_key": "offtrack",
+     "data": {
+      "message_id": "768b5b060138cca3",
+      "priority": "advisory",
+      "subject": "coaching"
+     }
+    },
+    {
+     "seq": 187,
+     "session_time": 889.9666666676761,
+     "tick": 232635,
+     "kind": "radio_aired",
+     "agent": "coach",
+     "run_id": null,
+     "event_key": "offtrack",
+     "data": {
+      "message_id": "768b5b060138cca3",
+      "priority": "advisory"
+     }
+    },
+    {
+     "kind": "radio",
+     "session_time": null,
+     "agent": "vehicle_engineer",
+     "event_key": null,
+     "data": {
+      "agent": "vehicle_engineer",
+      "message_id": "6f1f481c6956eda4",
+      "priority": "critical",
+      "spoken_text": "Late call: Engine's stalled, oil pressure zero - temps are fine at 77. Restart it and watch oil pressure before the green.",
+      "late": true,
+      "late_by_s": 25.5,
+      "expired": false,
+      "expired_reason": null,
+      "superseded": false,
+      "superseded_reason": null,
+      "refused": false,
+      "source": "model",
+      "in_reply_to": null,
+      "air_session_time": 48.650000001488635
+     },
+     "seq": 188
+    },
+    {
+     "kind": "radio",
+     "session_time": null,
+     "agent": "driver",
+     "event_key": null,
+     "data": {
+      "agent": "driver",
+      "message_id": "b2de2b8a1ffab7f3",
+      "priority": "info",
+      "spoken_text": "How many laps of fuel do I have?",
+      "late": false,
+      "late_by_s": null,
+      "expired": false,
+      "expired_reason": null,
+      "superseded": false,
+      "superseded_reason": null,
+      "refused": false,
+      "source": "driver",
+      "in_reply_to": null,
+      "air_session_time": null
+     },
+     "seq": 189
+    },
+    {
+     "kind": "radio",
+     "session_time": null,
+     "agent": "strategist",
+     "event_key": null,
+     "data": {
+      "agent": "strategist",
+      "message_id": "f35d41d6d6f2a284",
+      "priority": "advisory",
+      "spoken_text": "12.9 laps of fuel. 3.1 laps short of the flag.",
+      "late": false,
+      "late_by_s": null,
+      "expired": false,
+      "expired_reason": null,
+      "superseded": false,
+      "superseded_reason": null,
+      "refused": false,
+      "source": "template",
+      "in_reply_to": "b2de2b8a1ffab7f3",
+      "air_session_time": 229.31666666823142
+     },
+     "seq": 190
+    },
+    {
+     "kind": "radio",
+     "session_time": null,
+     "agent": "strategist",
+     "event_key": null,
+     "data": {
+      "agent": "strategist",
+      "message_id": "4db293363d14ba86",
+      "priority": "advisory",
+      "spoken_text": "We're short on fuel, one stop needed. Plan is lap 13, about 13 litres. Number may move, still learning fuel.",
+      "late": false,
+      "late_by_s": null,
+      "expired": false,
+      "expired_reason": null,
+      "superseded": false,
+      "superseded_reason": null,
+      "refused": false,
+      "source": "model",
+      "in_reply_to": null,
+      "air_session_time": 248.9333333349137
+     },
+     "seq": 191
+    },
+    {
+     "kind": "radio",
+     "session_time": null,
+     "agent": "driver",
+     "event_key": null,
+     "data": {
+      "agent": "driver",
+      "message_id": "932242b6723ad5e1",
+      "priority": "info",
+      "spoken_text": "What's the gap behind?",
+      "late": false,
+      "late_by_s": null,
+      "expired": false,
+      "expired_reason": null,
+      "superseded": false,
+      "superseded_reason": null,
+      "refused": false,
+      "source": "driver",
+      "in_reply_to": null,
+      "air_session_time": null
+     },
+     "seq": 192
+    },
+    {
+     "kind": "radio",
+     "session_time": null,
+     "agent": "spotter",
+     "event_key": null,
+     "data": {
+      "agent": "spotter",
+      "message_id": "52ba4485cbe4931c",
+      "priority": "advisory",
+      "spoken_text": "No gap data behind in this session.",
+      "late": false,
+      "late_by_s": null,
+      "expired": false,
+      "expired_reason": null,
+      "superseded": false,
+      "superseded_reason": null,
+      "refused": false,
+      "source": "template",
+      "in_reply_to": "932242b6723ad5e1",
+      "air_session_time": 373.28333333481265
+     },
+     "seq": 193
+    },
+    {
+     "kind": "radio",
+     "session_time": null,
+     "agent": "vehicle_engineer",
+     "event_key": null,
+     "data": {
+      "agent": "vehicle_engineer",
+      "message_id": "1de283b26bd3c414",
+      "priority": "info",
+      "spoken_text": "Late call: Pressures are building across all four, RF flagged at 4.2 kPa per lap - that's the cold build, temps are flat. No action, keep running.",
+      "late": true,
+      "late_by_s": 27.3,
+      "expired": false,
+      "expired_reason": null,
+      "superseded": false,
+      "superseded_reason": null,
+      "refused": false,
+      "source": "model",
+      "in_reply_to": null,
+      "air_session_time": 398.8666666681227
+     },
+     "seq": 194
+    },
+    {
+     "kind": "radio",
+     "session_time": null,
+     "agent": "coach",
+     "event_key": null,
+     "data": {
+      "agent": "coach",
+      "message_id": "6faaf7bb44753ca7",
+      "priority": "advisory",
+      "spoken_text": "Late call: You ran off at the last corner - brake a touch earlier there and get back on the power sooner on exit.",
+      "late": true,
+      "late_by_s": 52.8,
+      "expired": false,
+      "expired_reason": null,
+      "superseded": false,
+      "superseded_reason": null,
+      "refused": false,
+      "source": "model",
+      "in_reply_to": null,
+      "air_session_time": 420.4833333347697
+     },
+     "seq": 195
+    },
+    {
+     "kind": "radio",
+     "session_time": null,
+     "agent": "spotter",
+     "event_key": null,
+     "data": {
+      "agent": "spotter",
+      "message_id": "02082afb1a987ad6",
+      "priority": "critical",
+      "spoken_text": "Yellow flag, careful.",
+      "late": false,
+      "late_by_s": null,
+      "expired": false,
+      "expired_reason": null,
+      "superseded": false,
+      "superseded_reason": null,
+      "refused": false,
+      "source": "template",
+      "in_reply_to": null,
+      "air_session_time": 500.81666666803
+     },
+     "seq": 196
+    },
+    {
+     "kind": "radio",
+     "session_time": null,
+     "agent": "driver",
+     "event_key": null,
+     "data": {
+      "agent": "driver",
+      "message_id": "2f325689296673ee",
+      "priority": "info",
+      "spoken_text": "What was my last lap?",
+      "late": false,
+      "late_by_s": null,
+      "expired": false,
+      "expired_reason": null,
+      "superseded": false,
+      "superseded_reason": null,
+      "refused": false,
+      "source": "driver",
+      "in_reply_to": null,
+      "air_session_time": null
+     },
+     "seq": 197
+    },
+    {
+     "kind": "radio",
+     "session_time": null,
+     "agent": "coach",
+     "event_key": null,
+     "data": {
+      "agent": "coach",
+      "message_id": "9cbdfb2c05462a8a",
+      "priority": "advisory",
+      "spoken_text": "Last lap 2:24.0.",
+      "late": false,
+      "late_by_s": null,
+      "expired": false,
+      "expired_reason": null,
+      "superseded": false,
+      "superseded_reason": null,
+      "refused": false,
+      "source": "template",
+      "in_reply_to": "2f325689296673ee",
+      "air_session_time": 514.2833333346845
+     },
+     "seq": 198
+    },
+    {
+     "kind": "radio",
+     "session_time": null,
+     "agent": "strategist",
+     "event_key": null,
+     "data": {
+      "agent": "strategist",
+      "message_id": "fd7346d04cf4661f",
+      "priority": "info",
+      "spoken_text": "Green flag. Plan stands: one stop, lap 13, about 15 litres. Fuel number still learning, may move.",
+      "late": false,
+      "late_by_s": null,
+      "expired": false,
+      "expired_reason": null,
+      "superseded": false,
+      "superseded_reason": null,
+      "refused": false,
+      "source": "model",
+      "in_reply_to": null,
+      "air_session_time": 535.3166666679987
+     },
+     "seq": 199
+    },
+    {
+     "kind": "radio",
+     "session_time": null,
+     "agent": "spotter",
+     "event_key": null,
+     "data": {
+      "agent": "spotter",
+      "message_id": "827e665f245fd8e2",
+      "priority": "critical",
+      "spoken_text": "Yellow flag, careful.",
+      "late": false,
+      "late_by_s": null,
+      "expired": false,
+      "expired_reason": null,
+      "superseded": false,
+      "superseded_reason": null,
+      "refused": false,
+      "source": "template",
+      "in_reply_to": null,
+      "air_session_time": 570.933333334633
+     },
+     "seq": 200
+    },
+    {
+     "kind": "radio",
+     "session_time": null,
+     "agent": "strategist",
+     "event_key": null,
+     "data": {
+      "agent": "strategist",
+      "message_id": "bc2d97ecdabab6c6",
+      "priority": "info",
+      "spoken_text": "Green flag, back racing. Plan stands: one stop, lap 13, 15 litres. Fuel number still learning.",
+      "late": false,
+      "late_by_s": null,
+      "expired": false,
+      "expired_reason": null,
+      "superseded": false,
+      "superseded_reason": null,
+      "refused": false,
+      "source": "model",
+      "in_reply_to": null,
+      "air_session_time": 595.5666666679439
+     },
+     "seq": 201
+    },
+    {
+     "kind": "radio",
+     "session_time": null,
+     "agent": "driver",
+     "event_key": null,
+     "data": {
+      "agent": "driver",
+      "message_id": "c9bc4bbb4abb0c9f",
+      "priority": "info",
+      "spoken_text": "How are the tyres holding up?",
+      "late": false,
+      "late_by_s": null,
+      "expired": false,
+      "expired_reason": null,
+      "superseded": false,
+      "superseded_reason": null,
+      "refused": false,
+      "source": "driver",
+      "in_reply_to": null,
+      "air_session_time": null
+     },
+     "seq": 202
+    },
+    {
+     "kind": "radio",
+     "session_time": null,
+     "agent": "vehicle_engineer",
+     "event_key": null,
+     "data": {
+      "agent": "vehicle_engineer",
+      "message_id": "67a8ceb34f50ea76",
+      "priority": "info",
+      "spoken_text": "Tyres are fine. Temps flat at 55, pressures still building about 4 kPa a lap from cold. Keep running, nothing to manage.",
+      "late": false,
+      "late_by_s": null,
+      "expired": false,
+      "expired_reason": null,
+      "superseded": false,
+      "superseded_reason": null,
+      "refused": false,
+      "source": "model",
+      "in_reply_to": "c9bc4bbb4abb0c9f",
+      "air_session_time": 684.6166666678629
+     },
+     "seq": 203
+    },
+    {
+     "kind": "radio",
+     "session_time": null,
+     "agent": "coach",
+     "event_key": null,
+     "data": {
+      "agent": "coach",
+      "message_id": "a8eb40d21f877591",
+      "priority": "advisory",
+      "spoken_text": "That was Speaker's Corner - brake a touch earlier and carry the speed through. You were eight under your reference there.",
+      "late": false,
+      "late_by_s": null,
+      "expired": false,
+      "expired_reason": null,
+      "superseded": false,
+      "superseded_reason": null,
+      "refused": false,
+      "source": "model",
+      "in_reply_to": null,
+      "air_session_time": 745.1666666678078
+     },
+     "seq": 204
+    },
+    {
+     "kind": "radio",
+     "session_time": null,
+     "agent": "driver",
+     "event_key": null,
+     "data": {
+      "agent": "driver",
+      "message_id": "2cbd2835a1ffe22f",
+      "priority": "info",
+      "spoken_text": "Where am I losing time?",
+      "late": false,
+      "late_by_s": null,
+      "expired": false,
+      "expired_reason": null,
+      "superseded": false,
+      "superseded_reason": null,
+      "refused": false,
+      "source": "driver",
+      "in_reply_to": null,
+      "air_session_time": null
+     },
+     "seq": 205
+    },
+    {
+     "kind": "radio",
+     "session_time": null,
+     "agent": "coach",
+     "event_key": null,
+     "data": {
+      "agent": "coach",
+      "message_id": "d3ddf3b5d78e9aac",
+      "priority": "advisory",
+      "spoken_text": "The Chicane is costing you two and a half tenths. Brake earlier, no lock-up, and pick up full throttle sooner on the exit.",
+      "late": false,
+      "late_by_s": null,
+      "expired": false,
+      "expired_reason": null,
+      "superseded": false,
+      "superseded_reason": null,
+      "refused": false,
+      "source": "model",
+      "in_reply_to": "2cbd2835a1ffe22f",
+      "air_session_time": 821.2166666677387
+     },
+     "seq": 206
+    },
+    {
+     "kind": "radio",
+     "session_time": null,
+     "agent": "coach",
+     "event_key": null,
+     "data": {
+      "agent": "coach",
+      "message_id": "768b5b060138cca3",
+      "priority": "advisory",
+      "spoken_text": "Speaker's Corner again — that's two laps running wide. Brake earlier, get it back to the reference minimum before turn-in.",
+      "late": false,
+      "late_by_s": null,
+      "expired": false,
+      "expired_reason": null,
+      "superseded": false,
+      "superseded_reason": null,
+      "refused": false,
+      "source": "model",
+      "in_reply_to": null,
+      "air_session_time": 889.9666666676761
+     },
+     "seq": 207
+    }
+   ]
+  },
+  {
+   "name": "mergeLive of nothing",
+   "module": "calls",
+   "fn": "mergeLive",
+   "args": [
+    null,
+    null,
+    null
+   ],
+   "expect": []
+  }
+ ]
+}

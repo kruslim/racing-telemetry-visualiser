@@ -152,6 +152,11 @@ def _refusal_records() -> list[dict]:
 # The final agents-on Spa run (all five agents, schema 3: template calls, late radio,
 # inbox superseding), cut to the fields the call model reads. See _call_cases.
 CALLS_JOURNAL = ROOT / "tests" / "fixtures" / "journals" / "spa-final-calls.jsonl"
+# The race state at lap 12 of that run (the Race screen), and its clock then.
+RACE_STATE = ROOT / "tests" / "fixtures" / "race" / "spa-final-state-lap12.json"
+RACE_NOW = 1654.4
+# The Debrief board of that run (GET /sessions/{id}/debrief/board, as exported for Pages).
+BOARD = ROOT / "tests" / "fixtures" / "journals" / "spa-final-board.json"
 
 
 def _waiting_records() -> list[dict]:
@@ -183,6 +188,11 @@ def _waiting_records() -> list[dict]:
 
 def _inputs() -> dict:
     running = spa.load("racestate_running.json")
+    findings = spa.load("lap_findings.json")
+    race_state = json.loads(RACE_STATE.read_text("utf-8"))
+    calls_journal = [
+        json.loads(line) for line in CALLS_JOURNAL.read_text("utf-8").splitlines() if line
+    ]
     journal = []
     last_state = None
     for rec in spa.journal():
@@ -272,11 +282,71 @@ def _inputs() -> dict:
         "journal": journal,
         "journal_air": _air_journal(journal),
         "replay_running": spa.load("replay_status_running.json"),
-        "calls_journal": [
-            json.loads(line) for line in CALLS_JOURNAL.read_text("utf-8").splitlines() if line
-        ],
+        "calls_journal": calls_journal,
         "waiting": _waiting_records(),
+        "findings": {
+            **{k: findings[k] for k in ("main_lap", "ref_lap")},
+            "chief": {"net_lap": findings["chief"]["net_lap"]},
+            "corners": findings["corners"],
+        },
+        "board": json.loads(BOARD.read_text("utf-8")),
+        "race_state": race_state,
+        "race_states": _race_variants(race_state),
+        "race_events": [
+            r["data"]
+            for r in reversed(calls_journal)
+            if r["kind"] == "race_event" and (r["session_time"] or 0) <= RACE_NOW
+        ],
+        "live_feeds": _live_feeds(calls_journal),
     }
+
+
+def _race_variants(state: dict) -> dict:
+    """The lap-12 state bent into the Race screen's other branches. Test data only."""
+
+    def bent(**changes):
+        out = copy.deepcopy(state)
+        for path, value in changes.items():
+            node = out
+            keys = path.split("__")
+            for key in keys[:-1]:
+                node = node.setdefault(key, {})
+            node[keys[-1]] = value
+        return out
+
+    return {
+        "lap9": bent(player__lap=9),
+        "lap11": bent(player__lap=11),
+        "pit": bent(player__on_pit_road=True),
+        "yellow": bent(flags__phase="yellow"),
+        "penalty": bent(race_control__penalty=["black"], race_control__serve_in_pit=True),
+        "over": bent(flags__phase="checkered"),
+        "no_plan": bent(plan={}),
+        "no_stop": bent(plan={"version": 2, "stop_count": {"value": 0},
+                              "pace_target_s": {"value": 141.2}}),
+        "no_session": bent(capabilities={}),
+        "uneven": bent(tyres__temps={"LF": 70.0, "RF": 80.0, "LR": 72.0, "RR": 71.0}),
+        "warning": bent(car_health__engine_warnings=["oil_pressure"]),
+        "short": bent(fuel__margin_laps=0.4),
+        "plenty": bent(fuel__margin_laps=2.6),
+        "learning": bent(fuel__margin_laps=None),
+        "laps_race": bent(session__laps_remaining=5, session__laps_total=20),
+    }
+
+
+def _live_feeds(journal: list[dict]) -> dict:
+    """The journal split back into the three live feeds the socket pushes (merge_live)."""
+    acts, events, radio = [], [], []
+    for rec in journal:
+        if (rec.get("session_time") or 0) > 900:
+            break
+        if rec["kind"] == "race_event":
+            events.append({**rec["data"], "session_time": rec["session_time"]})
+        elif rec["kind"] == "radio":
+            radio.append(rec["data"])
+        elif rec["kind"] != "state":
+            acts.append(rec)
+    return {"activity": acts, "events": events, "radio": radio}
 
 
 def _ref(name: str) -> dict:
@@ -561,7 +631,104 @@ def _cases(inputs: dict) -> dict[str, list[dict]]:
         "activity": act,
         "review": rev,
         "calls": _call_cases(inputs, case),
+        "pitwall": _pitwall_cases(case),
+        "debrief": _debrief_cases(case),
+        "race": _race_cases(case),
     }
+
+
+def _race_cases(case) -> list[dict]:
+    """The Race screen (model/race.py, shared/race-model.js)."""
+    calls = {"$calls": _ref("calls_journal"), "up_to": RACE_NOW}
+    state = _ref("race_state")
+    out = [
+        case("race", "header at lap 12", "header", state),
+        case("race", "header of nothing", "header", None),
+        case("race", "nextAction at lap 12 with the calls", "nextAction", state, calls, RACE_NOW),
+        case("race", "nextAction without calls", "nextAction", state),
+        case("race", "fuelCard at lap 12", "fuelCard", state),
+        case("race", "tyreCard at lap 12", "tyreCard", state),
+        case("race", "carCard at lap 12", "carCard", state),
+        case("race", "watch at lap 12", "watch", state, _ref("race_events"), calls),
+        case("race", "watch without calls", "watch", state, _ref("race_events")),
+        case("race", "watch of nothing", "watch", None, None),
+        case("race", "fieldNote at lap 12", "fieldNote", state),
+        case("race", "working at lap 12", "working", calls, RACE_NOW),
+        case("race", "working of the whole run", "working", {"$calls": _ref("calls_journal")}),
+        case("race", "agentChips agents on", "agentChips", calls, _ref("status_on"), RACE_NOW),
+        case("race", "agentChips agents off", "agentChips", calls, _ref("status_idle")),
+        case("race", "agentChips tripped", "agentChips", calls, _ref("status_tripped")),
+        case("race", "onAir at lap 12", "onAir", calls),
+        case("race", "onAir of the whole run, 20", "onAir", {"$calls": _ref("calls_journal")}, 20),
+        case("race", "agentsOffNote on", "agentsOffNote", _ref("status_on")),
+        case("race", "agentsOffNote idle", "agentsOffNote", _ref("status_idle")),
+        case("race", "agentsOffNote tripped", "agentsOffNote", _ref("status_tripped")),
+        case("race", "agentsOffNote of nothing", "agentsOffNote", None),
+        case("race", "agentName", "agentName", "vehicle_engineer"),
+        case("race", "agentName unknown", "agentName", "pit_crew"),
+    ]
+    for name in ("lap9", "lap11", "pit", "yellow", "penalty", "over", "no_plan", "no_stop",
+                 "no_session", "short", "plenty", "learning", "laps_race"):
+        variant = {"$input": "race_states", "index": name}
+        out.append(case("race", f"nextAction {name}", "nextAction", variant))
+        out.append(case("race", f"header {name}", "header", variant))
+        out.append(case("race", f"fuelCard {name}", "fuelCard", variant))
+    for name in ("uneven", "warning", "no_session"):
+        variant = {"$input": "race_states", "index": name}
+        out.append(case("race", f"tyreCard {name}", "tyreCard", variant))
+        out.append(case("race", f"carCard {name}", "carCard", variant))
+    out.append(case("calls", "mergeLive of the first 15 minutes", "mergeLive",
+                    {"$input": "live_feeds", "index": "activity"},
+                    {"$input": "live_feeds", "index": "events"},
+                    {"$input": "live_feeds", "index": "radio"}))
+    out.append(case("calls", "mergeLive of nothing", "mergeLive", None, None, None))
+    return out
+
+
+def _pitwall_cases(case) -> list[dict]:
+    """The Pitwall screen (model/pitwall.py, shared/pitwall-model.js)."""
+    final = {"$calls": _ref("calls_journal")}
+    early = {"$calls": _ref("calls_journal"), "up_to": 1660.0}
+    out = [
+        case("pitwall", "cards of the final run", "cards", final),
+        case("pitwall", "cards at 1660 s", "cards", early),
+        case("pitwall", "cards of the old journal", "cards", {"$calls": _ref("journal_air")}),
+        case("pitwall", "cards of nothing", "cards", {"$calls": []}),
+        case("pitwall", "lanes of the final run", "lanes", final),
+        case("pitwall", "lanes of the old journal", "lanes", {"$calls": _ref("journal_air")}),
+        case("pitwall", "lapMarks of the final run", "lapMarks", final),
+        case("pitwall", "lapMarks of the edge journal", "lapMarks", {"$calls": _ref("waiting")}),
+        case("pitwall", "topicCounts of the final run", "topicCounts", final),
+        case("pitwall", "topicCounts of the old journal", "topicCounts",
+             {"$calls": _ref("journal_air")}),
+    ]
+    for topic in ("all", "strategist", "spotter", "questions", "trouble"):
+        out.append(case("pitwall", f"filterCalls {topic}", "filterCalls", final, topic))
+    return out
+
+
+def _debrief_cases(case) -> list[dict]:
+    """The Debrief board helpers (model/debrief.py, review/debrief-model.js)."""
+    final = {"$calls": _ref("calls_journal")}
+    board = _ref("board")
+    return [
+        case("debrief", "boardHeader of the final run", "boardHeader", board,
+             "Circuit de Spa-Francorchamps"),
+        case("debrief", "boardHeader of nothing", "boardHeader", None),
+        case("debrief", "focusCards with the calls", "focusCards", board, final),
+        case("debrief", "focusCards without calls", "focusCards", board),
+        case("debrief", "lapBars of the final run", "lapBars", board),
+        case("debrief", "pitwallStats of the final run", "pitwallStats", final, board),
+        case("debrief", "pitwallStats of nothing", "pitwallStats", {"$calls": []}),
+        case("debrief", "mentions of Speaker's Corner", "mentions", final, "T4",
+             "Speaker's Corner"),
+        case("debrief", "mentions of nothing", "mentions", final, None, None),
+        case("debrief", "cornerRows of lap 9 vs 6", "cornerRows", _ref("findings")),
+        case("debrief", "cornerRows of nothing", "cornerRows", None),
+        case("debrief", "cornerHead against the best lap", "cornerHead", _ref("findings"), 6),
+        case("debrief", "cornerHead against another lap", "cornerHead", _ref("findings"), 3),
+        case("debrief", "cornerHead of nothing", "cornerHead", None),
+    ]
 
 
 def _call_cases(inputs: dict, case) -> list[dict]:
