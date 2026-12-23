@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QFrame,
     QHBoxLayout,
+    QLabel,
     QLineEdit,
     QPushButton,
     QScrollArea,
@@ -23,6 +24,7 @@ from PySide6.QtWidgets import (
 
 from ..model.activity import AGENTS
 from ..model.format import agent_badge, clock, is_num
+from ..model.race import agent_name
 from ..model.radio import question_status, thread_feed
 from ..model.review import NOT_AIRED, air_badge
 from ..theme import tokens as t
@@ -198,6 +200,93 @@ class RadioEntry(QFrame):
                 )
 
 
+class AskBar(QWidget):
+    """Ask the pitwall: a text box and Ask, plus push-to-talk when voice is on (C2)."""
+
+    send_text = Signal(str)
+    talk_pressed = Signal()
+    talk_released = Signal()
+
+    def __init__(self, parent: QWidget | None = None):
+        super().__init__(parent)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        # Push-to-talk: hidden unless RTV_VOICE_ENABLED; the button can be held
+        # with the mouse too, which is handy at the desk.
+        self.voice_row = QWidget()
+        self.voice_row.setObjectName("chromeTop")
+        vl = QHBoxLayout(self.voice_row)
+        vl.setContentsMargins(14, 6, 14, 6)
+        vl.setSpacing(10)
+        self.talk = QPushButton("Hold to talk")
+        self.talk.setAccessibleName("Hold to talk to the pitwall")
+        self.talk.pressed.connect(self.talk_pressed)
+        self.talk.released.connect(self.talk_released)
+        self.voice_status = label("", "muted", wrap=True, size=12)
+        self.voice_status.setMinimumWidth(10)
+        vl.addWidget(self.talk)
+        vl.addWidget(self.voice_status, 1)
+        self.voice_row.hide()
+        self.voice_key = ""
+        outer.addWidget(self.voice_row)
+        driver = QWidget()
+        driver.setObjectName("chromeTop")
+        dl = QHBoxLayout(driver)
+        dl.setContentsMargins(14, 8, 14, 8)
+        self.input = QLineEdit()
+        self.input.setPlaceholderText("Ask the pitwall: fuel, gaps, tyres, lap times…")
+        self.input.setAccessibleName("Ask the pitwall")
+        self.input.setMaxLength(500)
+        self.send = QPushButton("Ask")
+        self.send.setProperty("role", "primary")
+        dl.addWidget(self.input, 1)
+        dl.addWidget(self.send)
+        outer.addWidget(driver)
+        self.send.clicked.connect(self._send)
+        self.input.returnPressed.connect(self._send)
+
+    def _send(self) -> None:
+        text = self.input.text().strip()
+        if text:
+            self.send_text.emit(text)
+            self.input.clear()
+
+    def set_voice(self, available: bool, key_label: str, reason: str = "") -> None:
+        """Show the push-to-talk row; with ``available`` false it says why instead."""
+        self.voice_row.show()
+        self.voice_key = key_label
+        self.talk.setEnabled(available)
+        if available:
+            self.talk.setText(f"Hold to talk · {key_label}" if key_label else "Hold to talk")
+            self.set_voice_state("idle", "")
+        else:
+            self.talk.setText("Voice off")
+            self.set_voice_state("off", reason)
+
+    def set_voice_state(self, state: str, detail: str) -> None:
+        """Push-to-talk progress; ``heard`` shows the words before the answer arrives."""
+        colors = {
+            "listening": "#8ff0c3",
+            "muted": "#ffd27a",
+            "error": "#ff9a9a",
+            "heard": t.INK,
+        }
+        if state == "heard":
+            text = f"Heard: \u201c{detail}\u201d \u2192 asking the pitwall"
+        elif state == "idle":
+            key = f" (or hold {self.voice_key})" if self.voice_key else ""
+            text = f"Hold the button{key} and ask: fuel, gaps, tyres, lap times."
+        else:
+            text = detail
+        self.voice_status.setText(text)
+        color = colors.get(state, t.SOFT)
+        self.voice_status.setStyleSheet(f"color: {color}; font-size: 12px;")
+        self.talk.setProperty("role", "primary" if state in ("listening", "muted") else "")
+        self.talk.style().unpolish(self.talk)
+        self.talk.style().polish(self.talk)
+
+
 class RadioFeed(QWidget):
     """The whole radio column."""
 
@@ -295,80 +384,21 @@ class RadioFeed(QWidget):
         self.scroll.setWidget(holder)
         outer.addWidget(self.scroll, 1)
 
-        driver = QWidget()
-        driver.setObjectName("chromeTop")
-        dl = QHBoxLayout(driver)
-        dl.setContentsMargins(14, 8, 14, 8)
-        self.input = QLineEdit()
-        self.input.setPlaceholderText("ask the pitwall… (fuel, gaps, tyres, lap times)")
-        self.input.setAccessibleName("Ask the pitwall")
-        self.input.setMaxLength(500)
-        self.send = QPushButton("Ask")
-        self.send.setProperty("role", "primary")
-        dl.addWidget(self.input, 1)
-        dl.addWidget(self.send)
-        # Push-to-talk (C2): hidden unless RTV_VOICE_ENABLED; the button can be held
-        # with the mouse too, which is handy at the desk.
-        self.voice_row = QWidget()
-        self.voice_row.setObjectName("chromeTop")
-        vl = QHBoxLayout(self.voice_row)
-        vl.setContentsMargins(14, 6, 14, 6)
-        vl.setSpacing(10)
-        self.talk = QPushButton("Hold to talk")
-        self.talk.setAccessibleName("Hold to talk to the pitwall")
-        self.talk.pressed.connect(self.talk_pressed)
-        self.talk.released.connect(self.talk_released)
-        self.voice_status = label("", "muted", wrap=True, size=12)
-        self.voice_status.setMinimumWidth(10)
-        vl.addWidget(self.talk)
-        vl.addWidget(self.voice_status, 1)
-        self.voice_row.hide()
-        self.voice_key = ""
-        outer.addWidget(self.voice_row)
-        outer.addWidget(driver)
-        self.send.clicked.connect(self._send)
-        self.input.returnPressed.connect(self._send)
+        self.ask = AskBar()
+        self.ask.send_text.connect(self.send_text)
+        self.ask.talk_pressed.connect(self.talk_pressed)
+        self.ask.talk_released.connect(self.talk_released)
+        # The old names, which tests and the radio window use.
+        self.input, self.send, self.talk = self.ask.input, self.ask.send, self.ask.talk
+        self.voice_row, self.voice_status = self.ask.voice_row, self.ask.voice_status
+        outer.addWidget(self.ask)
         self.render()
 
-    def _send(self) -> None:
-        text = self.input.text().strip()
-        if text:
-            self.send_text.emit(text)
-            self.input.clear()
-
     def set_voice(self, available: bool, key_label: str, reason: str = "") -> None:
-        """Show the push-to-talk row; with ``available`` false it says why instead."""
-        self.voice_row.show()
-        self.voice_key = key_label
-        self.talk.setEnabled(available)
-        if available:
-            self.talk.setText(f"Hold to talk · {key_label}" if key_label else "Hold to talk")
-            self.set_voice_state("idle", "")
-        else:
-            self.talk.setText("Voice off")
-            self.set_voice_state("off", reason)
+        self.ask.set_voice(available, key_label, reason)
 
     def set_voice_state(self, state: str, detail: str) -> None:
-        """Push-to-talk progress; ``heard`` shows the words before the answer arrives."""
-        colors = {
-            "listening": "#8ff0c3",
-            "muted": "#ffd27a",
-            "error": "#ff9a9a",
-            "heard": t.INK,
-        }
-        if state == "heard":
-            text = f"Heard: \u201c{detail}\u201d \u2192 asking the pitwall"
-        elif state == "idle":
-            key = f" (or hold {self.voice_key})" if self.voice_key else ""
-            text = f"Hold the button{key} and ask: fuel, gaps, tyres, lap times."
-        else:
-            text = detail
-        self.voice_status.setText(text)
-        color = colors.get(state, t.SOFT)
-        self.voice_status.setStyleSheet(f"color: {color}; font-size: 12px;")
-        self.talk.setProperty("role", "primary" if state in ("listening", "muted") else "")
-        self.talk.style().unpolish(self.talk)
-        self.talk.style().polish(self.talk)
+        self.ask.set_voice_state(state, detail)
 
     def _mute(self, agent: str, on: bool) -> None:
         if on:
@@ -445,3 +475,252 @@ class RadioFeed(QWidget):
         self.count.setText(f"{calls} calls · {queued or '0 queued'}")
         if not at_top:
             bar.setValue(old)
+
+
+# --- the Race screen's pitwall column -------------------------------------------------
+
+
+class _Clickable(QFrame):
+    """A frame that reports a click with the call id it shows."""
+
+    clicked = Signal(str)
+
+    def __init__(self, call_id: str, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.call_id = call_id
+        if call_id:
+            self.setCursor(Qt.CursorShape.PointingHandCursor)
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: N802 - Qt API
+        if self.call_id and event.button() == Qt.MouseButton.LeftButton:
+            self.clicked.emit(self.call_id)
+        super().mouseReleaseEvent(event)
+
+
+def _chip(chip: dict) -> QLabel:
+    """``● Strategist working`` in its colour; idle and off agents are quiet text."""
+    agent = chip["agent"]
+    if chip["state"] == "working":
+        return label(f"● {chip['text']}", color=t.agent_text(agent), size=12)
+    return label(chip["text"], color=t.MUTED if chip["state"] == "idle" else t.FAINT, size=12)
+
+
+class RacePitwall(QFrame):
+    """The Race screen's right column: who is working, what aired, and Ask.
+
+    Fed by ``model.race`` (``agent_chips``, ``working``, ``on_air``), which reads the
+    call model. Clicking a card or a line emits ``call_clicked(call_id)``; the link in
+    the header emits ``open_pitwall``. It keeps the radio feed's voice interface
+    (``set_voice``, ``set_voice_state``, ``talk_pressed``...) so ``bind_voice`` works.
+    """
+
+    send_text = Signal(str)
+    talk_pressed = Signal()
+    talk_released = Signal()
+    master_toggled = Signal(bool)
+    open_pitwall = Signal()
+    call_clicked = Signal(str)
+
+    def __init__(self, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.setObjectName("panel")
+        #: Questions the server could not take, shown until the next one is heard.
+        self.messages: list[dict] = []
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+
+        top = QWidget()
+        tl = QVBoxLayout(top)
+        tl.setContentsMargins(16, 14, 16, 12)
+        tl.setSpacing(10)
+        head = QHBoxLayout()
+        head.addWidget(label("Pitwall", "title"))
+        head.addStretch(1)
+        self.why = QPushButton("Why they said it →")
+        self.why.setProperty("role", "link")
+        self.why.setAccessibleName("Open the Pitwall screen")
+        self.why.clicked.connect(self.open_pitwall)
+        head.addWidget(self.why)
+        tl.addLayout(head)
+        chips = QWidget()
+        self.chips = QVBoxLayout(chips)
+        self.chips.setContentsMargins(0, 0, 0, 0)
+        self.chips.setSpacing(6)
+        tl.addWidget(chips)
+        self.off_note = label("", "muted", wrap=True, size=12)
+        self.off_note.hide()
+        tl.addWidget(self.off_note)
+        self.cards_box = QWidget()
+        self.cards = QVBoxLayout(self.cards_box)
+        self.cards.setContentsMargins(0, 4, 0, 0)
+        self.cards.setSpacing(8)
+        tl.addWidget(self.cards_box)
+        outer.addWidget(top)
+        rule = QFrame()
+        rule.setFixedHeight(1)
+        rule.setStyleSheet(f"background: {t.LINE};")
+        outer.addWidget(rule)
+
+        air_head = QHBoxLayout()
+        air_head.setContentsMargins(16, 12, 16, 4)
+        air_head.addWidget(label("ON AIR", "label"))
+        air_head.addStretch(1)
+        self.speaking = label("", size=12)
+        self.speaking.setStyleSheet(f"color: {t.GOOD}; font-size: 12px;")
+        air_head.addWidget(self.speaking)
+        outer.addLayout(air_head)
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        holder = QWidget()
+        self.list = QVBoxLayout(holder)
+        self.list.setContentsMargins(16, 4, 16, 12)
+        self.list.setSpacing(14)
+        self.scroll.setWidget(holder)
+        outer.addWidget(self.scroll, 1)
+
+        radio_row = QHBoxLayout()
+        radio_row.setContentsMargins(16, 10, 16, 4)
+        self.master = QCheckBox("Radio on")
+        self.master.setChecked(True)
+        self.master.setAccessibleName("Speak radio calls aloud")
+        self.master.toggled.connect(self.master_toggled)
+        radio_row.addWidget(self.master)
+        radio_row.addStretch(1)
+        self.speech_note = label("", "muted", size=11)
+        radio_row.addWidget(self.speech_note)
+        outer.addLayout(radio_row)
+        self.ask = AskBar()
+        self.ask.send_text.connect(self.send_text)
+        self.ask.talk_pressed.connect(self.talk_pressed)
+        self.ask.talk_released.connect(self.talk_released)
+        self.input, self.send, self.talk = self.ask.input, self.ask.send, self.ask.talk
+        self.voice_row, self.voice_status = self.ask.voice_row, self.ask.voice_status
+        outer.addWidget(self.ask)
+        self._view: tuple = ()
+        self.set_view([], "", [], [])
+
+    # ---- voice (bind_voice) ----------------------------------------------
+    def set_voice(self, available: bool, key_label: str, reason: str = "") -> None:
+        self.ask.set_voice(available, key_label, reason)
+
+    def set_voice_state(self, state: str, detail: str) -> None:
+        self.ask.set_voice_state(state, detail)
+
+    def set_speech_note(self, text: str) -> None:
+        self.speech_note.setText(text)
+
+    def add(self, message: dict) -> None:
+        """A driver question the server could not take (shown as not heard)."""
+        self.messages.append(message)
+        del self.messages[:-3]
+        self._render_air(self._view[3] if self._view else [], force=True)
+
+    def set_on_air(self, speaking: dict | None, queued: int) -> None:
+        if speaking:
+            who = agent_name(speaking.get("agent"))
+            self.speaking.setText(f"● {who} speaking")
+        elif queued:
+            self.speaking.setText(f"{queued} queued")
+        else:
+            self.speaking.setText("")
+
+    # ---- the view ----------------------------------------------------------
+    def set_view(
+        self, chips: list[dict], note: str, working: list[dict], on_air: list[dict]
+    ) -> None:
+        """Repaint only what changed (the view is rebuilt at 10 Hz)."""
+        old = self._view or ((), None, (), ())
+        if chips != old[0]:
+            clear_layout(self.chips)
+            row = None
+            for i, chip in enumerate(chips):
+                if i % 3 == 0:
+                    if row is not None:
+                        row.addStretch(1)
+                    row = QHBoxLayout()
+                    row.setSpacing(14)
+                    self.chips.addLayout(row)
+                row.addWidget(_chip(chip))
+            if row is not None:
+                row.addStretch(1)
+        self.off_note.setText(note)
+        self.off_note.setVisible(bool(note))
+        if working != old[2]:
+            clear_layout(self.cards)
+            for item in working:
+                self.cards.addWidget(self._card(item))
+            self.cards_box.setVisible(bool(working))
+        self._view = (chips, note, working, on_air)
+        if on_air != old[3]:
+            self._render_air(on_air)
+
+    def _card(self, item: dict) -> QWidget:
+        agent = item["agent"]
+        color = t.agent_text(agent)
+        card = _Clickable(item.get("call_id") or "")
+        card.setStyleSheet(
+            f"_Clickable {{ border: 1px dashed {color}; border-radius: 8px;"
+            f" background: {t.PANEL}; }}"
+        )
+        card.clicked.connect(self.call_clicked)
+        col = QVBoxLayout(card)
+        col.setContentsMargins(12, 9, 12, 9)
+        col.setSpacing(3)
+        row = QHBoxLayout()
+        row.addWidget(label(f"{agent_name(agent)} · {item['state']}", color=color, bold=True))
+        row.addStretch(1)
+        secs = item.get("elapsed_s")
+        if is_num(secs):
+            row.addWidget(label(f"{max(0, round(secs))} s", "muted", mono=True))
+        col.addLayout(row)
+        col.addWidget(label(item["because"], wrap=True))
+        if item.get("checked"):
+            col.addWidget(label(item["checked"], "muted", wrap=True, size=12))
+        return card
+
+    def _render_air(self, lines: list[dict], force: bool = False) -> None:
+        clear_layout(self.list)
+        for message in reversed(self.messages):
+            row = QWidget()
+            rl = QVBoxLayout(row)
+            rl.setContentsMargins(0, 0, 0, 0)
+            rl.setSpacing(2)
+            rl.addWidget(label("You · not heard", color=t.WARN, size=12))
+            rl.addWidget(label(str(message.get("spoken_text") or ""), "muted", wrap=True))
+            self.list.addWidget(row)
+        if not lines and not self.messages:
+            self.list.addWidget(
+                label(
+                    "Nothing has aired yet. Instant calls air with any session; agent calls"
+                    " need the AI agents on.",
+                    "empty",
+                    wrap=True,
+                )
+            )
+        for line in lines:
+            item = _Clickable(line.get("call_id") or "")
+            item.clicked.connect(self.call_clicked)
+            col = QVBoxLayout(item)
+            col.setContentsMargins(0, 0, 0, 0)
+            col.setSpacing(3)
+            meta = QHBoxLayout()
+            meta.setSpacing(8)
+            top = Qt.AlignmentFlag.AlignTop
+            name = label(line["name"], color=t.agent_text(line["agent"]), bold=True, size=12)
+            meta.addWidget(name, 0, top)
+            meta.addWidget(label(line["when"], "muted", mono=True, size=12), 0, top)
+            timing = label(line["timing"], color=t.TONE[line["timing_tone"]], size=12)
+            meta.addWidget(timing, 0, top)
+            if line["because"]:
+                because = label(f"· {line['because']}", "muted", size=12, wrap=True)
+                because.setMinimumWidth(10)
+                meta.addWidget(because, 1, top)
+            else:
+                meta.addStretch(1)
+            col.addLayout(meta)
+            col.addWidget(label(line["text"], wrap=True, size=14))
+            self.list.addWidget(item)
+        self.list.addStretch(1)

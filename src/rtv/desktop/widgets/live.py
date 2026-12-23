@@ -1,12 +1,16 @@
-"""Live-pitwall panels: flag band, status strip, replay bar, strategy, tower, ticker.
+"""Race-screen panels and the live engineering panels.
 
-Each panel takes a view built by ``rtv.desktop.model.view_model`` and paints it;
-none of them decides anything about the race.
+The Race screen (``views/live_view.py``) uses ``RaceHeader``, ``NextActionCard``,
+``StatusCard`` and ``WatchPanel``, painted from ``rtv.desktop.model.race``, plus the
+replay bar, banners and (with field data) the tower. The flag band, status strip,
+strategy panel and ticker are the engineering view and live in the Diagnostics
+drawer. Each panel takes a view built by the model and paints it; none of them
+decides anything about the race.
 """
 
 from __future__ import annotations
 
-from PySide6.QtCore import QTimer, Signal
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QButtonGroup,
     QComboBox,
@@ -846,3 +850,207 @@ class Banner(QFrame):
         self.close.setVisible(dismissable)
         self.setAccessibleName(text)
         self.show()
+
+
+# --- the Race screen ------------------------------------------------------------------
+
+
+def _big(size: int, color: str = t.INK) -> QLabel:
+    """A big monospaced number. The size goes in the style sheet: the app's QLabel
+    rule would otherwise win over ``setFont``."""
+    widget = label("")
+    families = ", ".join(f'"{f}"' for f in t.MONO_FAMILIES)
+    widget.setStyleSheet(
+        f"color: {color}; font-family: {families}; font-size: {size}px; font-weight: 700;"
+    )
+    return widget
+
+
+class RaceHeader(QFrame):
+    """Lap, position, time left, last and best lap, and the flag, big and in one row."""
+
+    def __init__(self, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.setObjectName("chrome")
+        self.setStyleSheet(f"QFrame#chrome {{ border-bottom: 1px solid {t.LINE}; }}")
+        row = QHBoxLayout(self)
+        row.setContentsMargins(24, 14, 24, 14)
+        row.setSpacing(40)
+        self.cells: dict[str, tuple[QLabel, QLabel, QLabel]] = {}
+        for key, title in (
+            ("lap", "LAP"),
+            ("position", "POSITION"),
+            ("remaining", "TIME LEFT"),
+            ("last", "LAST LAP"),
+            ("best", "BEST"),
+        ):
+            col = QVBoxLayout()
+            col.setSpacing(2)
+            head = label(title, "label")
+            value = _big(30, t.ACCENT_SOFT if key == "best" else t.INK)
+            note = label("", "muted", mono=True, size=14)
+            line = QHBoxLayout()
+            line.setSpacing(10)
+            line.addWidget(value)
+            line.addWidget(note, 0, Qt.AlignmentFlag.AlignBottom)
+            col.addWidget(head)
+            col.addLayout(line)
+            row.addLayout(col)
+            self.cells[key] = (head, value, note)
+        row.addStretch(1)
+        self.flag = label("", size=15, bold=True)
+        self.flag.setAccessibleName("Flag")
+        row.addWidget(self.flag, 0, Qt.AlignmentFlag.AlignVCenter)
+
+    def set_view(self, view: dict) -> None:
+        for key in ("lap", "position"):
+            self.cells[key][1].setText(view[key])
+        head, value, note = self.cells["remaining"]
+        head.setText(view["remaining_label"])
+        value.setText(view["remaining"])
+        note.setText(view["remaining_note"])
+        _, value, note = self.cells["last"]
+        value.setText(view["last"])
+        note.setText(view["last_delta"])
+        note.setStyleSheet(f"color: {t.TONE[view['last_tone']]}; font-size: 14px;")
+        _, value, note = self.cells["best"]
+        value.setText(view["best"])
+        note.setText(view["best_note"])
+        tone = view["flag_tone"]
+        fg = {"good": t.GOOD, "warn": t.WARN, "bad": t.BAD}.get(tone, t.SOFT)
+        bg = {"good": "#10241b", "warn": "#2a2414", "bad": t.BAD_BG}.get(tone, t.PANEL_2)
+        self.flag.setText(view["flag"])
+        self.flag.setStyleSheet(
+            f"color: {fg}; background: {bg}; border-radius: 6px; padding: 8px 16px;"
+            " font-size: 15px; font-weight: 700; letter-spacing: 1px;"
+        )
+
+
+#: Next-action card colours by tone: (border, background, label colour).
+ACTION_TONE = {
+    "bad": (t.BAD_LINE, t.BAD_BG, t.BAD),
+    "warn": ("#5a4a1f", "#1a1810", t.WARN),
+    "plain": (t.FOCUS_LINE, t.FOCUS_BG, t.ACCENT_SOFT),
+    "muted": (t.LINE, t.PANEL, t.MUTED),
+}
+
+
+class NextActionCard(QFrame):
+    """The one thing to do now, in big type, with where it comes from."""
+
+    def __init__(self, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.setObjectName("nextAction")
+        col = QVBoxLayout(self)
+        col.setContentsMargins(24, 18, 24, 18)
+        col.setSpacing(6)
+        top = QHBoxLayout()
+        top.setSpacing(8)
+        self.kicker = label("NEXT ACTION", "label")
+        self.source = label("", "muted", size=12)
+        top.addWidget(self.kicker)
+        top.addWidget(self.source)
+        top.addStretch(1)
+        col.addLayout(top)
+        self.headline = label("", wrap=True)
+        self.headline.setStyleSheet("font-size: 44px; font-weight: 800;")
+        self.headline.setAccessibleName("Next action")
+        col.addWidget(self.headline)
+        self.detail = label("", wrap=True, size=17)
+        col.addWidget(self.detail)
+        self.confirming = label("", "muted", wrap=True, size=13)
+        col.addWidget(self.confirming)
+        self._tone = None
+
+    def set_view(self, view: dict) -> None:
+        self.headline.setText(view["headline"])
+        self.detail.setText(view["detail"])
+        self.detail.setVisible(bool(view["detail"]))
+        self.source.setText(f"· {view['source']}" if view["source"] else "")
+        self.confirming.setText(f"● {view['confirming']}" if view["confirming"] else "")
+        self.confirming.setVisible(bool(view["confirming"]))
+        tone = view["tone"] if view["tone"] in ACTION_TONE else "plain"
+        if tone != self._tone:
+            self._tone = tone
+            border, bg, ink = ACTION_TONE[tone]
+            self.setStyleSheet(
+                f"QFrame#nextAction {{ border: 1px solid {border}; border-radius: 10px;"
+                f" background: {bg}; }}"
+            )
+            self.kicker.setStyleSheet(
+                f"color: {ink}; font-weight: 700; letter-spacing: 1px; font-size: 12px;"
+            )
+
+
+class StatusCard(QFrame):
+    """Fuel, tyres or car: a status word, one big value, one sentence."""
+
+    def __init__(self, title: str, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.setObjectName("panel")
+        col = QVBoxLayout(self)
+        col.setContentsMargins(16, 14, 16, 14)
+        col.setSpacing(6)
+        top = QHBoxLayout()
+        self.title = label(title, "label")
+        self.status = label("", size=13, bold=True)
+        top.addWidget(self.title)
+        top.addStretch(1)
+        top.addWidget(self.status)
+        col.addLayout(top)
+        self.value = _big(22)
+        self.value.setWordWrap(True)  # so three cards fit beside an open drawer
+        col.addWidget(self.value)
+        self.detail = label("", "muted", wrap=True, size=13)
+        col.addWidget(self.detail)
+        col.addStretch(1)
+
+    def set_view(self, view: dict) -> None:
+        self.title.setText(view["title"])
+        self.status.setText(view["status"])
+        self.status.setStyleSheet(
+            f"color: {t.TONE.get(view['tone'], t.MUTED)}; font-size: 13px; font-weight: 700;"
+        )
+        self.value.setText(view["value"])
+        self.detail.setText(view["detail"])
+
+
+class WatchPanel(QFrame):
+    """Up to three things to keep an eye on, each with a coloured bar."""
+
+    def __init__(self, parent: QWidget | None = None):
+        super().__init__(parent)
+        self.setObjectName("panel")
+        col = QVBoxLayout(self)
+        col.setContentsMargins(18, 14, 18, 14)
+        col.setSpacing(10)
+        col.addWidget(label("WATCH", "label"))
+        self.rows = QVBoxLayout()
+        self.rows.setSpacing(10)
+        col.addLayout(self.rows)
+        self._items: list | None = None
+
+    def set_items(self, items: list[dict]) -> None:
+        if items == self._items:
+            return
+        self._items = items
+        clear_layout(self.rows)
+        if not items:
+            self.rows.addWidget(label("Nothing to watch: no repeat offs so far.", "muted"))
+        for item in items:
+            row = QWidget()
+            rl = QHBoxLayout(row)
+            rl.setContentsMargins(0, 0, 0, 0)
+            rl.setSpacing(12)
+            bar = QFrame()
+            bar.setFixedWidth(4)
+            color = t.LINE_2 if item["tone"] == "muted" else t.TONE.get(item["tone"], t.MUTED)
+            bar.setStyleSheet(f"background: {color}; border-radius: 2px;")
+            rl.addWidget(bar)
+            text = QVBoxLayout()
+            text.setSpacing(1)
+            text.addWidget(label(item["title"], wrap=True, size=15, bold=True))
+            if item["detail"]:
+                text.addWidget(label(item["detail"], "muted", wrap=True, size=13))
+            rl.addLayout(text, 1)
+            self.rows.addWidget(row)

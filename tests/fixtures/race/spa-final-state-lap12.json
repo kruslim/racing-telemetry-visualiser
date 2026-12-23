@@ -1,0 +1,609 @@
+{
+ "version": 97903,
+ "tick": 278501,
+ "session_time": 1654.4000000003143,
+ "wall_time": null,
+ "stale": false,
+ "stale_reason": null,
+ "session": {
+  "session_id": "d16d7b83-d123-41a0-9f37-e8d4f7b1c393",
+  "source": "replay",
+  "state": "racing",
+  "time_remaining": 823.9166666663523,
+  "laps_remaining": null,
+  "laps_total": null,
+  "car_id": "176",
+  "track_id": "163",
+  "track_name": "Circuit de Spa-Francorchamps",
+  "lap_length_m": 6930.0
+ },
+ "flags": {
+  "raw": 268697600,
+  "phase": "green",
+  "active": [
+   "servicible",
+   "start_hidden"
+  ],
+  "since_session_time": 573.6166666679638,
+  "time_in_state": 1080.7833333323506
+ },
+ "lifecycle": {
+  "state": "green",
+  "segment": 1,
+  "session_num": 3,
+  "session_type": "race",
+  "session_type_raw": "Race",
+  "session_state": "racing",
+  "green_at": 79.41666666815355,
+  "checkered_at": null,
+  "player_finished": null,
+  "ended_reason": null,
+  "notes": []
+ },
+ "standings": {
+  "cars": [],
+  "player_idx": null,
+  "gap_basis": null,
+  "lap_length_m": 6930.0,
+  "reference_lap_time": null
+ },
+ "player": {
+  "lap": 12,
+  "position": 4,
+  "class_position": 4,
+  "lap_dist_pct": 0.05653456971049309,
+  "speed": 15.18191146850586,
+  "gear": 1,
+  "rpm": 4410.2138671875,
+  "last_lap_time": 141.0301971435547,
+  "best_lap_time": 140.61790466308594,
+  "on_pit_road": false,
+  "track_surface": "on_track",
+  "incidents": 1,
+  "stint": 1,
+  "laps_on_tyres": 9,
+  "stint_start_lap": null
+ },
+ "fuel": {
+  "level": 8.241755485534668,
+  "level_pct": 0.07924765348434448,
+  "capacity": 104.0,
+  "per_lap": 3.975,
+  "per_lap_std": 0.0241,
+  "samples": 5,
+  "laps_remaining": 2.074,
+  "laps_to_finish": 5.945,
+  "fuel_to_finish": 23.63,
+  "margin_l": -15.387,
+  "margin_laps": -3.871,
+  "pit_window_earliest_lap": 12,
+  "pit_window_latest_lap": 13,
+  "window_open": true
+ },
+ "tyres": {
+  "temps": {
+   "LF": 55.096466064453125,
+   "RF": 55.5421142578125,
+   "LR": 54.917694091796875,
+   "RR": 55.076263427734375
+  },
+  "pressures": {
+   "LF": 186.70606994628906,
+   "RF": 186.72378540039062,
+   "LR": 185.0450439453125,
+   "RR": 185.41497802734375
+  },
+  "temp_trend": {
+   "LF": 0.0,
+   "RF": 0.0,
+   "LR": 0.0,
+   "RR": 0.0
+  },
+  "pressure_trend": {
+   "LF": 1.9313,
+   "RF": 1.9056,
+   "LR": 1.7522,
+   "RR": 1.7675
+  },
+  "stint_laps": 12,
+  "temp_change_since_stint_start": {
+   "LF": 0.0,
+   "RF": 0.0,
+   "LR": 0.0,
+   "RR": 0.0
+  },
+  "pressure_change_since_stint_start": {
+   "LF": 21.57,
+   "RF": 21.09,
+   "LR": 19.85,
+   "RR": 19.8
+  },
+  "temp_change_vs_previous_lap": {
+   "LF": 0.0,
+   "RF": 0.0,
+   "LR": 0.0,
+   "RR": 0.0
+  },
+  "pressure_change_vs_previous_lap": {
+   "LF": 0.15,
+   "RF": -0.11,
+   "LR": 0.18,
+   "RR": 0.02
+  }
+ },
+ "car_health": {
+  "oil_temp": 94.3643569946289,
+  "water_temp": 89.91719818115234,
+  "oil_pressure": 4.553831577301025,
+  "fuel_pressure": 5.829999923706055,
+  "voltage": 13.40000057220459,
+  "tow_time": 0.0,
+  "engine_warnings": []
+ },
+ "conditions": {
+  "air_temp": 25.236299514770508,
+  "track_temp": 26.111114501953125,
+  "air_density": 1.1219215393066406,
+  "air_pressure": 96649.703125,
+  "humidity": 0.45907866954803467,
+  "wind_vel": 0.8940799236297607,
+  "wind_dir": 6.2831854820251465,
+  "track_wetness": null,
+  "air_temp_trend": -0.00431,
+  "track_temp_trend": 0.0
+ },
+ "track": {
+  "corner_map_lap": 5,
+  "provisional": false,
+  "corners": [
+   {
+    "label": "T1",
+    "name": "La Source",
+    "lap_dist_pct": 0.0557
+   },
+   {
+    "label": "T2",
+    "name": "Les Combes",
+    "lap_dist_pct": 0.3597
+   },
+   {
+    "label": "T3",
+    "name": "Bruxelles",
+    "lap_dist_pct": 0.4383
+   },
+   {
+    "label": "T4",
+    "name": "Speaker's Corner",
+    "lap_dist_pct": 0.467
+   },
+   {
+    "label": "T5",
+    "name": "Double Gauche",
+    "lap_dist_pct": 0.5523
+   },
+   {
+    "label": "T6",
+    "name": "Fagnes",
+    "lap_dist_pct": 0.6477
+   },
+   {
+    "label": "T7",
+    "name": "Campus",
+    "lap_dist_pct": 0.709
+   },
+   {
+    "label": "T8",
+    "name": "Chicane",
+    "lap_dist_pct": 0.9663
+   }
+  ]
+ },
+ "laps": [
+  {
+   "lap": 0,
+   "lap_time": null,
+   "stint": 1,
+   "stint_lap": 1,
+   "green": false,
+   "pit": false,
+   "session_time": 81.717
+  },
+  {
+   "lap": 1,
+   "lap_time": 145.867,
+   "stint": 1,
+   "stint_lap": 2,
+   "green": true,
+   "pit": false,
+   "session_time": 227.583
+  },
+  {
+   "lap": 2,
+   "lap_time": 143.967,
+   "stint": 1,
+   "stint_lap": 3,
+   "green": true,
+   "pit": false,
+   "session_time": 371.55
+  },
+  {
+   "lap": 3,
+   "lap_time": 141.75,
+   "stint": 1,
+   "stint_lap": 4,
+   "green": false,
+   "pit": false,
+   "session_time": 513.3
+  },
+  {
+   "lap": 4,
+   "lap_time": 142.233,
+   "stint": 1,
+   "stint_lap": 5,
+   "green": false,
+   "pit": false,
+   "session_time": 655.533
+  },
+  {
+   "lap": 5,
+   "lap_time": 141.883,
+   "stint": 1,
+   "stint_lap": 6,
+   "green": true,
+   "pit": false,
+   "session_time": 797.417
+  },
+  {
+   "lap": 6,
+   "lap_time": 140.617,
+   "stint": 1,
+   "stint_lap": 7,
+   "green": true,
+   "pit": false,
+   "session_time": 938.033
+  },
+  {
+   "lap": 7,
+   "lap_time": 140.967,
+   "stint": 1,
+   "stint_lap": 8,
+   "green": true,
+   "pit": false,
+   "session_time": 1079.0
+  },
+  {
+   "lap": 8,
+   "lap_time": 143.433,
+   "stint": 1,
+   "stint_lap": 9,
+   "green": true,
+   "pit": false,
+   "session_time": 1222.433
+  },
+  {
+   "lap": 9,
+   "lap_time": 141.0,
+   "stint": 1,
+   "stint_lap": 10,
+   "green": true,
+   "pit": false,
+   "session_time": 1363.433
+  },
+  {
+   "lap": 10,
+   "lap_time": 140.8,
+   "stint": 1,
+   "stint_lap": 11,
+   "green": true,
+   "pit": false,
+   "session_time": 1504.233
+  },
+  {
+   "lap": 11,
+   "lap_time": 141.017,
+   "stint": 1,
+   "stint_lap": 12,
+   "green": true,
+   "pit": false,
+   "session_time": 1645.25
+  }
+ ],
+ "plan": {
+  "version": 8,
+  "segment": 1,
+  "stop_count": {
+   "value": 1,
+   "unit": null,
+   "provenance": "derived",
+   "rationale": "The fuel picture needs 1 stop(s) to the flag.",
+   "version": 1,
+   "set_by": "engine",
+   "set_at_lap": 2
+  },
+  "next_stop_lap": {
+   "value": 12,
+   "unit": "lap",
+   "provenance": "derived",
+   "rationale": "Latest lap that keeps 0.5 laps of fuel in hand.",
+   "version": 3,
+   "set_by": "engine",
+   "set_at_lap": 6
+  },
+  "fuel_to_add_l": {
+   "value": 17.297,
+   "unit": "L",
+   "provenance": "derived",
+   "rationale": "Refuel for a stop on lap 12, from simulate_pit_outcome.",
+   "version": 8,
+   "set_by": "engine",
+   "set_at_lap": 11
+  },
+  "fuel_per_lap_target_l": {
+   "value": 3.9654,
+   "unit": "L/lap",
+   "provenance": "derived",
+   "rationale": "Learned consumption over 5 green laps.",
+   "version": 8,
+   "set_by": "engine",
+   "set_at_lap": 11
+  },
+  "pace_target_s": {
+   "value": 140.797,
+   "unit": "s",
+   "provenance": "derived",
+   "rationale": "Fitted lap time at stint lap 10 over 7 clean laps.",
+   "version": 7,
+   "set_by": "engine",
+   "set_at_lap": 10
+  },
+  "tyre_posture": {
+   "value": "neutral",
+   "unit": null,
+   "provenance": "derived",
+   "rationale": "Degradation -0.96 s a lap per lap.",
+   "version": 4,
+   "set_by": "engine",
+   "set_at_lap": 7
+  },
+  "stops_done": 0,
+  "missing": {},
+  "revisions": [
+   {
+    "version": 1,
+    "accepted": true,
+    "provenance": "derived",
+    "agent": null,
+    "changes": {
+     "stop_count": {
+      "from": null,
+      "to": 1
+     },
+     "next_stop_lap": {
+      "from": null,
+      "to": 13
+     },
+     "fuel_to_add_l": {
+      "from": null,
+      "to": 13.129
+     },
+     "fuel_per_lap_target_l": {
+      "from": null,
+      "to": 3.6882
+     }
+    },
+    "rationale": "Baseline plan from the stop plan and projections.",
+    "reason": null,
+    "lap": 2,
+    "session_time": 227.5833333348967,
+    "state_version": 12294
+   },
+   {
+    "version": 2,
+    "accepted": true,
+    "provenance": "derived",
+    "agent": null,
+    "changes": {
+     "fuel_to_add_l": {
+      "from": 13.129,
+      "to": 14.956
+     },
+     "fuel_per_lap_target_l": {
+      "from": 3.6882,
+      "to": 3.7926
+     }
+    },
+    "rationale": "Derived values moved with the data.",
+    "reason": null,
+    "lap": 3,
+    "session_time": 371.5500000014809,
+    "state_version": 20932
+   },
+   {
+    "version": 3,
+    "accepted": true,
+    "provenance": "derived",
+    "agent": null,
+    "changes": {
+     "next_stop_lap": {
+      "from": 13,
+      "to": 12
+     }
+    },
+    "rationale": "Derived values moved with the data.",
+    "reason": null,
+    "lap": 6,
+    "session_time": 797.4166666677603,
+    "state_version": 46484
+   },
+   {
+    "version": 4,
+    "accepted": true,
+    "provenance": "derived",
+    "agent": null,
+    "changes": {
+     "fuel_per_lap_target_l": {
+      "from": 3.7926,
+      "to": 3.8397
+     },
+     "pace_target_s": {
+      "from": null,
+      "to": 140.694
+     },
+     "tyre_posture": {
+      "from": null,
+      "to": "neutral"
+     }
+    },
+    "rationale": "Derived values moved with the data.",
+    "reason": null,
+    "lap": 7,
+    "session_time": 938.0333333342991,
+    "state_version": 54921
+   },
+   {
+    "version": 5,
+    "accepted": true,
+    "provenance": "derived",
+    "agent": null,
+    "changes": {
+     "fuel_to_add_l": {
+      "from": 14.956,
+      "to": 16.157
+     },
+     "fuel_per_lap_target_l": {
+      "from": 3.8397,
+      "to": 3.861
+     },
+     "pace_target_s": {
+      "from": 140.694,
+      "to": 140.343
+     }
+    },
+    "rationale": "Derived values moved with the data.",
+    "reason": null,
+    "lap": 8,
+    "session_time": 1079.0000000008376,
+    "state_version": 63379
+   },
+   {
+    "version": 6,
+    "accepted": true,
+    "provenance": "derived",
+    "agent": null,
+    "changes": {
+     "fuel_per_lap_target_l": {
+      "from": 3.861,
+      "to": 3.9138
+     },
+     "pace_target_s": {
+      "from": 140.343,
+      "to": 141.18
+     }
+    },
+    "rationale": "Derived values moved with the data.",
+    "reason": null,
+    "lap": 9,
+    "session_time": 1222.4333333340405,
+    "state_version": 71985
+   },
+   {
+    "version": 7,
+    "accepted": true,
+    "provenance": "derived",
+    "agent": null,
+    "changes": {
+     "pace_target_s": {
+      "from": 141.18,
+      "to": 140.797
+     }
+    },
+    "rationale": "Derived values moved with the data.",
+    "reason": null,
+    "lap": 10,
+    "session_time": 1363.4333333339123,
+    "state_version": 80445
+   },
+   {
+    "version": 8,
+    "accepted": true,
+    "provenance": "derived",
+    "agent": null,
+    "changes": {
+     "fuel_to_add_l": {
+      "from": 16.157,
+      "to": 17.297
+     },
+     "fuel_per_lap_target_l": {
+      "from": 3.9138,
+      "to": 3.9654
+     }
+    },
+    "rationale": "Derived values moved with the data.",
+    "reason": null,
+    "lap": 11,
+    "session_time": 1504.2333333337842,
+    "state_version": 88893
+   }
+  ]
+ },
+ "race_control": {
+  "incidents": 1,
+  "incident_limit": null,
+  "incidents_remaining": null,
+  "limit_source": "unlimited",
+  "incident_stage": null,
+  "offs_in_window": 1,
+  "offs_window_laps": 3,
+  "offs": [
+   {
+    "lap": 11,
+    "session_time": 1572.683333333722,
+    "lap_dist_pct": 0.4794435203075409
+   }
+  ],
+  "penalty": [],
+  "penalty_since": null,
+  "serve_in_pit": false,
+  "missing": {
+   "incident_limit": [
+    "WeekendInfo.WeekendOptions.IncidentLimit: unlimited"
+   ],
+   "blue_flag_compliance": [
+    "CarIdxLapDistPct"
+   ]
+  }
+ },
+ "capabilities": {
+  "session": true,
+  "flags": true,
+  "standings": false,
+  "player": true,
+  "fuel": true,
+  "tyres": true,
+  "car_health": true,
+  "conditions": true,
+  "pit": true,
+  "lockup": true,
+  "wheelspin": true,
+  "offtrack": true,
+  "incidents": true,
+  "lifecycle": true,
+  "car_alongside": false,
+  "incident_limit": false,
+  "track_limits": true,
+  "penalties": true,
+  "blue_flag_compliance": false,
+  "missing": [
+   "CarIdxLapDistPct",
+   "CarLeftRight"
+  ]
+ },
+ "metrics": {
+  "frames": 97903,
+  "events": 59,
+  "last_update_ms": 0.3753,
+  "avg_update_ms": 0.2947,
+  "max_update_ms": 60.9151,
+  "dropped_frames": 0
+ }
+}

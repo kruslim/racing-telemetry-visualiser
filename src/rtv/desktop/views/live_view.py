@@ -1,25 +1,32 @@
-"""The live pitwall: a race in progress (live or replayed) with the agents at work.
+"""The Race screen: what matters right now, for a race live or replayed.
 
-Layout (the "Live pitwall" artboard): flag band, status strip, replay bar, then
-three columns: pitwall at work (flow graph, timeline, agent runs, raw telemetry);
-strategy, the race plan and the timing tower; the radio. The ticker runs along the bottom.
-Painting is throttled to 10 Hz; socket frames only update the stored state.
+Layout (the "Race" board of the December 2026 redesign): banners and the replay bar,
+the race header (lap, position, time left, last and best lap, flag), then two
+columns. Left: the next action from the race plan, three status cards (fuel, tyres,
+car), the watch list, the tower when there is field data, and the onboard camera.
+Right: the pitwall (who is working on what, what aired and how late) and Ask.
+
+Every block is built by ``model.race`` from deterministic data and the call model;
+nothing on this screen is an agent's claim. The engineering panels (flow graph,
+timeline, agent runs, status strip, plan table, strategy detail, raw telemetry,
+event ticker) live in the Diagnostics drawer, in sections this view adds once it
+sits in the main window. Painting is throttled to 10 Hz; socket frames only update
+the stored state.
 """
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QDialog,
-    QFrame,
     QHBoxLayout,
     QScrollArea,
-    QSplitter,
     QVBoxLayout,
     QWidget,
 )
 
 from ..model import activity
+from ..model import race as rm
 from ..model import session as session_model
 from ..model import view_model as vm
 from ..model.format import clock, humanise, integer, is_num, thousands
@@ -31,37 +38,49 @@ from ..widgets.common import Panel, label
 from ..widgets.dialogs import QuotaDialog, agents_will_run
 from ..widgets.live import (
     Banner,
-    FlagBand,
+    NextActionCard,
+    RaceHeader,
     ReplayBar,
+    StatusCard,
     StatusStrip,
     StrategyPanel,
     TickerStrip,
     TowerPanel,
+    WatchPanel,
 )
 from ..widgets.live_onboard import LiveOnboardPanel
 from ..widgets.plan import PlanPanel
-from ..widgets.radio import RadioFeed
+from ..widgets.radio import RacePitwall
 from .hub import Hub, bind_voice
 
 RENDER_MS = 100
 TIMELINE_S = 120.0
+PITWALL_W = 460
+PITWALL_MIN_W = 360
 
 
-def _scroll(widget: QWidget) -> QScrollArea:
+def _hscroll(widget: QWidget) -> QScrollArea:
+    """A wide strip that scrolls sideways in the narrow drawer instead of widening it."""
     area = QScrollArea()
     area.setWidgetResizable(True)
-    area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+    area.setFrameShape(QScrollArea.Shape.NoFrame)
+    area.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
     area.setWidget(widget)
+    area.setFixedHeight(widget.sizeHint().height() + 14)
     return area
 
 
 class LiveView(QWidget):
+    #: A call the driver clicked (``model.calls.Call``); the window opens it in Diagnostics.
+    call_opened = Signal(object)
+
     def __init__(self, hub: Hub, parent: QWidget | None = None, *, reduced_motion: bool = False):
         super().__init__(parent)
         self.hub = hub
         self.setObjectName("root")
         self._dirty = True
         self._selected_run: str | None = None
+        self._diagnostics_added = False
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -69,100 +88,66 @@ class LiveView(QWidget):
         self.notice = Banner()
         self.budget = Banner()
         self.reconnect = Banner()
-        self.flag = FlagBand(reduced_motion=reduced_motion)
-        self.status = StatusStrip()
         self.replay = ReplayBar()
-        for w in (self.notice, self.budget, self.reconnect, self.flag, self.status, self.replay):
+        self.header = RaceHeader()
+        for w in (self.notice, self.budget, self.reconnect, self.replay, self.header):
             outer.addWidget(w)
 
-        splitter = QSplitter(Qt.Orientation.Horizontal)
-        splitter.setChildrenCollapsible(False)
-        splitter.setHandleWidth(12)
-        outer.addWidget(splitter, 1)
+        body = QHBoxLayout()
+        body.setContentsMargins(24, 20, 24, 20)
+        body.setSpacing(20)
+        outer.addLayout(body, 1)
 
-        # column A: the pitwall at work
-        col_a = QWidget()
-        a = QVBoxLayout(col_a)
-        a.setContentsMargins(16, 12, 0, 12)
-        a.setSpacing(12)
-        self.flow_panel = Panel("Pitwall at work")
-        legend = QHBoxLayout()
-        legend.setSpacing(12)
-        for agent in activity.AGENTS:
-            legend.addWidget(label(f"● {t.AGENT_LABEL[agent]}", color=t.agent_text(agent), size=11))
-        legend.addWidget(label("┄ radio heard as context", "muted", size=11))
-        legend.addWidget(label("● failed / blocked", color=t.SEVERITY["critical"], size=11))
-        self.flow_panel.header.addLayout(legend)
-        self.flow = FlowGraph(reduced_motion=reduced_motion)
-        self.flow_panel.body.addWidget(self.flow)
-        a.addWidget(self.flow_panel)
-        self.timeline_panel = Panel("Timeline", subtitle="· last 2 min, following now")
-        self.timeline = LaneTimeline()
-        self.timeline_panel.body.addWidget(self.timeline)
-        a.addWidget(self.timeline_panel)
-        self.runs_panel = Panel("Agent runs")
-        self.runs = RunsWaterfall()
-        self.runs_panel.body.addWidget(self.runs)
-        self.run_detail = label(
-            "Click a run for what it was shown, the tools it called and what aired.",
-            "muted",
-            wrap=True,
-        )
-        self.run_detail.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.runs_panel.body.addWidget(self.run_detail)
-        a.addWidget(self.runs_panel, 1)
-        self.telemetry_panel = Panel("Raw telemetry", subtitle="· rolling 20 s")
-        self.telemetry = TelemetryStrip()
-        self.telemetry_panel.body.addWidget(self.telemetry)
-        a.addWidget(self.telemetry_panel)
-        splitter.addWidget(_scroll(col_a))
-
-        # column B: strategy and the tower
-        col_b = QWidget()
-        b = QVBoxLayout(col_b)
-        b.setContentsMargins(0, 12, 0, 12)
-        b.setSpacing(12)
-        self.strategy = StrategyPanel()
-        self.plan = PlanPanel()
+        # left: what to do, how the car is, what to watch
+        left = QWidget()
+        col = QVBoxLayout(left)
+        col.setContentsMargins(0, 0, 8, 0)
+        col.setSpacing(16)
+        self.action = NextActionCard()
+        col.addWidget(self.action)
+        cards = QHBoxLayout()
+        cards.setSpacing(14)
+        self.fuel = StatusCard("FUEL")
+        self.tyres = StatusCard("TYRES")
+        self.car = StatusCard("CAR")
+        for card in (self.fuel, self.tyres, self.car):
+            cards.addWidget(card, 1)
+        col.addLayout(cards)
+        self.watch = WatchPanel()
+        col.addWidget(self.watch)
+        self.field_note = label("", "muted", wrap=True, size=13)
+        col.addWidget(self.field_note)
         self.tower = TowerPanel()
         self.tower.on_toggle = self._mark
-        b.addWidget(self.strategy)
-        b.addWidget(self.plan)
-        b.addWidget(self.tower, 1)
-        splitter.addWidget(_scroll(col_b))
-
-        # column C: the radio
-        radio_frame = QFrame()
-        radio_frame.setObjectName("panel")
-        rl = QVBoxLayout(radio_frame)
-        rl.setContentsMargins(0, 0, 0, 0)
-        self.radio = RadioFeed()
-        rl.addWidget(self.radio)
-        holder = QWidget()
-        hl = QVBoxLayout(holder)
-        hl.setContentsMargins(0, 12, 16, 12)
-        hl.setSpacing(12)
-        # The onboard camera (live capture or a synced recording) above the radio.
+        self.tower.hide()
+        col.addWidget(self.tower)
+        # The onboard camera (live capture or a synced recording).
         self.onboard = LiveOnboardPanel()
         self.onboard.bind(
             hub.api, hub.now, on_notice=lambda m: self.notice.show_message(m, "info")
         )
-        hl.addWidget(self.onboard)
-        hl.addWidget(radio_frame, 1)
-        splitter.addWidget(holder)
-        splitter.setSizes([820, 560, 480])
+        col.addWidget(self.onboard)
+        col.addStretch(1)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setWidget(left)
+        body.addWidget(scroll, 3)
 
-        self.ticker = TickerStrip()
-        outer.addWidget(self.ticker)
+        # right: the pitwall at work, what aired, and Ask
+        self.radio = RacePitwall()
+        self.radio.setMinimumWidth(PITWALL_MIN_W)
+        self.radio.setMaximumWidth(PITWALL_W)
+        body.addWidget(self.radio, 1)
+
+        self._build_engineering(reduced_motion)
 
         # wiring
         hub.state_changed.connect(self._mark)
         hub.status_changed.connect(self._on_status)
         hub.sessions_changed.connect(lambda: self.replay.set_sessions(hub.sessions))
         hub.feed_changed.connect(self._on_feed)
-        hub.radio_added.connect(self._on_radio)
-        hub.radio_seeded.connect(lambda: self.radio.seed(hub.messages))
-        hub.radio_aired.connect(self.radio.mark_aired)
+        hub.calls_changed.connect(self._mark)
         hub.on_air_changed.connect(
             lambda snap: self.radio.set_on_air(snap.get("speaking"), len(snap.get("queue") or []))
         )
@@ -170,6 +155,8 @@ class LiveView(QWidget):
         hub.activity_seeded.connect(self._mark)
         hub.event_added.connect(lambda _e: self._mark())
         hub.events_seeded.connect(self._mark)
+        hub.radio_added.connect(lambda _m: self._mark())
+        hub.radio_seeded.connect(self._mark)
         hub.telemetry_changed.connect(self._on_telemetry)
         hub.catalog_changed.connect(self.telemetry.set_catalog)
         hub.notice.connect(lambda d: self.notice.show_message(d, "error"))
@@ -178,10 +165,10 @@ class LiveView(QWidget):
         self.replay.start_live.connect(hub.start_live)
         self.replay.stop_live.connect(hub.stop_live)
         self.radio.send_text.connect(self._send)
-        bind_voice(hub, self.radio, self._unheard)
-        self.radio.volume_changed.connect(hub.radio.set_volume)
         self.radio.master_toggled.connect(lambda on: hub.radio.set_master_muted(not on))
-        self.radio.mute_toggled.connect(hub.radio.set_agent_muted)
+        self.radio.call_clicked.connect(self._open_call)
+        self.radio.open_pitwall.connect(self._open_pitwall)
+        bind_voice(hub, self.radio, self._unheard)
         self.runs.run_clicked.connect(self._show_run)
         self.timeline.item_clicked.connect(self._timeline_item)
         if not hub.speaker.available:
@@ -192,6 +179,79 @@ class LiveView(QWidget):
         self._timer.timeout.connect(self._render)
         self._timer.start()
         self._on_feed(hub.feed_state)
+        # Once in the main window, the engineering panels move to its Diagnostics drawer.
+        QTimer.singleShot(0, self, self.attach_diagnostics)
+
+    # ---- the engineering panels (Diagnostics) --------------------------
+    def _build_engineering(self, reduced_motion: bool) -> None:
+        # Held in a hidden box until the drawer takes them, so they never float.
+        self._engineering = QWidget(self)
+        self._engineering.hide()
+        box = QVBoxLayout(self._engineering)
+        self.status = StatusStrip()
+        self.flow_panel = Panel("Pitwall at work")
+        # The drawer is narrow: the legend wraps over two lines.
+        for agents in (activity.AGENTS[:3], activity.AGENTS[3:]):
+            legend = QHBoxLayout()
+            legend.setSpacing(10)
+            for agent in agents:
+                legend.addWidget(
+                    label(f"● {t.AGENT_LABEL[agent]}", color=t.agent_text(agent), size=11)
+                )
+            legend.addStretch(1)
+            self.flow_panel.body.addLayout(legend)
+        self.flow_panel.body.addWidget(
+            label("┄ radio heard as context · red: failed or blocked", "muted", size=11)
+        )
+        self.flow = FlowGraph(reduced_motion=reduced_motion)
+        self.flow_panel.body.addWidget(self.flow)
+        self.timeline_panel = Panel("Timeline", subtitle="· last 2 min")
+        self.timeline = LaneTimeline()
+        self.timeline_panel.body.addWidget(self.timeline)
+        self.runs_panel = Panel("Agent runs")
+        self.runs = RunsWaterfall()
+        self.runs_panel.body.addWidget(self.runs)
+        self.run_detail = label(
+            "Click a run for what it was shown, the tools it called and what aired.",
+            "muted",
+            wrap=True,
+        )
+        self.run_detail.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.runs_panel.body.addWidget(self.run_detail)
+        self.strategy = StrategyPanel()
+        self.plan = PlanPanel()
+        self.telemetry_panel = Panel("Raw telemetry", subtitle="· rolling 20 s")
+        self.telemetry = TelemetryStrip()
+        self.telemetry_panel.body.addWidget(self.telemetry)
+        self.ticker = TickerStrip()
+        agents = QWidget()
+        al = QVBoxLayout(agents)
+        al.setContentsMargins(0, 0, 0, 0)
+        al.setSpacing(10)
+        for w in (self.flow_panel, self.timeline_panel, self.runs_panel):
+            al.addWidget(w)
+        self._sections = [
+            ("race-feed", "Race feed and engine", _hscroll(self.status)),
+            ("race-agents", "Agents at work", agents),
+            ("race-plan", "Race plan, every element", self.plan),
+            ("race-strategy", "Fuel window and tyres", _hscroll(self.strategy)),
+            ("race-telemetry", "Raw telemetry", self.telemetry_panel),
+            ("race-events", "Race events", self.ticker),
+        ]
+        for _key, _title, widget in self._sections:
+            box.addWidget(widget)
+
+    def attach_diagnostics(self) -> bool:
+        """Move the engineering panels into the window's Diagnostics drawer, once."""
+        if self._diagnostics_added:
+            return True
+        drawer = getattr(self.window(), "diagnostics", None)
+        if drawer is None or not hasattr(drawer, "add_section"):
+            return False
+        for key, title, widget in self._sections:
+            drawer.add_section(key, title, widget)
+        self._diagnostics_added = True
+        return True
 
     # ---- inputs --------------------------------------------------------
     def _mark(self) -> None:
@@ -200,10 +260,6 @@ class LiveView(QWidget):
     def _on_telemetry(self, frame: dict) -> None:
         if is_num(frame.get("t")):  # a frame without a session clock cannot be placed
             self.telemetry.push(frame["t"], frame.get("v") or {})
-
-    def _on_radio(self, message: dict) -> None:
-        self.radio.add(message)
-        self._dirty = True
 
     def _on_activity(self, record: dict) -> None:
         self.flow.pulse(activity.edges_for(record))
@@ -230,10 +286,10 @@ class LiveView(QWidget):
         status = hub.status or {}
         if status.get("available") and status.get("budget_exhausted"):
             self.budget.show_message(
-                f"AI budget used up: no more calls this session "
+                f"AI budget used up: no more agent calls this session "
                 f"({integer(status.get('calls_used'))} / "
-                f"{integer(status.get('max_calls_per_session'))} model calls). The ticker and"
-                " strategy panel keep running.",
+                f"{integer(status.get('max_calls_per_session'))} model calls). Instant calls"
+                " and the race plan keep running.",
                 "budget",
                 dismissable=False,
             )
@@ -260,6 +316,16 @@ class LiveView(QWidget):
 
     def _send(self, text: str) -> None:
         self.hub.send_driver(text, self._unheard)
+
+    def _open_call(self, call_id: str) -> None:
+        call = next((c for c in self.hub.calls() if c.id == call_id), None)
+        if call is not None:
+            self.call_opened.emit(call)
+
+    def _open_pitwall(self) -> None:
+        show = getattr(self.window(), "show_screen", None)
+        if callable(show):
+            show("pitwall")
 
     def _timeline_item(self, item: dict) -> None:
         run_id = (item.get("record") or {}).get("run_id")
@@ -321,6 +387,36 @@ class LiveView(QWidget):
         self._dirty = False
         hub = self.hub
         state = hub.state or {}
+        now = hub.now()
+        calls = hub.calls()
+        self.header.set_view(rm.header(state))
+        self.action.set_view(rm.next_action(state, calls, now))
+        self.fuel.set_view(rm.fuel_card(state))
+        self.tyres.set_view(rm.tyre_card(state))
+        self.car.set_view(rm.car_card(state))
+        self.watch.set_items(rm.watch(state, hub.events, calls))
+        note = rm.field_note(state)
+        self.field_note.setText(note)
+        self.field_note.setVisible(bool(note))
+        has_field = bool((state.get("capabilities") or {}).get("standings"))
+        self.tower.setVisible(has_field)
+        if has_field:
+            self.tower.set_view(
+                vm.tower_view(
+                    state, expanded=self.tower.expanded, trends=hub.gaps, warnings=hub.warnings
+                ),
+                state,
+            )
+        self.radio.set_view(
+            rm.agent_chips(calls, hub.status, now),
+            rm.agents_off_note(hub.status),
+            rm.working(calls, now),
+            rm.on_air(calls),
+        )
+        self._render_engineering(state)
+
+    def _render_engineering(self, state: dict) -> None:
+        hub = self.hub
         socket_down = hub.feed_state in ("reconnecting", "closed")
         ctx = {
             "socket": False if socket_down else None,
@@ -330,7 +426,6 @@ class LiveView(QWidget):
         if socket_down:
             ctx["socket_detail"] = "reconnecting"
         view = vm.status_view(state, ctx)
-        self.flag.set_flag(view["flag"], (state.get("flags") or {}).get("since_session_time"))
         self.status.set_view(view, state, frozen=socket_down or bool(state.get("stale")))
         conn = view["connection"]
         feed_state = "reconnecting" if socket_down else conn["state"]
@@ -353,12 +448,6 @@ class LiveView(QWidget):
         )
         self.strategy.set_recommendation(vm.recommendation_view(latest_strategist(hub.messages)))
         self.plan.set_view(state)
-        self.tower.set_view(
-            vm.tower_view(
-                state, expanded=self.tower.expanded, trends=hub.gaps, warnings=hub.warnings
-            ),
-            state,
-        )
         lines = [vm.event_line(e) for e in hub.events[: TickerStrip.LIMIT]]
         total = (state.get("metrics") or {}).get("events")
         self.ticker.set_events(lines, total if is_num(total) else len(hub.events))
@@ -420,7 +509,7 @@ class LiveView(QWidget):
             reason = (llm.get("detail") or "the agent layer is not mounted").rstrip(".")
             self.run_detail.setText(
                 f"No agent runs: {reason}. The race-state engine, "
-                "strategy panel and ticker run regardless."
+                "race plan and instant calls run regardless."
             )
         self._render_timeline()
 
