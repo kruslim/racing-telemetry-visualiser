@@ -36,9 +36,11 @@ FIXTURES = (
         name="audir8lmsevo2gt3_spa_race.ibt",
         sha256="754d14e6e2870eb00d42368e36c7a15495cb68bfd5f829ab08665d0f95fc7f36",
         size=162_304_117,
+        # Pinned to the commit we took it from: the file has left upstream's main.
         url=(
             "https://media.githubusercontent.com/media/SVappsLAB/iRacingTelemetrySDK/"
-            "main/Sdk/tests/SmokeTests/data/ibt/audir8lmsevo2gt3_spa%20up.ibt"
+            "9ae151b8b1acbd8b3a3eb4a69e15f8e83a5423e3/"
+            "Sdk/tests/SmokeTests/data/ibt/audir8lmsevo2gt3_spa%20up.ibt"
         ),
         about=(
             "Audi R8 LMS EVO II GT3, Spa GP Pit, official iRacing race (~42 min, 19 laps, "
