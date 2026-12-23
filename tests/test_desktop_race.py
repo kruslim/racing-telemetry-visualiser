@@ -139,7 +139,7 @@ def test_missing_data_reads_na_with_a_reason(state):
 def test_watch_names_the_corner_and_what_the_coach_said(state, events, calls):
     items = race.watch(state, events, calls)
     first = items[0]
-    assert first["title"] == "Speaker's Corner (T4): 3 offs and 1 incident this race"
+    assert first["title"] == "Speaker's Corner: 3 offs and 1 incident this race"
     assert first["detail"].startswith("Coach and engineer have called it ")
     assert "Speaker's Corner" in first["detail"]
     limits = next(i for i in items if i["title"].startswith("Track limits"))
@@ -167,7 +167,7 @@ def test_watch_shows_a_repeated_lockup_without_any_offs():
     items = race.watch(None, events)
     assert items == [
         {
-            "title": "Honda corner (T2): lockups 5x in 5 laps, wheelspin 3x in 5 laps",
+            "title": "Honda corner: lockups 5x in 5 laps, wheelspin 3x in 5 laps",
             "detail": "No radio call about it yet.",
             "tone": "warn",
         }
@@ -242,7 +242,7 @@ def test_the_race_screen_paints_the_board(qapp, state, records, events):
     assert "Box this lap" in shown
     assert "P4" in shown and "2:20.618" in shown
     assert "Stop needed" in shown
-    assert "Speaker's Corner (T4): 3 offs and 1 incident this race" in shown
+    assert "Speaker's Corner: 3 offs and 1 incident this race" in shown
     assert "● Strategist working" in shown
     assert any(s.startswith("Speaker's Corner again") for s in shown)
     # the engineering panels are not on the Race screen

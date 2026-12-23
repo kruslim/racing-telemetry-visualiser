@@ -453,7 +453,7 @@ def test_time_loss_names_the_corner_that_cost_most_and_why():
     call = answer_time_loss((_phillip_island(), 5, 4))
     assert call.spoken_text == (
         "Most time at T3, 0.10 s against your best lap. Full throttle 23 m later than your "
-        "best. Then T2 Honda corner, 0.09."
+        "best. Then Honda corner, 0.09."
     )
     # Every figure said is one of the findings', and the detail names the lap pair.
     assert "lap 5 against best lap 4" in call.detail_text

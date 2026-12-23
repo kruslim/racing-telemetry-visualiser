@@ -454,7 +454,8 @@ _REF_WORDS = (
 
 
 def _place(corner: Any) -> str:
-    return f"{corner.label} {corner.name}" if corner.name else corner.label
+    # The name alone: a T label counts RTV's detected corners, not the official turns.
+    return corner.name or corner.label
 
 
 def _cue(diag: Any) -> str:

@@ -497,15 +497,18 @@ def test_track_facts_line():
     assert line.startswith("Circuit de Spa-Francorchamps · Grand Prix Pit · 6.93 km · 21 turns")
     assert "pit 80 km/h" in line and "OpenStreetMap" in line
     unknown = {"header": {"display_name": "Somewhere"}, "reference": None, "corners": []}
-    assert review.track_facts(unknown) == "Somewhere · no corner names for this venue"
+    assert review.track_facts(unknown) == (
+        "Somewhere · no corner names for this venue"
+        " · T numbers count detected corners, not official turns"
+    )
     assert review.track_facts(None) == ""
 
 
 def test_corner_titles_use_the_name_only_when_mapped():
-    assert review.corner_title({"label": "T1", "name": "La Source"}) == "T1 La Source"
+    assert review.corner_title({"label": "T1", "name": "La Source"}) == "La Source"
     assert review.corner_title({"label": "T4", "name": None}) == "T4"
     corners = [{"label": "T8", "name": "Chicane"}]
-    assert review.priority_title({"label": "T8"}, corners) == "T8 Chicane"
+    assert review.priority_title({"label": "T8"}, corners) == "Chicane"
     assert review.priority_title({"label": "T2"}, corners) == "T2"
 
 

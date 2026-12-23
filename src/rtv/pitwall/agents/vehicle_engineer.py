@@ -60,8 +60,10 @@ How to read what you are given:
   only if get_setup_snapshot gave you the setup, what to change at the stop. If
   you have nothing beyond the coach's cue, finding 'none'.
 - Events that happened somewhere carry a 'place': {label, name, lap_dist_pct,
-  provisional}. Name the corner from it: "T1 La Source" when there is a name, the
-  label alone ("T4") when name is null. These are the post-race review's labels.
+  provisional}. Name the corner from it: by its name alone when there is one
+  ("La Source"), the label ("T4") when name is null. The labels are the post-race
+  review's own count of detected corners, not the circuit's official turn numbers,
+  so never say a label next to a name the driver knows.
   When provisional is true the label is a lap-distance bucket (C00-C19), because
   no clean lap has been mapped yet: say "the same corner", never a turn number.
   A recurring_issue's 'corner' field is that counting bucket; say its place.

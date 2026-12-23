@@ -192,7 +192,7 @@ def loss_rows(doc: dict | None, limit: int = 8) -> list[dict]:
         out.append(
             {
                 "corner": label,
-                "title": f"{label} {name}" if name else str(label),
+                "title": str(name) if name else str(label),
                 "text": (
                     f"lost time on {integer(row.get('laps_losing'))} laps, "
                     f"{signed(row.get('total_loss_s'), 2, ' s')} in all; worst lap "
@@ -410,7 +410,7 @@ def corner_rows(findings: dict | None) -> list[dict]:
         rows.append(
             {
                 "corner": c,
-                "title": f"{c.get('label')} {name}" if name else str(c.get("label") or NA),
+                "title": str(name) if name else str(c.get("label") or NA),
                 "time": signed(dt, 3),
                 "tone": "bad" if is_num(dt) and dt > 0 else "good",
                 "text": text[:1].upper() + text[1:] if text else "",

@@ -392,7 +392,7 @@ def _place(payload: dict) -> tuple[str, str] | None:
     if not place.get("label"):
         return None
     name = place.get("name")
-    title = f"{name} ({place['label']})" if name else str(place["label"])
+    title = str(name) if name else str(place["label"])
     return str(place["label"]), title
 
 

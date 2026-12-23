@@ -287,7 +287,7 @@ def test_findings_and_track_map_show_the_circuits_corner_names(qapp):
     named["corners"][0]["name"] = "La Source"  # what /coaching/lap-findings now returns
     panel = FindingsPanel()
     panel.set_findings(named)
-    assert panel.corners.item(0, 0).text() == "T1 La Source"
+    assert panel.corners.item(0, 0).text() == "La Source"
     assert panel.corners.item(1, 0).text() == "T2"  # unmapped stays a bare label
     track = json.loads(
         (Path(__file__).parent / "fixtures" / "spa_session_track.json").read_text("utf-8")

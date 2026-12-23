@@ -227,7 +227,7 @@ def test_lap_bars_and_the_corner_table():
     assert [b["off"] for b in bars] == [False, True, False, True, True]
     rows = model.corner_rows(_findings(8, 6))
     # Worst first, off-map corners left out, variance notes ignored, ref = your best lap.
-    assert [r["title"] for r in rows] == ["T7 Campus", "T1 La Source"]
+    assert [r["title"] for r in rows] == ["Campus", "La Source"]
     assert rows[0]["time"] == "+1.839" and rows[0]["tone"] == "bad"
     assert rows[0]["text"] == (
         "Min speed -44 km/h vs your best lap; Lock-up - 44 km/h scrubbed at entry"
@@ -360,7 +360,7 @@ def test_the_screen_leads_with_the_board(view):
     # The corner table opens on the board's pair: lap 8 against the best lap.
     assert (view.main_lap, view.ref_lap) == (8, 6)
     assert view.corner_table.title.text() == "Corners: lap 8 vs your best (lap 6)"
-    assert "T7 Campus" in _texts(view.corner_table)
+    assert "Campus" in _texts(view.corner_table)
     # Detail is folded away until asked for; the video row says there is none.
     assert all(widget.isHidden() for _b, widget in view.sections.values())
     assert view.sections["video"][0].note == "none for this session"

@@ -472,3 +472,33 @@ def test_the_digest_counts_layer1_labels_and_skips_off_map_corners():
     assert "Corner labels follow the session corner map (built on lap 3)." in d["notes"]
     assert any("1 lap-pair corner(s)" in n for n in d["notes"])
     assert any("calls T2 Kemmel" in n and "Les Combes" in n for n in d["notes"])
+
+
+def test_the_digest_leaves_the_race_start_out_of_the_comparison():
+    """Lap 1 of a race is the start: comparing it to the best lap mostly measures the start."""
+    from types import SimpleNamespace
+
+    from rtv.debrief.inputs import findings_digest
+
+    asked: list[tuple[int, int]] = []
+
+    class Coaching:
+        def lap_findings(self, _sid, main, ref):
+            asked.append((main, ref))
+            dt = 2.0 if main == 1 else 0.2
+            return SimpleNamespace(to_dict=lambda: {
+                "corners": [{"label": "T1", "name": None, "distance": 100.0, "net_dt": dt,
+                             "diags": []}],
+                "chief": {"net_lap": dt}, "notes": [], "main_time": 141.0,
+            })
+
+    laps = [{"lap": n, "lap_time": t, "is_valid": True}
+            for n, t in ((1, 150.0), (2, 141.0), (3, 140.0), (4, 141.5))]
+    d = findings_digest(Coaching(), "s", laps, start_lap=1)
+    assert d["reference_lap"] == 3 and asked == [(2, 3), (4, 3)]
+    assert [t["lap"] for t in d["laps"]] == [2, 4]
+    assert d["recurring"][0]["worst_lap"] in (2, 4)
+    assert "Lap 1 (the start) is left out of the lap comparison." in d["notes"]
+    # Without a start lap (practice, or a run joined after the start) lap 1 is compared.
+    asked.clear()
+    assert [t["lap"] for t in findings_digest(Coaching(), "s", laps)["laps"]] == [1, 2, 4]

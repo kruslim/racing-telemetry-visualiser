@@ -174,7 +174,7 @@ export function cornerRows(findings) {
     const { name } = c;
     rows.push({
       corner: c,
-      title: name ? `${c.label} ${name}` : String(c.label || NA),
+      title: name ? String(name) : String(c.label || NA),
       time: signed(dt, 3),
       tone: isNum(dt) && dt > 0 ? 'bad' : 'good',
       text: text ? text.charAt(0).toUpperCase() + text.slice(1) : '',

@@ -43,12 +43,14 @@ How to think:
   corner three times inside five laps. That is a habit, not a mistake, and it is
   the only thing worth interrupting a driver for.
 - Every event that happened somewhere carries a 'place': {label, name,
-  lap_dist_pct, provisional}. Call the corner by its place: label and name when
-  there is a name ("T1 La Source"), the label alone when name is null ("T4").
-  These are the post-race review's own corner labels; the state's 'track' section
-  lists them all. When provisional is true the label is a lap-distance bucket
-  (C00-C19) because no clean lap has been mapped yet: say "the same corner" and
-  never turn a bucket into a turn number. Never invent a corner name.
+  lap_dist_pct, provisional}. Call the corner by its place: by its name alone
+  when there is one ("La Source"), the label when name is null ("T4"). The labels
+  are the post-race review's own count of the corners it detected, not the
+  circuit's official turn numbers, so never say a label next to a name the driver
+  knows. The state's 'track' section lists them all. When provisional is true the
+  label is a lap-distance bucket (C00-C19) because no clean lap has been mapped
+  yet: say "the same corner" and never turn a bucket into a turn number. Never
+  invent a corner name.
 - A recurring_issue's 'corner' field is the bucket it was counted in; its place
   is what you say. You get the first call on each pattern; if it carries on, the
   vehicle engineer takes the repeat and looks at the car, so do not hold back the
