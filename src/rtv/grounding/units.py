@@ -395,6 +395,23 @@ def _word_value(text: str) -> float:
     return total
 
 
+#: What may come before a list header in its sentence: nothing but quotes and dashes.
+_HEADER_LEAD_RE = re.compile(r"(?:^|[.!?;\n])[\s\"'(\u2014\u2013-]*$")
+#: What ends a list header: "Two places:", "Two spots -", "Two places." then the items.
+_HEADER_END_RE = re.compile(r"\s*(?::|\u2014|\u2013|-\s|\.(?:\s|$))")
+
+
+def _enumerates(text: str, start: int, end: int) -> bool:
+    """``"Two places:"`` opening a sentence announces a list of places; it claims no position.
+
+    Only a figure that starts its sentence and is followed straight by a colon, a dash or a
+    full stop: "You lost two places." and "Two places lost at the start" are still positions.
+    """
+    return bool(_HEADER_LEAD_RE.search(text, 0, start)) and bool(
+        _HEADER_END_RE.match(text, end)
+    )
+
+
 def read_figures(text: str) -> list[Figure]:
     """Every figure in ``text``, with the unit written next to it when there is one.
 
@@ -460,6 +477,8 @@ def read_figures(text: str) -> list[Figure]:
         sfx = _SUFFIX_RE.match(text, m.end())
         if sfx is not None and sfx.group(0).strip():
             name = next(k for k, v in sfx.groupdict().items() if v is not None)
+            if name == "pos" and _enumerates(text, m.start(), sfx.end()):
+                continue  # "Two spots: Honda exit ... and MG Corner": a list, not P2
             family = _SUFFIX_FAMILY[name]
             if ordinal and family[0] not in ("position", "gear"):
                 family = None  # "the 3rd lap", "4th stint": an ordinal, not a measurement

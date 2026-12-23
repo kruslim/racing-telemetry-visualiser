@@ -248,6 +248,50 @@ def test_the_corner_field_binds_the_spoken_text_and_the_detail_only_its_labels()
     assert not validate_output("Brake earlier.", "", facts, {"corner": "T8 Campus"}).ok
 
 
+PHILLIP_ISLAND = {"T1": None, "T2": "Honda corner", "T3": None, "T4": None, "T5": "MG Corner"}
+
+
+def _data_at(facts: FactSet, *labels: str) -> FactSet:
+    """A tool result with detector events at ``labels`` (data at those corners)."""
+    events = [
+        {"key": "lockup", "payload": {"place": {
+            "label": lb, "name": PHILLIP_ISLAND[lb], "lap_dist_pct": 0.5, "provisional": False,
+        }}}
+        for lb in labels
+    ]
+    facts.add("get_recent_detector_events", {"events": events})
+    return facts
+
+
+def test_an_answer_naming_its_own_corner_may_name_another_it_has_data_at():
+    """The Phillip Island refusal: 'where am I losing time?' answered with two corners."""
+    payload = {"theme": "throttle", "corner": "T2 Honda corner"}
+    spoken = (
+        "Two spots: Honda exit, you're spinning the rear every lap, roll into the throttle. "
+        "And MG Corner entry, you're locking the right-front; brake earlier."
+    )
+    facts = _data_at(_pitwall_facts(PHILLIP_ISLAND, at=None), "T2", "T5")
+    report = validate_output(spoken, "", facts, payload)
+    assert report.ok, (report.unsupported, report.contradictions)
+
+
+def test_a_second_corner_still_needs_data_and_the_own_corner_named():
+    payload = {"theme": "braking", "corner": "T2 Honda corner"}
+    both = "Honda exit, roll into the throttle. And MG Corner, brake earlier."
+    # No data at MG Corner: naming it is still a contradiction.
+    no_data = _data_at(_pitwall_facts(PHILLIP_ISLAND, at=None), "T2")
+    assert not validate_output(both, "", no_data, payload).ok
+    # The call's own corner is never named: the name is put on the wrong corner.
+    facts = _data_at(_pitwall_facts(PHILLIP_ISLAND, at=None), "T2", "T5")
+    wrong = validate_output("Lockup again into MG Corner, brake earlier.", "", facts, payload)
+    assert "which is T5, but this is about T2" in wrong.contradictions[0]
+    # In the same sentence as the own corner, another name is still held to it.
+    same = "Honda exit, roll into the throttle and brake earlier into MG Corner."
+    assert not validate_output(same, "", facts, payload).ok
+    # A name next to the wrong label is caught whatever else the answer says.
+    assert not validate_output("Honda exit. And T3 MG Corner, brake.", "", facts, payload).ok
+
+
 def test_no_map_shown_means_no_names_to_check():
     facts = FactSet()
     facts.add("event", {"lap_dist_pct": 0.48})

@@ -133,6 +133,9 @@ class FactSet:
         self.place_pct: dict[str, float] = {}
         #: The corner the triggering event happened at, when its place is on the map.
         self.event_corner: str | None = None
+        #: Map labels the agent has data *at*: event and tool-result places, not the map
+        #: listing in the race state. A call that names its own corner may name these too.
+        self.evidence: set[str] = set()
         #: Sources that announce rain or a wet track (see :meth:`has_weather`).
         self.weather_sources: list[str] = []
 
@@ -150,6 +153,8 @@ class FactSet:
         for label, name, pct in _walk_places(payload):
             if name or label not in self.places:
                 self.places[label] = name
+            if source not in _MAP_SOURCES:
+                self.evidence.add(label)
             if pct is not None:
                 self.place_pct.setdefault(label, pct)
         if source == "event" and isinstance(payload, dict):
@@ -574,6 +579,12 @@ def _render(value: float) -> str:
 
 
 _MAP_LABEL_RE = re.compile(r"T\d{1,2}")
+#: Sentence breaks, the same as :meth:`CornerNames.check` uses.
+_NAME_SENTENCE_RE = re.compile(r"(?<=[.!?;])\s+|\n+")
+#: Words that say "a corner" in a corner's name: "Honda corner" is "Honda" on the radio.
+_CORNER_WORDS = frozenset({"the", "corner", "turn", "bend", "curve", "hairpin", "chicane"})
+#: Fact sources whose places are the corner map itself (or old calls), not data at a corner.
+_MAP_SOURCES = frozenset({"race_state", "previous"})
 
 
 def _walk_places(payload: Any) -> list[tuple[str, str | None, float | None]]:
@@ -636,8 +647,38 @@ def name_issues(
         texts.append(("corner", cited, True))
     issues: list[str] = []
     for where, text, bound in texts:
-        issues += [i.message for i in names.check(text, about if bound else (), where)]
+        if not (bound and facts.evidence and _names_own_corner(text, about, names)):
+            issues += [i.message for i in names.check(text, about if bound else (), where)]
+            continue
+        # "Honda exit, roll into the throttle. And MG Corner, brake earlier": an answer that
+        # names its own corner may go on, in a sentence of its own, to another corner the
+        # agent has data at. A name in the same sentence as the own corner ("T7 Campus
+        # again, brake into La Source"), or in an answer that never names its own corner
+        # ("lockup again into MG Corner" about T2), is still held to the call's corner.
+        wider = [*about, *sorted(facts.evidence)]
+        for sentence in _NAME_SENTENCE_RE.split(text):
+            scope = about if _names_own_corner(sentence, about, names) else wider
+            issues += [i.message for i in names.check(sentence, scope, where)]
     return list(dict.fromkeys(issues))
+
+
+def _names_own_corner(text: str, about: list[str | None], names: Any) -> bool:
+    """``text`` says the label or the mapped name of one of the corners it is about.
+
+    The name's own words count without its generic ones: "Honda exit" names Honda corner.
+    """
+    from rtv.grounding.corner_names import fold, name_key
+
+    folded = fold(text)
+    said = f" {name_key(folded)} "
+    for label in filter(None, about):
+        if re.search(rf"\b{re.escape(label)}\b", folded):
+            return True
+        key = name_key(names.labels.get(label))
+        core = " ".join(w for w in key.split() if w not in _CORNER_WORDS)
+        if any(k and f" {k} " in said for k in (key, core)):
+            return True
+    return False
 
 
 def _layer1_aliases(facts: FactSet) -> dict[str, str]:
