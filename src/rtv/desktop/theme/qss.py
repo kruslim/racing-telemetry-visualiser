@@ -16,7 +16,7 @@ def stylesheet() -> str:
     font-size: {t.SIZE_BODY}px;
 }}
 QMainWindow, QDialog, QWidget#root {{ background: {t.BG}; }}
-QWidget#chrome {{ background: {t.CHROME}; border-bottom: 1px solid {t.LINE}; }}
+QWidget#chrome {{ background: {t.CHROME}; border-bottom: 1px solid {t.ROW_LINE}; }}
 QWidget#chromeTop {{ background: {t.CHROME}; border-top: 1px solid {t.LINE}; }}
 QFrame#panel {{
     background: {t.PANEL};
@@ -109,6 +109,31 @@ QTabBar::tab {{
     border: 1px solid {t.LINE_2}; color: {t.SOFT};
 }}
 QTabBar::tab:selected {{ background: {t.SELECT}; color: #ffffff; }}
+QPushButton[role="nav"] {{
+    border: none; background: transparent; color: {t.MUTED};
+    padding: 0 16px; min-height: 38px; font-size: {t.SIZE_NAV}px;
+}}
+QPushButton[role="nav"]:hover {{ color: {t.INK}; }}
+QPushButton[role="nav"]:checked {{ background: {t.SELECT}; color: {t.INK}; font-weight: 600; }}
+QPushButton[role="quiet"] {{ background: {t.PANEL}; border-color: {t.LINE}; color: {t.MUTED}; }}
+QPushButton[role="quiet"]:checked {{ color: {t.INK}; border-color: {t.FOCUS_LINE}; }}
+QLabel[role="brand"] {{ color: {t.ACCENT}; font-size: 17px; font-weight: 800; }}
+QLabel[role="screenTitle"] {{ font-size: {t.SIZE_TITLE}px; font-weight: 700; }}
+QLabel[role="stepLabel"] {{
+    color: {t.MUTED}; font-size: {t.SIZE_LABEL}px; font-weight: 600; letter-spacing: 1px;
+}}
+QLabel[role="stepTitle"] {{ font-size: 14px; font-weight: 600; }}
+QLabel[role="stepDetail"] {{ color: {t.SOFT}; font-size: 12px; }}
+QLabel[role="arrow"] {{ color: {t.FAINT}; font-size: 18px; }}
+QFrame#step {{
+    background: {t.PANEL}; border: 1px solid {t.LINE}; border-radius: {t.RADIUS_CARD}px;
+}}
+QFrame#step[tone="muted"] {{ background: {t.BG}; border: 1px dashed {t.LINE}; }}
+QFrame#step[tone="warn"] {{ border-color: #5a4a1f; }}
+QFrame#step[tone="bad"] {{ background: {t.BAD_BG}; border-color: {t.BAD_LINE}; }}
+QFrame#step[tone="air"] {{ background: {t.PANEL}; }}
+QFrame#callStrip[selected="true"] QFrame#step {{ border-color: {t.FOCUS_LINE}; }}
+QFrame#drawer {{ background: {t.PANEL}; border-left: 1px solid {t.LINE}; }}
 QSlider::groove:horizontal {{ height: 4px; background: {t.LINE_2}; border-radius: 2px; }}
 QSlider::handle:horizontal {{
     width: 14px; margin: -6px 0; border-radius: 7px; background: {t.ACCENT};

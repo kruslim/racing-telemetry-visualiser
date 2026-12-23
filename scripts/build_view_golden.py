@@ -149,6 +149,38 @@ def _refusal_records() -> list[dict]:
     ]
 
 
+# The final agents-on Spa run (all five agents, schema 3: template calls, late radio,
+# inbox superseding), cut to the fields the call model reads. See _call_cases.
+CALLS_JOURNAL = ROOT / "tests" / "fixtures" / "journals" / "spa-final-calls.jsonl"
+
+
+def _waiting_records() -> list[dict]:
+    """A blocked event and an accepted one whose agent has not started: edge cases."""
+    base = {"wall_ms": 1000, "tick": 1, "agent": None, "run_id": None}
+    return [
+        {**base, "seq": 1, "session_time": 10.0, "kind": "race_event", "event_key": "flag_change",
+         "data": {"event_type": "flag_change", "lap": 1, "severity": "info", "payload": {}}},
+        {**base, "seq": 2, "session_time": 10.0, "kind": "dispatch", "event_key": "flag_change",
+         "data": {"event_type": "flag_change", "accepted": [], "skipped": {},
+                  "blocked": "budget_exhausted"}},
+        {**base, "seq": 3, "session_time": 20.0, "kind": "race_event",
+         "event_key": "fuel_margin_low",
+         "data": {"event_type": "fuel_margin_low", "lap": 2, "severity": "advisory",
+                  "payload": {}}},
+        {**base, "seq": 4, "session_time": 20.0, "kind": "dispatch",
+         "event_key": "fuel_margin_low",
+         "data": {"event_type": "fuel_margin_low", "accepted": ["strategist"], "skipped": {},
+                  "blocked": None}},
+        {**base, "seq": 5, "session_time": 21.0, "kind": "race_event",
+         "event_key": "session_paused",
+         "data": {"event_type": "session_paused", "lap": 2, "payload": {}}},
+        {**base, "seq": 6, "session_time": 21.0, "kind": "dispatch",
+         "event_key": "session_paused",
+         "data": {"event_type": "session_paused", "accepted": [], "skipped": {},
+                  "blocked": "new_reason"}},
+    ]
+
+
 def _inputs() -> dict:
     running = spa.load("racestate_running.json")
     journal = []
@@ -240,6 +272,10 @@ def _inputs() -> dict:
         "journal": journal,
         "journal_air": _air_journal(journal),
         "replay_running": spa.load("replay_status_running.json"),
+        "calls_journal": [
+            json.loads(line) for line in CALLS_JOURNAL.read_text("utf-8").splitlines() if line
+        ],
+        "waiting": _waiting_records(),
     }
 
 
@@ -519,7 +555,53 @@ def _cases(inputs: dict) -> dict[str, list[dict]]:
                 sort=sort,
             )
         )
-    return {"format": fmt, "view_model": vm, "activity": act, "review": rev}
+    return {
+        "format": fmt,
+        "view_model": vm,
+        "activity": act,
+        "review": rev,
+        "calls": _call_cases(inputs, case),
+    }
+
+
+def _call_cases(inputs: dict, case) -> list[dict]:
+    """The call strips (model/calls.py, shared/call-model.js)."""
+    from rtv.desktop.model import calls
+
+    final = _ref("calls_journal")
+    out = [
+        case("calls", "build the old journal with late, dropped and replaced calls", "build",
+             _ref("journal_air")),
+        case("calls", "build a refused run", "build", _ref("refusal")),
+        case("calls", "build a blocked and a waiting call", "build", _ref("waiting")),
+        case("calls", "visible calls of the final run", "visible", {"$calls": final}),
+        case("calls", "visible calls the coach was in", "visible", {"$calls": final}, "coach"),
+        case("calls", "summary of the final run", "summary", {"$calls": final}),
+        case("calls", "summary at 1660 s", "summary", {"$calls": final, "up_to": 1660.0}),
+        case("calls", "summary of the old journal", "summary", {"$calls": _ref("journal_air")}),
+        case("calls", "summary of nothing", "summary", {"$calls": []}),
+        case("calls", "build nothing", "build", None),
+    ]
+    for name, text in [("an event", "pit_window_closing"), ("empty", ""), ("null", None)]:
+        out.append(case("calls", f"sentence of {name}", "sentence",
+                        None if text is None else text.replace("_", " ")))
+    for tool in ("get_fuel_projection", "simulate_pit_outcome", "get_corner_detail", None):
+        out.append(case("calls", f"toolLabel {tool}", "toolLabel", tool))
+
+    def strips(records_ref, records, up_to=None, label=""):
+        for call in calls.visible(calls.build(records, up_to)):
+            marker = {"$call": records_ref, "id": call.id}
+            if up_to is not None:
+                marker["up_to"] = up_to
+            out.append(case("calls", f"strip {label}{call.id} ({call.event_type})", "strip",
+                            marker))
+
+    strips(final, inputs["calls_journal"])
+    strips(final, inputs["calls_journal"], 1660.0, "at 1660 s ")
+    strips(_ref("journal_air"), _air_journal(inputs["journal"]), label="old journal ")
+    strips(_ref("refusal"), inputs["refusal"], label="refused ")
+    strips(_ref("waiting"), inputs["waiting"], label="edge ")
+    return out
 
 
 def _node_outputs(inputs: dict, cases: list[dict]) -> dict:

@@ -12,12 +12,15 @@ from PySide6.QtCore import QObject, QTimer, Signal
 
 from ..client.api import Api
 from ..client.sockets import live_socket, pitwall_socket
-from ..model import activity
+from ..model import activity, calls
 from ..model import view_model as vm
 from ..tts import QtSpeaker, make_radio
 
 POLL_MS = 2000
 EVENT_LIMIT = 200
+#: How much of the live session the call strips keep (records per feed).
+CALL_FEED_LIMIT = 5000
+CALLS_DEBOUNCE_MS = 250
 
 
 class Hub(QObject):
@@ -37,6 +40,7 @@ class Hub(QObject):
     on_air_changed = Signal(dict)
     notice = Signal(str)
     driver_unheard = Signal(str)  # a voice question the server could not take (no pitwall)
+    calls_changed = Signal()  # the live call strips (``calls()``) changed; debounced
 
     def __init__(self, api: Api, parent: QObject | None = None, *, speak: bool = True):
         super().__init__(parent)
@@ -71,6 +75,15 @@ class Hub(QObject):
         self._radio_tick.setInterval(1000)
         self._radio_tick.timeout.connect(self.radio.tick)
         api.failed.connect(self._failed)
+        # The three feeds the call strips are built from (model/calls.merge_live).
+        self._call_activity: list[dict] = []
+        self._call_events: list[dict] = []
+        self._call_radio: list[dict] = []
+        self._calls: list | None = None
+        self._calls_timer = QTimer(self)
+        self._calls_timer.setSingleShot(True)
+        self._calls_timer.setInterval(CALLS_DEBOUNCE_MS)
+        self._calls_timer.timeout.connect(self.calls_changed.emit)
         self.voice = None  # PushToTalk, when RTV_VOICE_ENABLED (attach_voice)
         self.voice_keys = None  # its KeyWatcher
 
@@ -110,9 +123,9 @@ class Hub(QObject):
         self.poll()
         self.load_sessions()
         self.api.get("/pitwall/tts", ok=self._on_tts, err=lambda *_: None)
-        self.api.get("/racestate/events", {"limit": 60}, ok=self._on_events, err=lambda *_: None)
+        self.api.get("/racestate/events", {"limit": 500}, ok=self._on_events, err=lambda *_: None)
         self.api.get(
-            "/pitwall/activity", {"limit": 1000}, ok=self._on_activity_history, err=lambda *_: None
+            "/pitwall/activity", {"limit": 2000}, ok=self._on_activity_history, err=lambda *_: None
         )
         self.load_radio()
 
@@ -121,10 +134,11 @@ class Hub(QObject):
             self.messages = list((data or {}).get("messages") or [])
             for m in self.messages:
                 self.radio.mark_heard(m.get("message_id") or "")  # history is not spoken
+            self._reset_calls(self._call_radio, self.messages)
             self.radio_seeded.emit()
 
         # 503 when the agents are not mounted: an empty radio, not an error.
-        self.api.get("/pitwall/radio", {"limit": 200}, ok=ok, err=lambda *_: None)
+        self.api.get("/pitwall/radio", {"limit": 500}, ok=ok, err=lambda *_: None)
 
     def load_sessions(self) -> None:
         def ok(data):
@@ -147,6 +161,26 @@ class Hub(QObject):
         self.api.get("/replay/status", ok=store("replay"), err=quiet, key="poll-replay")
         self.api.get("/live/status", ok=store("live"), err=quiet, key="poll-live")
 
+    # ---- call strips ---------------------------------------------------
+    def calls(self) -> list:
+        """Every call of the live session so far (``model.calls.Call``), oldest first."""
+        if self._calls is None:
+            self._calls = calls.build(
+                calls.merge_live(self._call_activity, self._call_events, self._call_radio)
+            )
+        return self._calls
+
+    def _feed_call(self, feed: list[dict], item: dict | None) -> None:
+        if isinstance(item, dict):
+            feed.append(item)
+            del feed[:-CALL_FEED_LIMIT]
+        self._calls = None
+        self._calls_timer.start()
+
+    def _reset_calls(self, feed: list[dict], items: list[dict]) -> None:
+        feed[:] = [i for i in items if isinstance(i, dict)][-CALL_FEED_LIMIT:]
+        self._feed_call(feed, None)
+
     # ---- socket frames -------------------------------------------------
     def _on_socket(self, state: str) -> None:
         self.feed_state = state
@@ -168,12 +202,14 @@ class Hub(QObject):
             self.events.insert(0, event)
             del self.events[EVENT_LIMIT:]
             self.warnings.observe(event)
+            self._feed_call(self._call_events, event)
             self.event_added.emit(event)
         elif kind == "radio":
             message = frame.get("message") or {}
             self.messages.append(message)
             del self.messages[:-400]
             self.radio.push(message)
+            self._feed_call(self._call_radio, message)
             self.radio_added.emit(message)
         elif kind == "activity":
             self._apply_activity(frame.get("activity") or {}, live=True)
@@ -186,6 +222,7 @@ class Hub(QObject):
 
     def _apply_activity(self, record: dict, live: bool) -> None:
         activity.apply(self.model, record)
+        self._feed_call(self._call_activity, record)
         kind = record.get("kind")
         run_id = record.get("run_id")
         now = self.now() if live else record.get("session_time")
@@ -211,6 +248,7 @@ class Hub(QObject):
         events = list((data or {}).get("events") or [])
         events.sort(key=lambda e: e.get("session_time") or 0, reverse=True)
         self.events = events[:EVENT_LIMIT]
+        self._reset_calls(self._call_events, events)
         for event in events:
             self.warnings.observe(event)
         self.events_seeded.emit()
