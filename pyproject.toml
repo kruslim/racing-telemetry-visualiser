@@ -81,7 +81,7 @@ rtv-desktop = "rtv.desktop.__main__:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-rtv = ["desktop/rtv.png"]
+rtv = ["desktop/rtv.png", "desktop/theme/fonts/*"]
 "rtv.tracks" = ["data/*.json"]
 
 [tool.pytest.ini_options]

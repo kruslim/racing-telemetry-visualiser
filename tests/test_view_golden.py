@@ -25,6 +25,7 @@ def test_the_golden_file_covers_every_shared_module():
     modules = {case["module"] for _, case in CASES}
     assert modules == {
         "format", "view_model", "activity", "review", "calls", "pitwall", "debrief", "race",
+        "sheet",
     }
     assert len(CASES) > 200
 

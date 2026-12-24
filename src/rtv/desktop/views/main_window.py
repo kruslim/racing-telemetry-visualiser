@@ -1,29 +1,43 @@
-"""The main window: app bar, the Race / Pitwall / Debrief screens, and Diagnostics.
+"""The main window: the header, the screens, and the drawer for engineering detail.
 
-Each screen answers one question: Race (what matters right now), Pitwall (why did
-they say that) and Debrief (what do I work on). Engineering detail sits in the
-Diagnostics drawer on the right, opened from the app bar or from any call strip.
+The header says which track, car and lap this is and switches between the screens; each
+answers one question. ``race``: what matters right now. ``after``: where did the time go
+and what do I work on. ``loop``: how was this call made; it has no tab, because it is
+opened from a call. Everything that is not about the race (AI controls, the radio window,
+Diagnostics, the API docs) is behind "More".
 
-Screens that show calls emit ``call_opened(Call)``; the window opens that call in the
-drawer. A screen with its own diagnostics adds a section with
-``window.diagnostics.add_section(key, title, widget)``.
+A screen is a widget added with :meth:`MainWindow.add_screen`; what it needs from the
+window it may define:
+
+* ``call_opened = Signal(object)`` with a ``model.calls.Call``: opens that call.
+* ``corner_opened = Signal(str, object)`` with a segment id and a lap or ``None``: opens the
+  ``corner`` screen, when there is one, through its ``open_corner(segment_id, lap)``.
+* ``open_call(call)`` on the ``loop`` screen shows one call; without it the call goes to the
+  Diagnostics drawer.
+
+Race, After the race and the call screen still show the views of the previous design, in
+their own dark stylesheet, until each is replaced.
 """
 
 from __future__ import annotations
 
-from PySide6.QtCore import QSettings, QUrl
+from PySide6.QtCore import QSettings, Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QButtonGroup,
     QHBoxLayout,
     QMainWindow,
+    QMenu,
     QPushButton,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
+from ..model import shell
+from ..theme import palette as pl
+from ..theme.look import look, old_look, wear_old_look
 from ..widgets.common import label
 from ..widgets.dialogs import AiControls
 from .diagnostics import DiagnosticsDrawer
@@ -33,12 +47,8 @@ from .pitwall_view import PitwallView
 from .radio_window import RadioWindow
 from .review_view import ReviewView
 
-#: The screens in tab order: (key, tab text, shortcut).
-SCREENS = (
-    ("race", "Race", "Ctrl+1"),
-    ("pitwall", "Pitwall", "Ctrl+2"),
-    ("debrief", "Debrief", "Ctrl+3"),
-)
+#: Names screens had before; ``show_screen`` still takes them.
+OLD_KEYS = {"pitwall": "loop", "debrief": "after"}
 
 
 class MainWindow(QMainWindow):
@@ -55,82 +65,178 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("RTV — Racing Telemetry Visualiser")
         self.resize(1680, 1000)
         root = QWidget()
-        root.setObjectName("root")
+        root.setObjectName("window")
         self.setCentralWidget(root)
         layout = QVBoxLayout(root)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-
-        bar = QWidget()
-        bar.setObjectName("chrome")
-        bar.setFixedHeight(56)
-        bl = QHBoxLayout(bar)
-        bl.setContentsMargins(24, 0, 24, 0)
-        bl.setSpacing(4)
-        bl.addWidget(label("RTV", "brand"))
-        bl.addSpacing(20)
-        self.tabs = QButtonGroup(self)
-        self.tab_buttons: dict[str, QPushButton] = {}
-        for i, (key, text, _) in enumerate(SCREENS):
-            button = QPushButton(text)
-            button.setCheckable(True)
-            button.setProperty("role", "nav")
-            button.setAccessibleName(f"{text} screen")
-            self.tabs.addButton(button, i)
-            self.tab_buttons[key] = button
-            bl.addWidget(button)
-        self.tab_buttons["race"].setChecked(True)
-        bl.addStretch(1)
-        self.server = label(server_note, "muted")
-        bl.addWidget(self.server)
-        bl.addSpacing(12)
-        radio = QPushButton("Radio window")
-        radio.setProperty("role", "quiet")
-        self.diagnostics_button = QPushButton("Diagnostics")
-        self.diagnostics_button.setProperty("role", "quiet")
-        self.diagnostics_button.setCheckable(True)
-        bl.addWidget(radio)
-        bl.addSpacing(8)
-        bl.addWidget(self.diagnostics_button)
-        layout.addWidget(bar)
+        layout.addWidget(self._header())
 
         body = QHBoxLayout()
         body.setContentsMargins(0, 0, 0, 0)
         body.setSpacing(0)
         self.pages = QStackedWidget()
+        body.addWidget(self.pages, 1)
+        self.diagnostics = wear_old_look(DiagnosticsDrawer())
+        body.addWidget(self.diagnostics)
+        layout.addLayout(body, 1)
+
+        self.screens: dict[str, QWidget] = {}
+        self._tabs_by_key: dict[str, QPushButton] = {}
+        self._page_of: dict[str, QWidget] = {}
         self.live = LiveView(hub, reduced_motion=reduced_motion)
         self.pitwall = PitwallView(hub)
         self.review = ReviewView(hub, embedded=embedded)
-        self.screens = {"race": self.live, "pitwall": self.pitwall, "debrief": self.review}
-        for widget in self.screens.values():
-            self.pages.addWidget(widget)
-        body.addWidget(self.pages, 1)
-        self.diagnostics = DiagnosticsDrawer()
-        body.addWidget(self.diagnostics)
-        layout.addLayout(body, 1)
-        self._app_section(server_note)
+        self.add_screen("race", self.live, tab="Race", page=old_look(self.live))
+        self.add_screen("after", self.review, tab="After the race", page=old_look(self.review))
+        self.add_screen("loop", self.pitwall, page=old_look(self.pitwall))
+        self.show_screen("race")
 
-        self.tabs.idClicked.connect(self.pages.setCurrentIndex)
-        radio.clicked.connect(self.open_radio)
-        self.diagnostics_button.toggled.connect(self._drawer)
-        self.diagnostics.closed.connect(lambda: self.diagnostics_button.setChecked(False))
-        for widget in self.screens.values():
-            signal = getattr(widget, "call_opened", None)
-            if signal is not None:
-                signal.connect(self.open_call)
-        for i, (_key, _, keys) in enumerate(SCREENS):
-            QShortcut(QKeySequence(keys), self, lambda i=i: self._page(i))
-        QShortcut(QKeySequence("Ctrl+R"), self, self.open_radio)
-        QShortcut(QKeySequence("Ctrl+D"), self, self.diagnostics_button.toggle)
+        # Without this the first button in the header opens with a focus ring round it.
+        root.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+        root.setFocus()
+        self._app_section(server_note)
         self.radio_window: RadioWindow | None = None
         self.controls: AiControls | None = None
+        self.diagnostics.closed.connect(lambda: self.diagnostics_action.setChecked(False))
+        QShortcut(QKeySequence("Ctrl+R"), self, self.open_radio)
+        QShortcut(QKeySequence("Ctrl+D"), self, self.diagnostics_action.toggle)
         hub.status_changed.connect(self._status)
+        hub.state_changed.connect(self._title)
+        hub.sheet_changed.connect(self._title)
+        self._title()
 
         settings = QSettings("RTV", "Desktop")
         geometry = settings.value("geometry")
         if geometry is not None:
             self.restoreGeometry(geometry)
 
+    # ---- the header ----------------------------------------------------
+    def _header(self) -> QWidget:
+        bar = QWidget()
+        row = QHBoxLayout(bar)
+        row.setContentsMargins(pl.EDGE, 10, pl.EDGE, 10)
+        row.setSpacing(20)
+        self.place = label("", "place")
+        self.where = label("", "quiet")
+        row.addWidget(self.place)
+        row.addWidget(self.where)
+        row.addStretch(1)
+        self._tab_row = QHBoxLayout()
+        self._tab_row.setSpacing(4)
+        row.addLayout(self._tab_row)
+        self.tabs = QButtonGroup(self)
+        self.tabs.setExclusive(True)
+
+        buttons = QHBoxLayout()
+        buttons.setSpacing(8)
+        self.night_button = QPushButton()
+        self.night_button.clicked.connect(
+            lambda: look().set_night(not look().night, remember=True)
+        )
+        look().changed.connect(self._night_label)
+        self._night_label()
+        more = QPushButton("More")
+        self.more = QMenu(more)
+        self.more.addAction("AI controls", self.open_controls)
+        self.more.addAction("Radio window", self.open_radio).setShortcut("Ctrl+R")
+        self.more.addSeparator()
+        self.more.addAction("Every call", lambda: self.show_screen("loop"))
+        self.diagnostics_action = self.more.addAction("Diagnostics")
+        self.diagnostics_action.setShortcut("Ctrl+D")
+        self.diagnostics_action.setCheckable(True)
+        self.diagnostics_action.toggled.connect(self._drawer)
+        # The window's own shortcuts do the work; the menu only shows the keys.
+        for action in self.more.actions():
+            action.setShortcutContext(Qt.ShortcutContext.WidgetShortcut)
+        more.setMenu(self.more)
+        for button in (self.night_button, more):
+            button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        buttons.addWidget(self.night_button)
+        buttons.addWidget(more)
+        row.addLayout(buttons)
+        return bar
+
+    def _night_label(self) -> None:
+        other = "Day" if look().night else "Night"
+        self.night_button.setText(other)
+        self.night_button.setAccessibleName(f"Switch to the {other.lower()} colours")
+
+    def _title(self) -> None:
+        place, where = shell.header(self.hub.state, self.hub.sheet_data)
+        self.place.setText(place)
+        self.where.setText(where)
+
+    # ---- screens -------------------------------------------------------
+    def add_screen(
+        self, key: str, widget: QWidget, *, tab: str | None = None, page: QWidget | None = None
+    ) -> None:
+        """Add a screen, or replace the one with this key.
+
+        ``tab`` is its text in the header; a screen without one is only opened from
+        another screen. ``page`` is what goes on the page when that is not ``widget``
+        itself. Tabs get Ctrl+1, Ctrl+2, ... in the order they were added.
+        """
+        old = self._page_of.pop(key, None)
+        page = page or widget
+        if old is not None:
+            self.pages.insertWidget(self.pages.indexOf(old), page)
+            self.pages.removeWidget(old)
+            old.deleteLater()
+        else:
+            self.pages.addWidget(page)
+        self.screens[key] = widget
+        self._page_of[key] = page
+        if tab is not None and key not in self._tabs_by_key:
+            button = QPushButton(tab)
+            button.setCheckable(True)
+            button.setProperty("role", "tab")
+            button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+            button.setAccessibleName(f"{tab} screen")
+            button.clicked.connect(lambda _=False, k=key: self.show_screen(k))
+            self.tabs.addButton(button)
+            self._tab_row.addWidget(button)
+            self._tabs_by_key[key] = button
+            keys = QKeySequence(f"Ctrl+{len(self._tabs_by_key)}")
+            QShortcut(keys, self, lambda k=key: self.show_screen(k))
+        signal = getattr(widget, "call_opened", None)
+        if signal is not None:
+            signal.connect(self.open_call)
+        signal = getattr(widget, "corner_opened", None)
+        if signal is not None:
+            signal.connect(self.open_corner)
+
+    def screen(self, key: str) -> QWidget:
+        return self.screens[OLD_KEYS.get(key, key)]
+
+    def show_screen(self, key: str) -> None:
+        key = OLD_KEYS.get(key, key)
+        self.pages.setCurrentWidget(self._page_of[key])
+        button = self._tabs_by_key.get(key)
+        # A screen without a tab leaves no tab marked: none of them is what is shown.
+        self.tabs.setExclusive(False)
+        for other in self._tabs_by_key.values():
+            other.setChecked(other is button)
+        self.tabs.setExclusive(True)
+
+    def open_call(self, call) -> None:
+        """Show how one call (``model.calls.Call``) was made."""
+        show = getattr(self.screens.get("loop"), "open_call", None)
+        if callable(show):
+            show(call)
+            self.show_screen("loop")
+            return
+        self.diagnostics.show_call(call)
+        self.diagnostics_action.setChecked(True)
+
+    def open_corner(self, segment_id: str, lap: object = None) -> None:
+        """Show one part of the track, on ``lap`` when one is given."""
+        show = getattr(self.screens.get("corner"), "open_corner", None)
+        if callable(show):
+            show(segment_id, lap)
+            self.show_screen("corner")
+
+    # ---- more ----------------------------------------------------------
     def _app_section(self, server_note: str) -> None:
         box = QWidget()
         col = QVBoxLayout(box)
@@ -138,29 +244,13 @@ class MainWindow(QMainWindow):
         col.setSpacing(6)
         if server_note:
             col.addWidget(label(f"Server: {server_note}", "muted", wrap=True))
-        row = QHBoxLayout()
-        controls = QPushButton("AI controls")
         docs = QPushButton("API docs")
         docs.setProperty("role", "link")
-        row.addWidget(controls)
-        row.addWidget(docs)
-        row.addStretch(1)
-        col.addLayout(row)
-        controls.clicked.connect(self.open_controls)
+        col.addWidget(docs)
         docs.clicked.connect(
             lambda: QDesktopServices.openUrl(QUrl(self.hub.api.base_url + "/docs"))
         )
         self.diagnostics.add_section("app", "App and server", box)
-
-    def screen(self, key: str) -> QWidget:
-        return self.screens[key]
-
-    def show_screen(self, key: str) -> None:
-        self._page([k for k, _, _ in SCREENS].index(key))
-
-    def _page(self, index: int) -> None:
-        self.tabs.button(index).setChecked(True)
-        self.pages.setCurrentIndex(index)
 
     def _drawer(self, on: bool) -> None:
         if on:
@@ -168,21 +258,16 @@ class MainWindow(QMainWindow):
         elif self.diagnostics.isVisible():
             self.diagnostics.hide()
 
-    def open_call(self, call) -> None:
-        """Open one call (``model.calls.Call``) in the Diagnostics drawer."""
-        self.diagnostics.show_call(call)
-        self.diagnostics_button.setChecked(True)
-
     def open_radio(self) -> None:
         if self.radio_window is None:
-            self.radio_window = RadioWindow(self.hub)
+            self.radio_window = wear_old_look(RadioWindow(self.hub))
         self.radio_window.show()
         self.radio_window.raise_()
         self.radio_window.activateWindow()
 
     def open_controls(self) -> None:
         if self.controls is None:
-            self.controls = AiControls(self)
+            self.controls = wear_old_look(AiControls(self))
             self.controls.set_enabled.connect(self.hub.set_enabled)
             self.controls.set_agent.connect(self.hub.set_agent)
             self.controls.reset.connect(self.hub.reset_agents)

@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from rtv.coaching.features import CoachingService
+from rtv.coaching.race_sheet import RaceSheetService
 from rtv.config import Settings
 from rtv.debrief.service import DebriefService
 from rtv.director import NoopDirector, ScenarioScript
@@ -140,6 +141,9 @@ class AppServices:
     #: The post-race debrief of journal runs (stage 09 part B). Always present: a
     #: journal recorded earlier can be debriefed with the pitwall off.
     debrief: DebriefService | None = None
+    #: Time lost per corner and lap over a whole race, plus the race per lap from the
+    #: journal (``GET /sessions/{id}/race-sheet``). Always present.
+    race_sheet: RaceSheetService | None = None
 
     def close(self) -> None:
         try:
@@ -465,6 +469,7 @@ def build_services(settings: Settings) -> AppServices:
         vision=vision,
         on_session_end=hooks,
         debrief=debrief,
+        race_sheet=RaceSheetService(repo, coaching),
         segments=segments,
     )
 

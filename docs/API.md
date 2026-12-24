@@ -34,6 +34,7 @@ short reference for the routes the UIs and the MCP server use. The vision routes
 | POST | `/pitwall/driver-message` | Push-to-talk from the cockpit onto the channel |
 | GET | `/pitwall/health` | Engine, live poller, replay, agents and director in one payload |
 | GET · POST | `/sessions/{id}/debrief?run=` | The run's post-race debrief (404 when none); POST regenerates it from the journal (calls Kimi when a key is set; see PITWALL.md) |
+| GET | `/sessions/{id}/race-sheet?run=` | The race sheet: what every lap took in every part of the track, plus position, fuel, pit window and planned stop per lap (deterministic, no model call; `run` defaults to the run being recorded) |
 | GET | `/sessions/{id}/debrief/board?run=` | The Debrief screen's board: result, three things to work on, lap bars, offs per corner, the lap pair to compare (deterministic, no model call; cached per journal) |
 | GET | `/health` | Liveness |
 
