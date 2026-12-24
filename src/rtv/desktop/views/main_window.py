@@ -254,7 +254,11 @@ class MainWindow(QMainWindow):
         source = getattr(self.screens.get(opened_from or ""), "call_source", None)
         if opened_from is not None:
             self._opened_from = opened_from
-        self.loop.open_call(call, source() if callable(source) else None)
+        loop = self.screens["loop"]
+        if callable(source):
+            loop.open_call(call, source())
+        else:
+            loop.open_call(call)
         self.show_screen("loop")
 
     def _call_details(self, call) -> None:
