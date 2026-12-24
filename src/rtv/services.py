@@ -565,7 +565,9 @@ def build_pitwall(
     try:
         from rtv.pitwall.provider import KimiProvider
 
-        provider = KimiProvider()
+        # The runtime owns the retry (one) and the hedge; a retry hidden inside the SDK
+        # would only show up as one very slow call.
+        provider = KimiProvider(max_retries=0, timeout_s=settings.pitwall_call_timeout_s)
     except Exception:  # pragma: no cover - the ai extra is optional
         log.warning(
             "Pitwall agents disabled: the 'ai' extra is not installed "
@@ -598,6 +600,7 @@ def build_pitwall(
         failure_limit=settings.pitwall_agent_failure_limit,
         max_calls_per_session=settings.pitwall_max_calls_per_session,
         retry_backoff_s=settings.pitwall_retry_backoff_s,
+        hedge_after_s=settings.pitwall_hedge_after_s,
         vision_radio=settings.vision_live_radio,
         autonomous=settings.pitwall_autonomous,
         autonomous_sessions=_names(settings.pitwall_autonomous_sessions),

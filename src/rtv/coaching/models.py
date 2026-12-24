@@ -103,6 +103,8 @@ class CornerLoss:
     per_lap_s: list[float]  # one figure per lap of TimeLoss.laps (0 where not detected)
     reason: str | None = None  # the worst diagnostic on reason_lap, a lap that lost loss_s
     reason_lap: int | None = None
+    #: Where an unnamed corner is ("after Honda corner"), as on CornerFinding.
+    near: str | None = None
 
 
 @dataclass

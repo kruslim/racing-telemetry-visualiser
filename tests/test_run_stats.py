@@ -135,3 +135,24 @@ def test_script_prints_markdown_and_json(tmp_path):
     ).stdout
     data = json.loads(raw)
     assert [d["model_calls"] for d in data] == [6, 7]
+
+
+def test_a_late_call_is_also_judged_on_the_wall_clock():
+    """A 2x replay doubles every age: 24 s on the session clock was 12 s of waiting."""
+
+    def rec(kind, wall_s, **data):
+        run_id = "coach-1" if kind.startswith("run_") else None
+        return {
+            "kind": kind, "wall_ms": wall_s * 1000, "agent": "coach", "run_id": run_id, "data": data
+        }
+
+    def journal(aired_s):
+        return [
+            rec("run_start", 100, trigger="offtrack"),
+            rec("run_end", 110, message_id="m1", outcome="radio"),
+            rec("radio_late", aired_s, message_id="m1", late_by_s=24.0, max_age_s=20.0),
+        ]
+
+    assert run_stats(journal(112))["radio_late_real_time"] == 0
+    assert run_stats(journal(125))["radio_late_real_time"] == 1
+    assert run_stats([])["radio_late_real_time"] is None
