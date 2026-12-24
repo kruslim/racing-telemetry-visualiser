@@ -323,6 +323,18 @@ class Settings(BaseSettings):
         description="Pause before the single retry of a failed model call. One "
         "retry only: a pit call that lands three corners late is worse than none.",
     )
+    pitwall_hedge_after_s: float = Field(
+        default=15.0,
+        ge=0.0,
+        description="Seconds a pitwall model call may run before the same request is "
+        "sent again and the first usable answer wins (Kimi stalls now and then). About "
+        "one call in seven runs this long. 0 = never send a call twice.",
+    )
+    pitwall_call_timeout_s: float = Field(
+        default=60.0,
+        gt=0.0,
+        description="Seconds before a pitwall model call is given up as failed.",
+    )
     pitwall_agent_failure_limit: int = Field(
         default=3,
         ge=0,
