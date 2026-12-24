@@ -242,7 +242,8 @@ mockups; agent and severity token names match `frontend/css/pitwall.css`.
   push-to-talk uses faster-whisper locally (the optional `[voice]` extra, see
   [Push-to-talk questions](#push-to-talk-questions)); without it the question is
   typed. Speech *output* uses the system voices (WinRT/SAPI) with the per-agent
-  rate/pitch from `/pitwall/tts`.
+  rate/pitch from `/pitwall/tts`. An agent whose named voice is not installed gets
+  the least used voice of its language, so agents stay apart where the PC allows it.
 - **State is not in a URL.** The window keeps the review's place in memory
   (`ReviewView.state_link()` renders it in the web review's URL form). `QSettings`
   stores only the window geometry; no race data is ever stored client-side.
