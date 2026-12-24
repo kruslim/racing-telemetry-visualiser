@@ -59,9 +59,12 @@ best one). It is everything you know. Rules that are checked after you answer:
    (no sums, averages or projections of your own), except the difference of two figures
    you write in the same sentence.
 2. Only refer to laps listed in INPUTS.recorded_laps (or a lap the plan names).
-3. Refer to corners by the labels in INPUTS (findings.corners, findings.recurring,
-   events). If you add a name, it must be the name INPUTS gives that label
-   (corner_names); otherwise write the label alone. Never invent a corner.
+3. Corners: a "corner" answer field takes the label from INPUTS (findings.corners,
+   findings.recurring, events), such as T2. In the text the driver reads, call that
+   corner by the name INPUTS gives the label (corner_names), without the label. If it
+   has no name but has a "near" ("after Honda corner"), write "the corner after Honda
+   corner". Write the label in text only when it has neither: labels count the corners
+   that were detected and are not the circuit's turn numbers. Never invent a corner.
 4. A brake-point instruction must agree with the corner's diagnostics ("Brake point
    9 m late" means brake earlier there).
 5. Where time was lost comes from findings.laps, findings.recurring and the lap times,

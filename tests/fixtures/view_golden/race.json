@@ -295,6 +295,36 @@
      {
       "event_type": "recurring_issue",
       "payload": {
+       "issue": "lockup",
+       "occurrences": 3,
+       "window_laps": 5,
+       "place": {
+        "label": "T3",
+        "name": null,
+        "lap_dist_pct": 0.42,
+        "provisional": false,
+        "near": "after Honda corner"
+       }
+      }
+     },
+     {
+      "event_type": "recurring_issue",
+      "payload": {
+       "issue": "wheelspin",
+       "occurrences": 3,
+       "window_laps": 5,
+       "place": {
+        "label": "C17",
+        "name": null,
+        "lap_dist_pct": 0.42,
+        "provisional": false,
+        "near": "after MG Corner"
+       }
+      }
+     },
+     {
+      "event_type": "recurring_issue",
+      "payload": {
        "issue": "toString",
        "occurrences": 3,
        "window_laps": 5,
@@ -316,6 +346,11 @@
     },
     {
      "title": "C14: lockups 4x in 5 laps",
+     "detail": "No radio call about it yet.",
+     "tone": "warn"
+    },
+    {
+     "title": "After Honda corner: lockups 3x in 5 laps",
      "detail": "No radio call about it yet.",
      "tone": "warn"
     }

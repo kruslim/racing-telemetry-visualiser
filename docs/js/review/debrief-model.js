@@ -10,7 +10,7 @@
  * (src/rtv/desktop/model/debrief.py); both pass tests/fixtures/view_golden/debrief.json.
  */
 
-import { NA, integer, isNum, lapTime, num, signed } from '../pitwall/format.js';
+import { NA, cornerTitle, integer, isNum, lapTime, num, signed } from '../pitwall/format.js';
 import { summary } from '../shared/call-model.js';
 
 const RANK_TONE = { most_repeated: 'warn', time_loss: 'warn', keep_doing: 'good' };
@@ -171,10 +171,9 @@ export function cornerRows(findings) {
     let picked = (isNum(dt) && dt > 0 ? bad : [...good, ...bad]).slice(0, 2);
     if (!picked.length) picked = bad.slice(0, 2);
     const text = picked.filter((d) => d.text).map((d) => driverWords(d.text)).join('; ');
-    const { name } = c;
     rows.push({
       corner: c,
-      title: name ? String(name) : String(c.label || NA),
+      title: cornerTitle(c),
       time: signed(dt, 3),
       tone: isNum(dt) && dt > 0 ? 'bad' : 'good',
       text: text ? text.charAt(0).toUpperCase() + text.slice(1) : '',

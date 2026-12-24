@@ -103,6 +103,7 @@ def _check_kwargs(case: dict[str, Any]) -> dict[str, Any]:
 def corner_issues(output: dict[str, Any], state: RaceState) -> list[str]:
     """Corners the answer names that the session's corner map does not have."""
     corners = {c.label: c for c in state.track.corners}
+    stretches = {name_key(s.name) for s in state.track.stretches}
     issues: list[str] = []
     cited = output.get("corner")
     if isinstance(cited, str) and cited.strip().upper() in _WHEELS:
@@ -110,11 +111,16 @@ def corner_issues(output: dict[str, Any], state: RaceState) -> list[str]:
     if cited:
         label, name = split_corner(cited)
         if label is not None and re.fullmatch(r"C\d+", label.upper()):
-            if not state.track.provisional and corners:
+            # A bucket is also the label of a place between two corners.
+            if not state.track.provisional and corners and not stretches:
                 issues.append(f"corner {cited!r} is a provisional bucket but the map is built")
-        elif label not in corners:
+        elif label not in corners and name_key(cited) not in stretches:
             issues.append(f"corner {cited!r} is not in the session's corner map")
-        elif name is not None and name_key(name) != name_key(corners[label].name):
+        elif (
+            label in corners
+            and name is not None
+            and name_key(name) != name_key(corners[label].name)
+        ):
             truth = corners[label].name
             issues.append(
                 f"corner {cited!r} names it {name!r}, but "

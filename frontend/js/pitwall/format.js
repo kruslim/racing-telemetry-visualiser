@@ -102,4 +102,22 @@ export function stamp(timestamp, sessionTime) {
   return NA;
 }
 
+/**
+ * A corner as a heading: its name, its named neighbour ("After Honda corner"), else its
+ * label. Labels count the corners RTV detected, not the circuit's official turns.
+ */
+export function cornerTitle(corner) {
+  const c = corner || {};
+  if (c.name) return String(c.name);
+  if (c.near) return `${c.near.charAt(0).toUpperCase()}${c.near.slice(1)}`;
+  return String(c.label || NA);
+}
+
+/** In a sentence: "the corner after Honda corner"; `off_map` is "the stretch after ...". */
+export function cornerWords(corner) {
+  const c = corner || {};
+  if (c.name || !c.near) return cornerTitle(c);
+  return `the ${c.off_map ? 'stretch' : 'corner'} ${c.near}`;
+}
+
 export default { NA, isNum, num, integer, lapTime, clock, gap, signed, trendArrow };

@@ -57,6 +57,8 @@ class CornerFinding:
     entry_m: float = 0.0  # start of the window net_dt is measured over (m)
     exit_m: float = 0.0  # end of that window (m)
     name: str | None = None  # the circuit's own name ("Eau Rouge") from rtv.tracks, if mapped
+    # "after Honda corner": where an unnamed corner is, from the named one next to it
+    near: str | None = None
     # True for an apex the session corner map has no corner for, numbered after the map's
     # last corner: its label holds for this lap pair only, so cross-lap counts skip it
     off_map: bool = False
@@ -101,6 +103,8 @@ class CornerLoss:
     per_lap_s: list[float]  # one figure per lap of TimeLoss.laps (0 where not detected)
     reason: str | None = None  # the worst diagnostic on reason_lap, a lap that lost loss_s
     reason_lap: int | None = None
+    #: Where an unnamed corner is ("after Honda corner"), as on CornerFinding.
+    near: str | None = None
 
 
 @dataclass

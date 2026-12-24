@@ -274,6 +274,7 @@ class CoachingService:
                     per_lap_s=per_lap,
                     reason=reason,
                     reason_lap=reason_lap,
+                    near=next((c.near for c in by_lap.values() if c.near), None),
                 )
             )
         out.corners.sort(key=lambda c: -c.loss_s)
@@ -589,7 +590,7 @@ class CoachingService:
         for i, c in enumerate(corners):
             if i in taken_c:
                 k = canon[taken_c[i]]
-                c.label, c.name = k["label"], k.get("name")
+                c.label, c.name, c.near = k["label"], k.get("name"), k.get("near")
             else:
                 last += 1
                 c.label, c.off_map = f"T{last}", True

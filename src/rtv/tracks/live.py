@@ -13,9 +13,13 @@ Every place an event names is then given as::
 
     {"label": "T1", "name": "La Source", "lap_dist_pct": 0.0412, "provisional": False}
 
+An event far from every detected apex is not at a corner of the map: it gets ``off_map: True``
+and a label that is no ``T`` number, the name of the stretch it is on (``Blanchimont``) or the
+bucket with a ``near`` phrase (:func:`rtv.tracks.naming.off_map_place`).
+
 Before that the label is the lap-distance bucket (``C00``-``C19``) with ``provisional: True``:
-honest about where it was, without a corner number nobody has measured. A place belongs to the
-nearest apex along the lap (each apex owns the stretch halfway to its neighbours), which is how
+honest about where it was, without a corner number nobody has measured. Within reach, a place
+belongs to the nearest apex along the lap, which is how
 ``get_corner_detail`` picks a Layer-1 corner too.
 
 Names need ``Lat``/``Lon``. iRacing writes them to ``.ibt`` files; a live stream that lacks them
@@ -29,7 +33,9 @@ from typing import Any
 
 import numpy as np
 
+from rtv.tracks.naming import near_phrase, off_map_place
 from rtv.tracks.reference import TrackReference
+from rtv.tracks.session import corner_map
 
 #: Same resample grid as the Layer-1 findings, so apexes land on the same buckets.
 GRID = 1500
@@ -85,16 +91,28 @@ class LiveCornerMap:
         self.reference = reference
         self.buckets = buckets
         self.grid = grid
-        #: ``[{label, name, lap_dist_pct}]`` in lap order, empty until a clean lap is built.
+        #: ``[{label, name, lap_dist_pct}]`` in lap order (``near`` on an unnamed corner next
+        #: to a named one), empty until a clean lap is built.
         self.corners: list[dict[str, Any]] = []
         self.lap: int | None = None
         self._apex_pct = np.empty(0)
+        #: The venue's named stretches on the adopted lap (``rtv.tracks.session.corner_map``)
+        #: and that lap's length, for places away from every apex.
+        self.stretches: list[dict[str, Any]] = []
+        self.length_m = 0.0
+        self._survey: tuple[list[dict[str, Any]], float] = ([], 0.0)
         self._lap_samples: dict[int, dict[str, Any]] = {}
         self._candidates: list[tuple[int, list[dict[str, Any]]]] = []
 
     @classmethod
     def from_corners(
-        cls, corners: list[dict[str, Any]], *, lap: int | None, buckets: int = 20
+        cls,
+        corners: list[dict[str, Any]],
+        *,
+        lap: int | None,
+        buckets: int = 20,
+        stretches: list[dict[str, Any]] | None = None,
+        length_m: float = 0.0,
     ) -> LiveCornerMap:
         """A map already built elsewhere (``RaceState.track``), for lookups only."""
         out = cls(buckets=buckets)
@@ -102,6 +120,8 @@ class LiveCornerMap:
             out.corners = [dict(c) for c in corners]
             out._apex_pct = np.array([float(c["lap_dist_pct"]) for c in corners])
             out.lap = lap if lap is not None else -1
+            out.stretches = [dict(s) for s in stretches or []]
+            out.length_m = length_m
         return out
 
     @property
@@ -198,6 +218,19 @@ class LiveCornerMap:
             corners.append(
                 {"label": f"T{i + 1}", "name": name, "lap_dist_pct": round(float(pct[ax]), 4)}
             )
+        mapped = (
+            corner_map(self.reference, lat, lon, pct)
+            if self.reference is not None and lat is not None and lon is not None
+            else []
+        )
+        length = float(np.nanmax(dist) - np.nanmin(dist))
+        for c in corners:
+            if c["name"] is None:
+                others = [o["lap_dist_pct"] for o in corners if o is not c]
+                near = near_phrase(c["lap_dist_pct"], others, mapped, length)
+                if near:
+                    c["near"] = near
+        self._survey = (mapped, length)
         return corners
 
     def offer(
@@ -224,6 +257,8 @@ class LiveCornerMap:
             if _agree(mine, theirs):
                 for c, o in zip(mine, theirs, strict=True):
                     c["name"] = c["name"] or o["name"]  # a name either lap could map
+                    if c["name"]:
+                        c.pop("near", None)
                 self._adopt(lap, mine)
                 return True
         self._candidates.append((lap, mine))
@@ -248,6 +283,10 @@ class LiveCornerMap:
 
     def _adopt(self, lap: int, corners: list[dict[str, Any]]) -> None:
         self.corners = corners
+        self.stretches = [
+            {k: m[k] for k in ("name", "kind", "start_pct", "end_pct")} for m in self._survey[0]
+        ]
+        self.length_m = round(self._survey[1], 1)
         self._apex_pct = np.array([c["lap_dist_pct"] for c in corners])
         self.lap = lap
         self._lap_samples.clear()
@@ -264,7 +303,10 @@ class LiveCornerMap:
         return self.corners[int(np.argmin(d))]
 
     def place(self, lap_dist_pct: float | None) -> dict[str, Any] | None:
-        """``{label, name, lap_dist_pct, provisional}`` for a lap fraction, or None without one."""
+        """``{label, name, lap_dist_pct, provisional}`` for a lap fraction, or None without one.
+
+        An unnamed corner next to a named one also has ``near`` (:mod:`rtv.tracks.naming`).
+        """
         if not isinstance(lap_dist_pct, int | float) or not np.isfinite(lap_dist_pct):
             return None
         pct = round(float(lap_dist_pct) % 1.0, 4)
@@ -276,12 +318,33 @@ class LiveCornerMap:
                 "lap_dist_pct": pct,
                 "provisional": True,
             }
-        return {
+        gap = abs(pct - corner["lap_dist_pct"])
+        elsewhere = off_map_place(
+            pct,
+            min(gap, 1.0 - gap) * self.length_m,
+            self.stretches,
+            {c["name"] for c in self.corners if c["name"]},
+            self.length_m,
+        )
+        if elsewhere is not None:
+            return {
+                "label": elsewhere.get("name") or bucket_label(pct, self.buckets),
+                "name": elsewhere.get("name"),
+                "lap_dist_pct": pct,
+                # A bare bucket is what it is before the map exists: no corner to name.
+                "provisional": not elsewhere,
+                "off_map": True,
+                **({"near": elsewhere["near"]} if elsewhere.get("near") else {}),
+            }
+        out = {
             "label": corner["label"],
             "name": corner["name"],
             "lap_dist_pct": pct,
             "provisional": False,
         }
+        if corner.get("near"):
+            out["near"] = corner["near"]
+        return out
 
     def find(self, label: str | None) -> dict[str, Any] | None:
         """A corner by its label (``T7``) or label plus name (``T7 Pouhon``)."""

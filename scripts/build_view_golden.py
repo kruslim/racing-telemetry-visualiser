@@ -637,8 +637,12 @@ def _cases(inputs: dict) -> dict[str, list[dict]]:
     }
 
 
-def _repeat(issue: str, occurrences: int, label: str, name: str | None) -> dict:
-    place = {"label": label, "name": name, "lap_dist_pct": 0.42, "provisional": name is None}
+def _repeat(
+    issue: str, occurrences: int, label: str, name: str | None, near: str | None = None
+) -> dict:
+    place = {"label": label, "name": name, "lap_dist_pct": 0.42, "provisional": not (name or near)}
+    if near:
+        place["near"] = near
     return {
         "event_type": "recurring_issue",
         "payload": {"issue": issue, "occurrences": occurrences, "window_laps": 5,
@@ -655,6 +659,8 @@ _REPEATS = [
     _repeat("lockup", 5, "T2", "Honda corner"),
     _repeat("lockup", 4, "C14", None),
     _repeat("offtrack", 3, "T5", "MG Corner"),
+    _repeat("lockup", 3, "T3", None, "after Honda corner"),
+    _repeat("wheelspin", 3, "C17", None, "after MG Corner"),
     _repeat("toString", 3, "T6", None),
 ]
 
@@ -773,6 +779,9 @@ def _debrief_cases(case) -> list[dict]:
         case("debrief", "mentions of nothing", "mentions", final, None, None),
         case("debrief", "cornerRows of lap 9 vs 6", "cornerRows", _ref("findings")),
         case("debrief", "cornerRows of nothing", "cornerRows", None),
+        case("debrief", "cornerRows names an unnamed corner by its neighbour", "cornerRows",
+             {"corners": [{"label": "T4", "name": None, "near": "before MG Corner",
+                           "net_dt": 0.1, "diags": []}]}),
         case("debrief", "cornerHead against the best lap", "cornerHead", _ref("findings"), 6),
         case("debrief", "cornerHead against another lap", "cornerHead", _ref("findings"), 3),
         case("debrief", "cornerHead of nothing", "cornerHead", None),
