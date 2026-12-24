@@ -174,6 +174,8 @@ def _tyre_row(lap: int, state: dict[str, Any]) -> dict[str, Any] | None:
     return {
         "lap": lap,
         "temps_c": {k: _r(v, 1) for k, v in temps.items()},
+        # An old reading repeats every lap; without this it looks like steady tyres.
+        **({"temps_note": tyres["temps_note"]} if tyres.get("temps_note") else {}),
         "pressures_kpa": {k: _r(v, 1) for k, v in pressures.items()},
         "stint_laps": tyres.get("stint_laps"),
     }

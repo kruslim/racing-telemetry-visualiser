@@ -236,6 +236,9 @@ class RaceStateEngine:
             self._tyre_temp_sum: dict[str, float] = {}
             self._tyre_press_sum: dict[str, float] = {}
             self._tyre_n = 0
+            # Session time the car has driven since a tyre temperature last changed.
+            self._tyre_temp_held_s = 0.0
+            self._tyre_temp_time: float | None = None
             self._stint_temp_laps: list[tuple[int, dict[str, float]]] = []
             self._stint_press_laps: list[tuple[int, dict[str, float]]] = []
 
@@ -846,6 +849,7 @@ class RaceStateEngine:
 
     def _update_tyres(self, values: Mapping[str, Any]) -> None:
         t = self._state.tyres
+        before = dict(t.temps)
         for corner, name in self._tyre_temp_ch.items():
             v = det.as_float(values, name)
             if v is not None:
@@ -857,6 +861,35 @@ class RaceStateEngine:
                 t.pressures[corner] = v
                 self._tyre_press_sum[corner] = self._tyre_press_sum.get(corner, 0.0) + v
         self._tyre_n += 1
+        self._judge_tyre_temps(before)
+
+    def _judge_tyre_temps(self, before: dict[str, float]) -> None:
+        """Tell a live tyre temperature from one the sim last refreshed in the pits.
+
+        A tyre being driven never holds one temperature to the last digit, so readings
+        that stand still for ``tyre_temp_hold_s`` of driving are old ones. A change on pit
+        road (the crew's reading at a stop) is a new reading, not a live sensor.
+        """
+        t, now = self._state.tyres, self._state.session_time
+        if not t.temps:
+            return
+        step = max(0.0, now - self._tyre_temp_time) if self._tyre_temp_time is not None else 0.0
+        self._tyre_temp_time = now
+        p = self._state.player
+        driving = not p.on_pit_road and (p.speed or 0.0) >= self.config.tyre_temp_min_speed_ms
+        if before and t.temps != before:
+            self._tyre_temp_held_s = 0.0
+            t.temps_read_lap = p.lap
+            if driving:
+                t.temps_live = True
+        elif driving:
+            self._tyre_temp_held_s += min(step, 1.0)
+            if self._tyre_temp_held_s >= self.config.tyre_temp_hold_s and t.temps_live is not False:
+                t.temps_live = False
+                t.temp_trend = {}
+                t.temp_change_since_stint_start = {}
+                t.temp_change_vs_previous_lap = {}
+        t.temps_note = _temps_note(t.temps_live, t.temps_read_lap)
 
     def _update_car_health(self, values: Mapping[str, Any]) -> None:
         h = self._state.car_health
@@ -1752,11 +1785,14 @@ class RaceStateEngine:
                 (lap, {c: v / n for c, v in self._tyre_press_sum.items()})
             )
         t.stint_laps = len(self._stint_temp_laps) or len(self._stint_press_laps)
-        t.temp_trend = _corner_trends(self._stint_temp_laps)
+        # An old reading averaged over a lap is the same number every lap: a trend of zero
+        # drawn from it would read as "temperatures steady".
+        temp_laps = [] if t.temps_live is False else self._stint_temp_laps
+        t.temp_trend = _corner_trends(temp_laps)
         t.pressure_trend = _corner_trends(self._stint_press_laps)
-        t.temp_change_since_stint_start = _corner_change(self._stint_temp_laps, 0)
+        t.temp_change_since_stint_start = _corner_change(temp_laps, 0)
         t.pressure_change_since_stint_start = _corner_change(self._stint_press_laps, 0)
-        t.temp_change_vs_previous_lap = _corner_change(self._stint_temp_laps, -2)
+        t.temp_change_vs_previous_lap = _corner_change(temp_laps, -2)
         t.pressure_change_vs_previous_lap = _corner_change(self._stint_press_laps, -2)
 
     # ---- helpers ---------------------------------------------------------
@@ -1771,6 +1807,17 @@ class RaceStateEngine:
             severity=severity,
             payload=payload,
         )
+
+
+def _temps_note(live: bool | None, read_lap: int | None) -> str | None:
+    """What an agent must know about ``TyreState.temps`` before quoting it."""
+    if live is not False:
+        return None
+    taken = "before this session" if read_lap is None else f"in the pits on lap {read_lap}"
+    return (
+        f"Old reading, taken {taken}: this car's tyre temperatures do not update while it "
+        "drives. It does not say what the tyres are doing now, steady or not."
+    )
 
 
 def _corner_change(samples: list[tuple[int, dict[str, float]]], ref: int) -> dict[str, float]:

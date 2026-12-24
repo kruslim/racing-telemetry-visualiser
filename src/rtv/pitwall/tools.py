@@ -738,7 +738,7 @@ GET_TYRE_TREND = ToolSpec(
     description=(
         "Per-corner tyre temperatures and pressures with their per-lap trend across the "
         "current stint. Trends are cleared on pit exit, so they always describe the set "
-        "that is on the car now."
+        "that is on the car now. A 'temps_note' means the temperatures are an old reading."
     ),
     input_schema={"type": "object", "properties": {}},
     fn=_get_tyre_trend,

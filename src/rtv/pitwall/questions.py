@@ -464,7 +464,15 @@ def _answer_tyre_temps(state: RaceState) -> TemplateCall:
     detail = "tyres.temps (°C, middle of the tread): " + ", ".join(
         f"{c} {v}" for c, v in temps.items()
     )
-    return TemplateCall(spoken, detail + ".", data={"temps": temps})
+    data: dict[str, Any] = {"temps": temps}
+    tyres = state.tyres
+    if tyres.temps_live is False:
+        lap = tyres.temps_read_lap
+        when = "from before this session" if lap is None else f"from the pits, lap {lap}"
+        spoken = f"Old reading, {when}: {spoken[0].lower()}{spoken[1:]}"
+        detail += f". {(tyres.temps_note or '').rstrip('.')}"
+        data["temps_read_lap"] = lap
+    return TemplateCall(spoken, detail + ".", data=data)
 
 
 #: A corner must cost at least this much (s) a lap to be called the place time is lost.

@@ -69,7 +69,8 @@ REAR_WHEELS = ("LR", "RR")
 
 # --- tyres ---------------------------------------------------------------
 CORNERS = ("LF", "RF", "LR", "RR")
-# Middle carcass temperature is the one channel present on every tyre model.
+# Middle carcass temperature is the one channel present on every tyre model. The sim may
+# refresh it only in the pits (TyreState.temps_live says whether it is moving).
 TYRE_TEMP = {c: f"{c}tempCM" for c in CORNERS}
 TYRE_PRESSURE = {c: f"{c}pressure" for c in CORNERS}
 # Fallback for catalogs that only expose the flattened 4-element array form
