@@ -144,3 +144,10 @@ def test_the_examples_are_moments_of_this_race(data, calls):
 )
 def test_the_checkers_reasons_in_plain_words(detail, words):
     assert lm.reason(detail) == words
+
+
+def test_an_agents_own_reason_loses_its_payload_keys():
+    text = "stop later with fuel_to_add_l 13.1; get_fuel_projection agrees at T7 Campus"
+    assert lm.plain(text) == (
+        f"Stop later with fuel to add 13.1; {cm.tool_label('get_fuel_projection')} agrees at Campus"
+    )

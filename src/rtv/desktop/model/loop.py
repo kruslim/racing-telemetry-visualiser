@@ -97,7 +97,9 @@ def plain(text: Any) -> str:
     """An agent's written reason without tool names, payload keys and corner numbers."""
     def words(m: re.Match) -> str:
         name = m.group(0).split(".")[-1]
-        return tool_label(name) if name.startswith(("get_", "simulate_")) else humanise(name)
+        return tool_label(name) if name.startswith(("get_", "simulate_")) else humanise(
+            re.sub(r"_(?:l|s|c|pct|kpa|kph)$", "", name)  # the unit is not a word
+        )
 
     out = re.sub(r"\b(?:[a-z]+_?)+\.(?:[a-z]+_)*[a-z]+\b(?=[^\w]|$)|\b[a-z]+(?:_[a-z]+)+\b", words,
                  str(text or ""))
@@ -753,7 +755,7 @@ def _reason(run: dict | None, mine: list[dict]) -> dict | None:
     text = plain(outputs[-1].get("rationale") or outputs[-1].get("detail_text"))
     if not text:
         return None
-    risks = [plain(r) for r in outputs[-1].get("risks") or [] if r]
+    risks = [plain(r).rstrip(".") + "." for r in outputs[-1].get("risks") or [] if r]
     who = sm.voice(run["agent"])
     who = who if who == "Pit wall" else f"The {who.lower()}"
     return {"title": f"{who}'s full reason", "text": _quoted(text), "risks": risks}
