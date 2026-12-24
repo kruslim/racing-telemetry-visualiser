@@ -23,7 +23,18 @@ from __future__ import annotations
 from typing import Any
 
 from . import calls as cm
-from .format import NA, clock, humanise, integer, is_num, lap_time, num, signed
+from .format import (
+    NA,
+    clock,
+    corner_title,
+    corner_words,
+    humanise,
+    integer,
+    is_num,
+    lap_time,
+    num,
+    signed,
+)
 
 AGENTS = ("strategist", "vehicle_engineer", "spotter", "coach", "race_control")
 AGENT_NAME = {
@@ -391,9 +402,7 @@ def _place(payload: dict) -> tuple[str, str] | None:
     place = _d(payload.get("place"))
     if not place.get("label"):
         return None
-    name = place.get("name")
-    title = str(name) if name else str(place["label"])
-    return str(place["label"]), title
+    return str(place["label"]), corner_title(place)
 
 
 def watch(
@@ -546,7 +555,7 @@ def _because(call: cm.Call) -> tuple[str, str]:
         return "Because you asked", "your question"
     lap = f", lap {call.lap}" if call.lap is not None else ""
     found = _place(call.payload)
-    where = f" at {found[1]}" if found else ""
+    where = f" at {corner_words(_d(_d(call.payload).get('place')))}" if found else ""
     title = EVENT_WORDS.get(call.event_type) or (
         call.title.lower() if call.title else humanise(call.event_type)
     )

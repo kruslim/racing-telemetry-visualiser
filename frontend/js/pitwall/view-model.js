@@ -15,7 +15,7 @@
  * four zeroes.
  */
 
-import { NA, gap, isNum, lapTime, num, signed } from './format.js';
+import { NA, cornerWords, gap, isNum, lapTime, num, signed } from './format.js';
 
 /** Fuel margin, in laps, at which the strategist stops being relaxed. */
 export const MARGIN_AMBER_LAPS = 1.0;
@@ -524,12 +524,12 @@ export class FuelHistory {
 // --------------------------------------------------------------------------
 // event ticker
 // --------------------------------------------------------------------------
-// Where an event happened: the circuit's name, else the label (T labels count RTV's
-// detected corners, not the official turns). Mirrors view_model.place_title.
+// Where an event happened: the corner's name, its named neighbour, or its label.
+// Mirrors view_model.place_title.
 function placeTitle(p) {
   const place = p.place;
   if (!place || typeof place !== 'object' || !place.label) return null;
-  return place.name ? String(place.name) : String(place.label);
+  return cornerWords(place);
 }
 
 const EVENT_TEXT = {

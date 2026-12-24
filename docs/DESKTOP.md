@@ -123,9 +123,34 @@ The exe keeps its store in `%LOCALAPPDATA%\RTV\data` unless `RTV_DATA_DIR` is se
 Keep the data directory short: the Parquet layout nests a session id and a lap
 under it, and a long base path runs into Windows' 260-character limit on import.
 
+## The window and the race sheet (December 2026)
+
+The window has a one-line header (track, car, lap) with a tab per screen, a Night/Day
+button that is remembered, and a **More** menu for what the race doesn't need: AI
+controls, the radio window, every call of the session, and Diagnostics.
+`MainWindow.add_screen(key, widget, tab=...)` adds a screen or replaces one; a screen
+emits `call_opened(Call)` or `corner_opened(segment_id, lap)` to open another.
+
+The new screens are built around the **race sheet**: every lap across the top; down the
+side the pace, fuel and the stop, the places that cost time or had an off, and the car.
+A cell says what a lap lost there, a dot that the pit wall spoke.
+
+- `rtv.coaching.race_sheet` (`GET /sessions/{id}/race-sheet`) cuts the lap into segments
+  at the session's corner map and times every lap over them. No model call.
+- `model/sheet.py` (JS twin `frontend/js/shared/sheet-model.js`, both pinned by
+  `tests/fixtures/view_golden/sheet.json`) joins that with the calls: `build` the sheet,
+  `rounds` what was seen and said on one row, `ledger` where the time went, `verdicts`
+  whether a warning was followed by a better lap.
+- `widgets/race_sheet.py` draws it (`RaceSheet`) with the story of one row (`RowStory`).
+  `Hub.sheet()` is the live sheet, `Hub.sheet_changed` fires on a new lap, call or stop.
+- `theme/palette.py` holds the day and night colours and `theme/look.py` the stylesheet
+  and the bundled Archivo font (`scripts/build_fonts.py`). `theme/tokens.py` and
+  `theme/qss.py` belong to the older dark screens described next, which `old_look` keeps
+  dark inside the new window until each is replaced.
+
 ## Screens and call strips (December 2026 redesign)
 
-The window has three screens, each answering one question, and a drawer:
+Three older screens, each answering one question, and a drawer:
 
 - **Race** (`views/live_view.py`): what matters right now. A header (lap, position,
   time left, last and best lap, flag); the **next action** from the race plan's rules
@@ -188,9 +213,12 @@ src/rtv/desktop/
     debrief.py         the Debrief board (header, cards, bars, pitwall card, corner
                        table) and the written debrief: sections, lap/corner links
     calls.py           ← js/shared/call-model.js: journal -> call strips (2026-12 redesign)
+    sheet.py           ← js/shared/sheet-model.js: the race sheet
+    shell.py           the window's header line
     race.py            the Race screen: next action, cards, watch list, pitwall column
   client/            Api (QtNetwork REST) and JsonSocket (QtWebSockets, backoff)
-  theme/             tokens.py (the palette) and qss.py (the stylesheet)
+  theme/             palette.py and look.py (day and night, fonts/); tokens.py and
+                     qss.py for the older dark screens
   widgets/           data-free panels and QPainter drawings
   views/             Hub (sockets, polls, radio, live calls), LiveView (Race),
                      PitwallView, ReviewView (Debrief), DiagnosticsDrawer,

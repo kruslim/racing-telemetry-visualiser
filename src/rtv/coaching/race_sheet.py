@@ -63,12 +63,12 @@ def _slowing_from(speed: np.ndarray, start: int, apex: int) -> int:
 def segments(
     corners: list[dict[str, Any]], speed: np.ndarray, lap_length_m: float
 ) -> list[dict[str, Any]]:
-    """The lap cut into corners and long runs: ``[{id, kind, label, name, from, to}]``.
+    """The lap cut into corners and long runs: ``[{id, kind, label, name, near, from, to}]``.
 
-    ``corners`` is the session corner map (``label``, ``name``, ``lap_dist_pct``), ``speed``
-    one lap resampled on lap distance (m/s). ``kind`` is ``corner`` or ``run``; a run's
-    ``name`` is the corner it leads to, or ``None`` for the run to the line. ``from`` and
-    ``to`` are lap fractions; the segments are in lap order and leave no gap.
+    ``corners`` is the session corner map (``label``, ``name``, ``near``, ``lap_dist_pct``),
+    ``speed`` one lap resampled on lap distance (m/s). ``kind`` is ``corner`` or ``run``; a
+    run carries the names of the corner it leads to, or none for the run to the line. ``from``
+    and ``to`` are lap fractions; the segments are in lap order and leave no gap.
     """
     grid = speed.size
     ordered = sorted(corners, key=lambda c: c["lap_dist_pct"])
@@ -91,6 +91,7 @@ def segments(
                 "kind": kind,
                 "label": label,
                 "name": corner.get("name") if corner else None,
+                "near": corner.get("near") if corner else None,
                 "from": round(start, 5),
                 "to": round(end, 5),
             }

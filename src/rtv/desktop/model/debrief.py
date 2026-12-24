@@ -15,7 +15,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from .format import NA, integer, is_num, lap_time, num, signed
+from .format import NA, corner_title, integer, is_num, lap_time, num, signed
 
 STATUS_LABELS = {
     "ok": "checked",
@@ -53,7 +53,25 @@ def _label(cited: Any) -> str | None:
     return f"T{m.group(1)}" if m else None
 
 
-def refs(text: str, laps: list[int] | None, corner: Any, recorded: set[int]) -> list[dict]:
+def _corner_titles(doc: dict) -> dict[str, str]:
+    """Label -> what the driver calls the corner, from the debrief's own inputs."""
+    out = {}
+    named = _d(_d(doc.get("references")).get("corners"))
+    for label, name in named.items():
+        out[label] = corner_title({"label": label, "name": name})
+    for c in _d(_d(doc.get("inputs")).get("findings")).get("corners") or []:
+        if c.get("label") and c["label"] not in out:
+            out[c["label"]] = corner_title(c)
+    return out
+
+
+def refs(
+    text: str,
+    laps: list[int] | None,
+    corner: Any,
+    recorded: set[int],
+    titles: dict[str, str] | None = None,
+) -> list[dict]:
     """The clickable references of one point: its laps and corner, then any in its prose.
 
     Only recorded laps become references (a planned stop lap beyond the flag is text).
@@ -80,7 +98,7 @@ def refs(text: str, laps: list[int] | None, corner: Any, recorded: set[int]) -> 
                     "kind": "corner",
                     "corner": lb,
                     "lap": lap_list[0] if lap_list else None,
-                    "text": lb,
+                    "text": (titles or {}).get(lb, lb),
                 }
             )
     return out
@@ -90,6 +108,7 @@ def section_rows(doc: dict | None) -> list[dict]:
     """One row per analysis section: title, status badge, and its text or points."""
     doc = _d(doc)
     recorded = set(_d(doc.get("references")).get("laps") or [])
+    titles = _corner_titles(doc)
     rows = []
     for section in doc.get("sections") or []:
         status = section.get("status") or "unavailable"
@@ -103,7 +122,7 @@ def section_rows(doc: dict | None) -> list[dict]:
                     {
                         "text": text,
                         "refs": refs(item.get("text") or "", item.get("laps"), item.get("corner"),
-                                     recorded),
+                                     recorded, titles),
                     }
                 )
         text = section.get("text")
@@ -126,7 +145,7 @@ def section_rows(doc: dict | None) -> list[dict]:
                 "badge": STATUS_LABELS.get(status, status),
                 "tone": STATUS_TONE.get(status, "muted"),
                 "body": body,
-                "refs": refs(text or "", None, None, recorded) if kept else [],
+                "refs": refs(text or "", None, None, recorded, titles) if kept else [],
                 "items": items if kept else [],
             }
         )
@@ -187,12 +206,11 @@ def loss_rows(doc: dict | None, limit: int = 8) -> list[dict]:
     det = _d(_d(doc).get("deterministic"))
     out = []
     for row in (det.get("recurring") or [])[:limit]:
-        name = row.get("name")
         label = row.get("corner")
         out.append(
             {
                 "corner": label,
-                "title": str(name) if name else str(label),
+                "title": corner_title({**row, "label": label}),
                 "text": (
                     f"lost time on {integer(row.get('laps_losing'))} laps, "
                     f"{signed(row.get('total_loss_s'), 2, ' s')} in all; worst lap "
@@ -406,11 +424,10 @@ def corner_rows(findings: dict | None) -> list[dict]:
         dt = c.get("net_dt")
         picked = (bad if is_num(dt) and dt > 0 else good + bad)[:2] or bad[:2]
         text = "; ".join(_driver_words(d.get("text")) for d in picked if d.get("text"))
-        name = c.get("name")
         rows.append(
             {
                 "corner": c,
-                "title": str(name) if name else str(c.get("label") or NA),
+                "title": corner_title(c),
                 "time": signed(dt, 3),
                 "tone": "bad" if is_num(dt) and dt > 0 else "good",
                 "text": text[:1].upper() + text[1:] if text else "",
