@@ -42,6 +42,28 @@ def thousands(value: Any, suffix: str = "") -> str:
     return f"{_js_round(value):,}".replace(",", " ") + suffix
 
 
+def corner_title(corner: dict) -> str:
+    """A corner as a heading: its name, its named neighbour (``After Honda corner``), its label.
+
+    Labels count the corners RTV detected, not the circuit's official turns, so one is shown
+    only when there is no name to go by (the rule is ``rtv.tracks.naming``'s).
+    """
+    if corner.get("name"):
+        return str(corner["name"])
+    near = corner.get("near")
+    return f"{near[:1].upper()}{near[1:]}" if near else str(corner.get("label") or NA)
+
+
+def corner_words(corner: dict) -> str:
+    """The same inside a sentence: ``the corner after Honda corner``.
+
+    ``off_map`` is a place between two corners: ``the stretch after MG Corner``.
+    """
+    if corner.get("name") or not corner.get("near"):
+        return corner_title(corner)
+    return f"the {'stretch' if corner.get('off_map') else 'corner'} {corner['near']}"
+
+
 def lap_time(seconds: Any) -> str:
     """Lap time as a driver reads it: ``1:32.418``, or ``52.104`` under a minute."""
     if not is_num(seconds) or seconds <= 0:

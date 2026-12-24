@@ -660,8 +660,10 @@ def _two_stop_sheet() -> dict:
     and no known race length.
     """
     segments = [
-        {"id": "to-T1", "kind": "run", "label": "T1", "name": None, "from": 0.0, "to": 0.3},
-        {"id": "T1", "kind": "corner", "label": "T1", "name": None, "from": 0.3, "to": 0.6},
+        {"id": "to-T1", "kind": "run", "label": "T1", "name": None, "near": "before Hairpin",
+         "from": 0.0, "to": 0.3},
+        {"id": "T1", "kind": "corner", "label": "T1", "name": None, "near": "before Hairpin",
+         "from": 0.3, "to": 0.6},
         {"id": "T2", "kind": "corner", "label": "T2", "name": "Hairpin", "from": 0.6, "to": 0.8},
         {"id": "to-line", "kind": "run", "label": None, "name": None, "from": 0.8, "to": 1.0},
     ]
@@ -748,6 +750,8 @@ def _sheet_cases(inputs: dict, case) -> list[dict]:
     for text in ("Brake earlier for Speaker\u2019s corner, then Campus.", "T3: too fast", "T33",
                  "Nothing named", None):
         out.append(case("sheet", f"segmentInText {text}", "segmentInText", spa, text))
+    for text in ("Slow into the corner before Hairpin.", "Slow into Hairpin."):
+        out.append(case("sheet", f"segmentInText {text}", "segmentInText", made_up, text))
     for agent in ("vehicle_engineer", "race_control", None):
         out.append(case("sheet", f"voice {agent}", "voice", agent))
     seen = set()
@@ -763,8 +767,12 @@ def _sheet_cases(inputs: dict, case) -> list[dict]:
     return out
 
 
-def _repeat(issue: str, occurrences: int, label: str, name: str | None) -> dict:
-    place = {"label": label, "name": name, "lap_dist_pct": 0.42, "provisional": name is None}
+def _repeat(
+    issue: str, occurrences: int, label: str, name: str | None, near: str | None = None
+) -> dict:
+    place = {"label": label, "name": name, "lap_dist_pct": 0.42, "provisional": not (name or near)}
+    if near:
+        place["near"] = near
     return {
         "event_type": "recurring_issue",
         "payload": {"issue": issue, "occurrences": occurrences, "window_laps": 5,
@@ -781,6 +789,8 @@ _REPEATS = [
     _repeat("lockup", 5, "T2", "Honda corner"),
     _repeat("lockup", 4, "C14", None),
     _repeat("offtrack", 3, "T5", "MG Corner"),
+    _repeat("lockup", 3, "T3", None, "after Honda corner"),
+    _repeat("wheelspin", 3, "C17", None, "after MG Corner"),
     _repeat("toString", 3, "T6", None),
 ]
 
@@ -874,6 +884,9 @@ def _debrief_cases(case) -> list[dict]:
         case("debrief", "mentions of nothing", "mentions", final, None, None),
         case("debrief", "cornerRows of lap 9 vs 6", "cornerRows", _ref("findings")),
         case("debrief", "cornerRows of nothing", "cornerRows", None),
+        case("debrief", "cornerRows names an unnamed corner by its neighbour", "cornerRows",
+             {"corners": [{"label": "T4", "name": None, "near": "before MG Corner",
+                           "net_dt": 0.1, "diags": []}]}),
         case("debrief", "cornerHead against the best lap", "cornerHead", _ref("findings"), 6),
         case("debrief", "cornerHead against another lap", "cornerHead", _ref("findings"), 3),
         case("debrief", "cornerHead of nothing", "cornerHead", None),

@@ -29,6 +29,7 @@ from typing import Any
 from rtv.coaching.agent.prose import check_prose
 from rtv.coaching.agent.validation import resolve_corner, split_corner
 from rtv.debrief.contract import DebriefAnswer, DebriefItem, DebriefPriority
+from rtv.grounding.corner_names import name_key
 from rtv.grounding.units import read_figures
 from rtv.pitwall.validator import FactSet
 
@@ -83,7 +84,11 @@ def known_corners(inputs: dict[str, Any]) -> dict[str, dict[str, Any]]:
     for event in inputs.get("events") or []:
         label = event.get("corner")
         if label and not event.get("provisional") and label not in out:
-            out[label] = {"label": label, "name": event.get("name") or names.get(label)}
+            out[label] = {
+                "label": label,
+                "name": event.get("name") or names.get(label),
+                "near": event.get("near"),
+            }
     return out
 
 
@@ -91,7 +96,8 @@ def _prose_findings(inputs: dict[str, Any], corners: dict[str, dict[str, Any]]) 
     """What check_prose reads: the Layer-1 corners, plus bare labels the events know."""
     rows = []
     for label, corner in corners.items():
-        rows.append(corner if "diags" in corner else {"label": label, "name": corner.get("name")})
+        bare = {"label": label, "name": corner.get("name"), "near": corner.get("near")}
+        rows.append(corner if "diags" in corner else bare)
     return {"corners": rows}
 
 
@@ -201,8 +207,8 @@ def check_prose_section(
     return rep
 
 
-def section_corners(content: Any) -> set[str]:
-    """The corner labels a kept section discusses."""
+def section_corners(content: Any, corners: dict[str, dict[str, Any]] | None = None) -> set[str]:
+    """The corner labels a kept section discusses, by label or by name in its text."""
     out: set[str] = set()
     if isinstance(content, list):
         for item in content:
@@ -210,9 +216,9 @@ def section_corners(content: Any) -> set[str]:
             label = split_corner(data.get("corner"))[0]
             if label:
                 out.add(label)
-            out.update(_labels(data.get("text") or ""))
+            out |= _said_corners(data.get("text") or "", corners)
     elif isinstance(content, str):
-        out.update(_labels(content))
+        out |= _said_corners(content, corners)
     return out
 
 
@@ -221,6 +227,22 @@ _LABEL_RE = re.compile(r"\b(?:T|Turn\s)(\d+)\b")
 
 def _labels(text: str) -> set[str]:
     return {f"T{n}" for n in _LABEL_RE.findall(text or "")}
+
+
+def _said_corners(text: str, corners: dict[str, dict[str, Any]] | None) -> set[str]:
+    """Labels ``text`` writes, plus the corners it calls by name or by ``near`` phrase."""
+    said = f" {name_key(text)} "
+    out = _labels(text)
+    for label, corner in (corners or {}).items():
+        near = name_key(corner.get("near"))
+        if near and f" {near} " in said:
+            out.add(label)
+            said = said.replace(f" {near} ", " ")
+    for label, corner in (corners or {}).items():
+        name = name_key(corner.get("name"))
+        if name and f" {name} " in said:
+            out.add(label)
+    return out
 
 
 def check_priorities(
@@ -242,7 +264,7 @@ def check_priorities(
             rep.bad(f"{where}: rests on '{prio.basis}', which has nothing kept to support it.")
             continue
         label = _check_corner(prio.corner, where, corners, rep)
-        if label is not None and label not in section_corners(content):
+        if label is not None and label not in section_corners(content, corners):
             rep.bad(f"{where}: {label} is not discussed in '{prio.basis}'.")
         check_text(
             prio.text, where, owner=label, facts=facts, inputs=inputs, corners=corners, rep=rep

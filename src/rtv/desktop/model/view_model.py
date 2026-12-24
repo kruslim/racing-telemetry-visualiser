@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from .format import NA, gap, is_num, lap_time, num, signed
+from .format import NA, corner_words, gap, is_num, lap_time, num, signed
 
 MARGIN_AMBER_LAPS = 1.0
 TOWER_WINDOW = 3
@@ -546,7 +546,7 @@ def _lap_completed(p: dict) -> str:
 
 
 def place_title(p: dict) -> str | None:
-    """Where an event happened: the circuit's name (``La Source``), else the label (``T4``).
+    """Where an event happened: the corner's name, its named neighbour, or its label.
 
     The engine puts ``place`` on every event that names a spot on the lap. Before the first
     clean lap is mapped its label is a lap-distance bucket (``C09``), shown as it is.
@@ -554,8 +554,7 @@ def place_title(p: dict) -> str | None:
     place = p.get("place")
     if not isinstance(place, dict) or not place.get("label"):
         return None
-    name = place.get("name")
-    return str(name) if name else str(place["label"])
+    return corner_words(place)
 
 
 def _at(p: dict) -> str:

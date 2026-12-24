@@ -67,7 +67,7 @@ laps 3-4 ran under yellow, which the live engine skips), with the same T1-T8 and
 names as the live map built on lap 5.
 
 In RTV Desktop's review, the findings table and top opportunities show
-`La Source` where a name is mapped and the label (`T4`) only where none is, the
+`La Source` where a name is mapped (an unnamed corner follows the rule below), the
 track map letters each named corner beside the line, and a line under the map gives
 the header facts.
 
@@ -75,12 +75,29 @@ the header facts.
 
 A label counts the corners Layer 1 detected, so it rarely matches the circuit's own
 turn numbers: an F4 at Phillip Island shows 5 corners, which makes Honda (officially
-Turn 4) `T2`. The numbering stays trace-based (no table of official turns), but a
-label is never shown or spoken next to a name the driver knows: every screen (desktop
-and web, the Debrief board included) titles a named corner by its name alone, and the
-coach and engineer prompts say a named corner by its name ("Honda corner") and use
-the label only for an unnamed one. The structured `corner` field of a call still
-carries both (`T2 Honda corner`), which is what the checks and the review match on.
+Turn 4) `T2`, and makes `T4` the unnamed Lukey Heights (officially Turn 9). The
+numbering stays trace-based (no table of official turns); the label is the key that
+checks, links and the structured `corner` field of a call (`T2 Honda corner`) match on.
+What the driver sees and hears follows one rule (`rtv.tracks.naming`), on the Race,
+Pitwall and Debrief screens, the web pages, the radio and the written debrief:
+
+1. the corner's own name, alone: "Honda corner";
+2. for an unnamed corner, the named corner next to it: "the corner after Honda corner"
+   (a heading reads "After Honda corner"). This is the `near` field of the corner map,
+   an event's `place` and a `CornerFinding`. It is set only when the named corner is
+   within 400 m along the lap with no other detected corner in between; the closer side
+   wins. At Phillip Island `T1`, `T3` and `T4` are after Doohan Corner (Southern Loop),
+   after Honda corner (Siberia) and before MG Corner (Lukey Heights);
+3. the label, when there is neither (Fuji, Hungaroring, Okayama).
+
+An event is at a detected corner only within 300 m of its apex. Further away it is
+`off_map`, with no `T` label: inside a named stretch no apex was detected in, or up to
+100 m past one, it takes that name (an off at 90 % of a Spa lap is at Blanchimont, not
+the Chicane 450 m on), and otherwise it is "the stretch after MG Corner". The coach's
+corner tool then returns no corner findings instead of the next corner's.
+
+The name check accepts a neighbour's name in that phrase and nowhere else. The chat
+coach still cites corners by label, next to the review that defines them.
 The review's header line says "T numbers count detected corners, not official turns".
 
 ## Names are checked facts
