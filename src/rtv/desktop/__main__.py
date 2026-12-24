@@ -90,8 +90,8 @@ def main(argv: list[str] | None = None) -> int:
         hub, embedded=embedded is not None, reduced_motion=reduced, server_note=note
     )
     if args.mute:
-        hub.radio.set_master_muted(True)
-        window.live.radio.master.setChecked(False)
+        window.speak_action.setChecked(False)
+        hub.radio.set_master_muted(True)  # also where the action is off for want of a voice
     window.show()
     hub.start()
     code = app.exec()

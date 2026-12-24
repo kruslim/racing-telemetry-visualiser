@@ -365,6 +365,8 @@ class _Table(QWidget):
     def resizeEvent(self, event) -> None:  # noqa: N802 - Qt API
         super().resizeEvent(event)
         self.owner.fit()
+        if event.size().width() != event.oldSize().width():
+            self.owner.follow()
 
 
 #: Height of the filled name of the chosen row.
@@ -474,7 +476,7 @@ class RaceSheet(QFrame):
         self.table.setFixedHeight(HEAD_H + TIME_H + PACE_H + ROW_H * len(ids) + 1)
         self.fit()
         if moved:
-            self._follow()
+            self.follow()
         self._describe()
         self.table.update()
 
@@ -486,7 +488,7 @@ class RaceSheet(QFrame):
         self.bar.setSingleStep(round(self.table.lap_w()))
         self.bar.setVisible(over > 0)
 
-    def _follow(self) -> None:
+    def follow(self) -> None:
         """Keep the current lap, and a few after it, in view."""
         for i, lap in enumerate(self.sheet["laps"]):
             if lap["current"]:

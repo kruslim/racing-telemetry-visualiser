@@ -277,7 +277,7 @@ def looked_up(tool: str, result: dict | None) -> str:  # noqa: C901 - one senten
         if parts:
             return " ".join(parts)
     if tool == "get_recent_detector_events" and is_num(r.get("returned")):
-        return f"The last {integer(r['returned'])} things that happened in the race."
+        return f"Read the last {integer(r['returned'])} things that happened."
     if tool == "get_standings_around_player":
         cars = r.get("cars")
         if isinstance(cars, list):
@@ -488,7 +488,7 @@ def _did_step(data: dict, calls: list[Call], call: Call, entry: dict | None, lap
         after = [c for c in row["cells"] if c["lap"] > heard and c["lap"] in known]
         if not after:
             text = "The race ended before you came back here." if lap is None else (
-                "You have not finished a lap since.")
+                "The next lap will show whether it helped.")
             return [line(text, "quiet")]
         lines = [line(_next_time(after[0], row["name"]), "strong")]
         again = [c for c in after[1:] if c["tone"]]

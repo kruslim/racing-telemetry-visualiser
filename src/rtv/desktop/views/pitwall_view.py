@@ -11,8 +11,8 @@ The board, top to bottom:
 
 It shows the live session while it has calls, else a recorded run picked from the
 sessions on the server: its race journal is folded with ``model.calls.build``, the
-same way the live feeds are. Clicking a dot or any strip step opens the call in the
-Diagnostics drawer (``call_opened``).
+same way the live feeds are. Clicking a dot or any strip step shows how the call was made
+(``call_opened``).
 """
 
 from __future__ import annotations
@@ -149,7 +149,7 @@ class PitwallView(QWidget):
         self.run_id: str | None = None
         self._picked = False  # the reader chose a source; stop choosing for them
         self._calls: list[cm.Call] = []
-        self._recorded: list[cm.Call] = []
+        self._sheet: dict | None = None  # the recorded run's race sheet
         self._build()
         hub.calls_changed.connect(self._on_live)
         sessions_changed = getattr(hub, "sessions_changed", None)
@@ -257,8 +257,7 @@ class PitwallView(QWidget):
         strips.addWidget(self.list, 1)
         strips.addWidget(
             label(
-                "Click any step to open its details: the agent's inputs, the model reply "
-                "and the check, in Diagnostics.",
+                "Click any step to see how the call was made.",
                 "muted",
             )
         )
@@ -357,6 +356,16 @@ class PitwallView(QWidget):
             err=lambda _s, d: self._status(d),
             key="pitwall-log",
         )
+        self._sheet = None
+
+        def sheet(data) -> None:
+            if self.source == session_id and self.run_id == run_id:
+                self._sheet = data
+
+        self.api.get(
+            f"/sessions/{session_id}/race-sheet", {"run": run_id}, ok=sheet,
+            err=lambda *_: None, key="calls-race-sheet",
+        )
 
     def _on_live(self) -> None:
         if self.source == LIVE:
@@ -413,6 +422,17 @@ class PitwallView(QWidget):
 
     def _call(self, call_id: str) -> cm.Call | None:
         return next((c for c in self._calls if c.id == call_id), None)
+
+    def call_source(self) -> dict:
+        """The race these calls belong to (``MainWindow.open_call``)."""
+        if self.source == LIVE:
+            return self.hub.call_source()
+        return {
+            "session_id": self.source,
+            "run_id": self.run_id,
+            "sheet": self._sheet,
+            "calls": self._calls,
+        }
 
     def _open(self, call_id: str, _key: str) -> None:
         call = self._call(call_id)

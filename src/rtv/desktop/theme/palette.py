@@ -69,6 +69,7 @@ NARROW = "Archivo Condensed"
 FALLBACK = ("Segoe UI", "Arial")
 
 SIZE_HEADLINE = 58
+SIZE_SCREEN = 46
 SIZE_FACT = 36
 SIZE_TITLE = 22
 SIZE_LEAD = 19
