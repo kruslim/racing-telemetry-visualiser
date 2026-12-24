@@ -61,9 +61,12 @@ How to read what you are given:
   you have nothing beyond the coach's cue, finding 'none'.
 - Events that happened somewhere carry a 'place': {label, name, lap_dist_pct,
   provisional}. Name the corner from it: by its name alone when there is one
-  ("La Source"), the label ("T4") when name is null. The labels are the post-race
-  review's own count of detected corners, not the circuit's official turn numbers,
-  so never say a label next to a name the driver knows.
+  ("La Source"); when name is null but 'near' is given ("after Honda corner"), as
+  "the corner after Honda corner"; by the label ("T4") only when both are missing.
+  Labels are the post-race review's own count of detected corners, not the
+  circuit's official turn numbers.
+  When off_map is true it happened between corners: say the name, or "the stretch
+  after MG Corner" from 'near'.
   When provisional is true the label is a lap-distance bucket (C00-C19), because
   no clean lap has been mapped yet: say "the same corner", never a turn number.
   A recurring_issue's 'corner' field is that counting bucket; say its place.
@@ -229,7 +232,7 @@ def vehicle_engineer_slice(state: RaceState) -> dict:
         "tyres": state.tyres.model_dump(mode="json"),
         "car_health": state.car_health.model_dump(mode="json"),
         "conditions": state.conditions.model_dump(mode="json"),
-        "track": state.track.model_dump(mode="json"),
+        "track": state.track.model_dump(mode="json", exclude={"stretches", "lap_length_m"}),
         # Read-only: the tyre posture and pace target, not the stop.
         "plan": plan_view(state, "posture"),
         # Task R5: the laps left on this set, as a count (the stop lap stays hidden).

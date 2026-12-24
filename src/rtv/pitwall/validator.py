@@ -129,6 +129,8 @@ class FactSet:
         #: Corner label -> mapped name (or None) for every ``{label, name}`` place the agent
         #: was shown: the live corner map, event places, tool results.
         self.places: dict[str, str | None] = {}
+        #: label -> "after Honda corner", for unnamed corners placed by their neighbour.
+        self.near: dict[str, str] = {}
         #: Where each map label's apex is (lap fraction), to line up Layer-1 labels.
         self.place_pct: dict[str, float] = {}
         #: The corner the triggering event happened at, when its place is on the map.
@@ -150,7 +152,9 @@ class FactSet:
         corner = layer1_corner(payload)
         if corner is not None:
             self.corners.setdefault(corner["label"], corner)
-        for label, name, pct in _walk_places(payload):
+        for label, name, pct, near in _walk_places(payload):
+            if near:
+                self.near[label] = near
             if name or label not in self.places:
                 self.places[label] = name
             if source not in _MAP_SOURCES:
@@ -161,6 +165,12 @@ class FactSet:
             place = payload.get("place")
             if isinstance(place, dict) and not place.get("provisional") and place.get("label"):
                 self.event_corner = str(place["label"])
+                if place.get("off_map"):
+                    # Between corners: its own key, so a corner's name is wrong for it.
+                    self.places.setdefault(self.event_corner, place.get("name"))
+                    self.evidence.add(self.event_corner)
+                    if place.get("near"):
+                        self.near[self.event_corner] = str(place["near"])
         for value in _walk_numbers(payload):
             self._raw.setdefault(value, source)
             for variant in _variants(value):
@@ -570,9 +580,19 @@ def extract_numbers(text: str) -> list[tuple[float, str]]:
 _SENTENCE_RE = re.compile(r"(?<=[.!?;])\s+")
 
 
+#: "Two places." on its own: whether it opens a list or claims a position is in what follows.
+_BARE_PLACES_RE = re.compile(r"\W*\w+\s+(?:places|spots)\.", re.IGNORECASE)
+
+
 def split_sentences(text: str) -> list[str]:
     """``text`` cut into its sentences, the unit figures are checked in."""
-    return [part for part in _SENTENCE_RE.split(text or "") if part.strip()]
+    out: list[str] = []
+    for part in _SENTENCE_RE.split(text or ""):
+        if out and _BARE_PLACES_RE.fullmatch(out[-1]):
+            out[-1] = f"{out[-1]} {part}"
+        elif part.strip():
+            out.append(part)
+    return out
 
 
 def _render(value: float) -> str:
@@ -588,10 +608,10 @@ _CORNER_WORDS = frozenset({"the", "corner", "turn", "bend", "curve", "hairpin", 
 _MAP_SOURCES = frozenset({"race_state", "previous"})
 
 
-def _walk_places(payload: Any) -> list[tuple[str, str | None, float | None]]:
+def _walk_places(payload: Any) -> list[tuple[str, str | None, float | None, str | None]]:
     """Every ``{label: "T7", name: ...}`` place in ``payload`` (corner map rows, event places),
-    with its lap fraction when it has one."""
-    out: list[tuple[str, str | None, float | None]] = []
+    with its lap fraction and ``near`` phrase when it has them."""
+    out: list[tuple[str, str | None, float | None, str | None]] = []
     stack: list[Any] = [payload]
     while stack:
         item = stack.pop()
@@ -608,7 +628,9 @@ def _walk_places(payload: Any) -> list[tuple[str, str | None, float | None]]:
             ):
                 pct = item.get("lap_dist_pct")
                 pct = float(pct) if _is_number(pct) else None
-                out.append((label, item["name"] or None, pct))
+                near = item.get("near")
+                near = near if isinstance(near, str) and near else None
+                out.append((label, item["name"] or None, pct, near))
             stack.extend(item.values())
         elif isinstance(item, (list, tuple)):
             stack.extend(item)
@@ -637,7 +659,7 @@ def name_issues(
     cited = data.get("corner")
     about = [split_corner(cited)[0] if isinstance(cited, str) and cited.strip() else None]
     about.append(facts.event_corner)
-    names = CornerNames.build(facts.places)
+    names = CornerNames.build(facts.places, near=facts.near)
     for label, other in _layer1_aliases(facts).items():
         names.alias(label, other)
     texts = [("spoken_text", spoken_text or "", True), ("detail_text", detail_text or "", False)]
@@ -651,14 +673,15 @@ def name_issues(
         if not (bound and facts.evidence and _names_own_corner(text, about, names)):
             issues += [i.message for i in names.check(text, about if bound else (), where)]
             continue
-        # "Honda exit, roll into the throttle. And MG Corner, brake earlier": an answer that
-        # names its own corner may go on, in a sentence of its own, to another corner the
-        # agent has data at. A name in the same sentence as the own corner ("T7 Campus
-        # again, brake into La Source"), or in an answer that never names its own corner
-        # ("lockup again into MG Corner" about T2), is still held to the call's corner.
+        # An answer that names its own corner may name others the agent has data at, in a
+        # sentence of their own ("Honda exit, roll into the throttle. And MG Corner, brake
+        # earlier") or in a plain list with it ("Honda exit and MG Corner"). With other words
+        # between them ("T7 Campus again, brake into La Source"), or when the own corner is
+        # never named ("lockup again into MG Corner" about T2), a name is a wrong name.
         wider = [*about, *sorted(facts.evidence)]
         for sentence in _NAME_SENTENCE_RE.split(text):
-            scope = about if _names_own_corner(sentence, about, names) else wider
+            own = _names_own_corner(sentence, about, names)
+            scope = about if own and not _lists_corners(sentence, wider, names) else wider
             issues += [i.message for i in names.check(sentence, scope, where)]
     return list(dict.fromkeys(issues))
 
@@ -668,18 +691,48 @@ def _names_own_corner(text: str, about: list[str | None], names: Any) -> bool:
 
     The name's own words count without its generic ones: "Honda exit" names Honda corner.
     """
-    from rtv.grounding.corner_names import fold, name_key
+    from rtv.grounding.corner_names import fold
 
+    pattern = _mention_re(about, names)
+    return pattern is not None and pattern.search(fold(text)) is not None
+
+
+def _mention_re(corners: list[str | None], names: Any) -> re.Pattern[str] | None:
+    """Matches a mention of any of ``corners``: "T2", "T2 Honda corner", "Honda corner", "Honda"."""
+    from rtv.grounding.corner_names import name_key
+
+    forms: list[str] = []
+    for label in dict.fromkeys(filter(None, corners)):
+        words = name_key(names.labels.get(label)).split()
+        core = [w for w in words if w not in _CORNER_WORDS]
+        said = [r"[\W_]+".join(map(re.escape, form)) for form in (words, core) if form]
+        name = "|".join(said)
+        forms.append(rf"{re.escape(label)}(?:\s+(?:{name}))?" if name else re.escape(label))
+        forms += said
+    if not forms:
+        return None
+    return re.compile(rf"\b(?:{'|'.join(forms)})\b", re.IGNORECASE)
+
+
+#: All that may stand between two corners of a plain list.
+_LIST_GAP_RE = re.compile(
+    r"(?:[\s,&/+-]|\b(?:the|corner|turn|entry|exit|apex|and|then|plus|also|or)\b)*", re.IGNORECASE
+)
+
+
+def _lists_corners(text: str, corners: list[str | None], names: Any) -> bool:
+    """``text`` names two or more of ``corners``, all of them in one plain list."""
+    from rtv.grounding.corner_names import fold
+
+    pattern = _mention_re(corners, names)
+    if pattern is None:
+        return False
     folded = fold(text)
-    said = f" {name_key(folded)} "
-    for label in filter(None, about):
-        if re.search(rf"\b{re.escape(label)}\b", folded):
-            return True
-        key = name_key(names.labels.get(label))
-        core = " ".join(w for w in key.split() if w not in _CORNER_WORDS)
-        if any(k and f" {k} " in said for k in (key, core)):
-            return True
-    return False
+    said = list(pattern.finditer(folded))
+    return len(said) > 1 and all(
+        _LIST_GAP_RE.fullmatch(folded, a.end(), b.start())
+        for a, b in zip(said, said[1:], strict=False)
+    )
 
 
 def _layer1_aliases(facts: FactSet) -> dict[str, str]:

@@ -57,6 +57,8 @@ class CornerFinding:
     entry_m: float = 0.0  # start of the window net_dt is measured over (m)
     exit_m: float = 0.0  # end of that window (m)
     name: str | None = None  # the circuit's own name ("Eau Rouge") from rtv.tracks, if mapped
+    # "after Honda corner": where an unnamed corner is, from the named one next to it
+    near: str | None = None
     # True for an apex the session corner map has no corner for, numbered after the map's
     # last corner: its label holds for this lap pair only, so cross-lap counts skip it
     off_map: bool = False
@@ -89,6 +91,32 @@ class ChiefSummary:
     total: int  # total corners analysed
     top3: list[Priority]
     time_spread: float | None  # lap-time spread across the stint (s), if available
+
+
+@dataclass
+class CornerLoss:
+    """What one corner costs on a typical recent lap (:class:`TimeLoss`)."""
+
+    label: str
+    name: str | None
+    loss_s: float  # median over the compared laps, seconds; + = slower than the best lap
+    per_lap_s: list[float]  # one figure per lap of TimeLoss.laps (0 where not detected)
+    reason: str | None = None  # the worst diagnostic on reason_lap, a lap that lost loss_s
+    reason_lap: int | None = None
+
+
+@dataclass
+class TimeLoss:
+    """Where the recent clean laps lose time to the best one (``CoachingService.time_loss``)."""
+
+    ref_lap: int
+    laps: list[int]  # compared laps; empty when the recent ones are too slow to compare
+    corners: list[CornerLoss] = field(default_factory=list)  # biggest loss first
+    net_s: float = 0.0  # median whole-lap deficit
+    elsewhere_s: float = 0.0  # median loss outside every corner window
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
 
 
 @dataclass

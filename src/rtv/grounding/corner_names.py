@@ -96,6 +96,8 @@ _LABEL_RE = re.compile(r"\b(?:T|Turn\s)(\d{1,2})\b")
 _SEP_RE = re.compile(r"[ \t]*(?:\(|[-–—:])?[ \t]*|[ \t]+")
 #: A capitalised word sequence, as a name next to a label is written ("Les Combes").
 _CAP_WORD = r"[A-Z][A-Za-z'\-\.]*"
+#: "after Honda corner": the side of a named corner an unnamed one is on.
+_SIDE_RE = re.compile(r"\b(after|before)\s+(?:the\s+)?$", re.IGNORECASE)
 _CONNECTOR = r"(?:de|du|la|le|des|del|della|di|d'|of|the)"
 _CANDIDATE_RE = re.compile(rf"{_CAP_WORD}(?:[ ](?:{_CONNECTOR}[ ])?{_CAP_WORD}){{0,3}}")
 
@@ -184,6 +186,9 @@ class CornerNames:
     #: it (``evals/real``), whose tool results still carry per-pair labels. Filled by
     #: :meth:`alias`.
     aliases: dict[str, set[str]] = field(default_factory=dict)
+    #: label -> the name its ``near`` phrase is given from: "the corner after Honda corner" is
+    #: an unnamed corner's own description, not a wrong name for it.
+    near: dict[str, str] = field(default_factory=dict)
     _compiled: tuple[re.Pattern[str] | None, dict[str, _Known]] | None = field(
         default=None, repr=False, compare=False
     )
@@ -194,8 +199,12 @@ class CornerNames:
         labels: Mapping[str, str | None],
         places: Iterable[Mapping[str, Any]] = (),
         venue: str | None = None,
+        near: Mapping[str, str | None] | None = None,
     ) -> CornerNames:
-        """From the label -> name map, plus named places ``{name, corner}`` on the lap."""
+        """From the label -> name map, plus named places ``{name, corner}`` on the lap.
+
+        ``near`` is label -> :mod:`rtv.tracks.naming` phrase ("after Honda corner").
+        """
         labels = {str(k): (v or None) for k, v in labels.items()}
         owners: dict[str, str | None] = {}
         for p in places:
@@ -210,7 +219,8 @@ class CornerNames:
                 [n for n in labels.values() if n]
                 + [str(p.get("name")) for p in places if p.get("name")]
             )
-        return cls(labels=labels, venue=venue, owners=owners)
+        phrases = {k: name_key(v) for k, v in (near or {}).items() if v}
+        return cls(labels=labels, venue=venue, owners=owners, near=phrases)
 
     @classmethod
     def from_findings(cls, findings: Mapping[str, Any]) -> CornerNames:
@@ -229,7 +239,8 @@ class CornerNames:
                 labels[c["label"]] = c.get("name")
             elif c.get("name") and name_key(c["name"]) != name_key(labels[c["label"]]):
                 later.append((c["label"], c["name"]))
-        names = cls.build(labels, findings.get("places") or (), findings.get("venue"))
+        near = {c["label"]: c.get("near") for c in findings.get("corners", []) if "label" in c}
+        names = cls.build(labels, findings.get("places") or (), findings.get("venue"), near)
         for label, name in later:
             owner = names.owners.get(name_key(name))
             if owner:
@@ -367,6 +378,11 @@ class CornerNames:
                 continue
             if known.label is None or not scope or known.label in scope:
                 continue
+            side = _SIDE_RE.search(folded[:start])
+            if side is not None:
+                phrase = f"{side.group(1).lower()} {name_key(known.name)}"
+                if any(self.near.get(lb) == phrase for lb in scope):
+                    continue
             about = "/".join(sorted(scope))
             issues.append(
                 NameIssue(

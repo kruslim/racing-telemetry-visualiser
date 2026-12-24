@@ -34,7 +34,7 @@ import { AGENTS, edgesFor, meanLatency, reduce } from '../shared/activity-model.
 import { FlowGraph } from '../shared/flow-graph.js';
 import { Timeline, clock as tlClock } from '../shared/timeline.js';
 import { RunsPanel } from '../live/runs-panel.js';
-import { NA, humanise, isNum, lapTime, num, signed } from '../pitwall/format.js';
+import { NA, cornerTitle, humanise, isNum, lapTime, num, signed } from '../pitwall/format.js';
 import { clear, el, setText } from '../pitwall/dom.js';
 import { TraceStack, TrackMap } from './charts.js';
 import { mergeCompare, stateAt, staticBase, staticPlan } from './static-data.js';
@@ -778,7 +778,10 @@ function renderFindings(f, missing) {
   if ((c.top3 || []).length) {
     const d = el('div');
     d.append(el('div', 'k', 'where the time is'));
-    for (const t of c.top3) d.append(el('div', '', `${t.label}: ${num(t.gain, 2)} s · ${t.why}`));
+    for (const t of c.top3) {
+      const corner = (f.corners || []).find((x) => x.label === t.label) || t;
+      d.append(el('div', '', `${cornerTitle(corner)}: ${num(t.gain, 2)} s · ${t.why}`));
+    }
     chief.append(d);
   }
 
@@ -883,7 +886,7 @@ function openRef(ref) {
     const corner = ((view.findings && view.findings.corners) || []).find((c) => c.label === ref.corner);
     if (corner) {
       const tr = [...q('corners').querySelectorAll('tr.clickable')]
-        .find((row) => row.firstChild && row.firstChild.textContent.startsWith(`${corner.label} `));
+        .find((row) => row.dataset.corner === corner.label);
       highlightCorner(corner, tr);
     }
     $('more-laps').scrollIntoView({ behavior: 'smooth', block: 'start' });

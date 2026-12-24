@@ -292,6 +292,26 @@ def test_a_second_corner_still_needs_data_and_the_own_corner_named():
     assert not validate_output("Honda exit. And T3 MG Corner, brake.", "", facts, payload).ok
 
 
+@pytest.mark.parametrize(
+    "spoken",
+    [
+        "You're losing time in two places: Honda corner and MG Corner.",
+        "Two spots to fix: Honda exit, then MG Corner entry.",
+        "Honda corner and MG Corner are costing you, brake earlier.",
+        "T2 Honda corner, T5 MG Corner. Brake earlier.",
+    ],
+)
+def test_a_plain_list_may_name_two_corners_in_one_sentence(spoken):
+    payload = {"theme": "braking", "corner": "T2 Honda corner"}
+    facts = _data_at(_pitwall_facts(PHILLIP_ISLAND, at=None), "T2", "T5")
+    report = validate_output(spoken, "", facts, payload)
+    assert report.ok, (report.unsupported, report.contradictions)
+    # The list is no way round the rest: the second corner still needs data.
+    no_data = _data_at(_pitwall_facts(PHILLIP_ISLAND, at=None), "T2")
+    if "T5" not in spoken:  # a label written next to its own name is always that corner
+        assert not validate_output(spoken, "", no_data, payload).ok
+
+
 def test_no_map_shown_means_no_names_to_check():
     facts = FactSet()
     facts.add("event", {"lap_dist_pct": 0.48})
@@ -358,6 +378,35 @@ def test_a_layer1_label_from_another_lap_pair_lines_up_by_position():
     assert validate_output("T3 Les Combes: brake earlier.", "", facts, payload).ok
     assert validate_output("Les Combes again, brake earlier.", "", facts, payload).ok
     assert not validate_output("T3 Campus: brake earlier.", "", facts, payload).ok
+
+
+def test_an_unnamed_corner_may_be_placed_by_its_named_neighbour():
+    """Phillip Island: T3 (Siberia) has no mapped name; "after Honda corner" places it."""
+    names = CornerNames.build(
+        {"T2": "Honda corner", "T3": None, "T4": None, "T5": "MG Corner"},
+        near={"T3": "after Honda corner", "T4": "before MG Corner"},
+    )
+    assert not names.check("The corner after Honda corner: brake earlier.", ["T3"])
+    assert not names.check("Lift less before MG Corner.", ["T4"])
+    # The neighbour on its own, or on the wrong side, is still the wrong corner.
+    assert names.check("Honda corner: brake earlier.", ["T3"])
+    assert names.check("Brake earlier before Honda corner.", ["T3"])
+    assert names.check("The corner after Honda corner again.", ["T5"])
+
+
+def test_the_pitwall_check_reads_near_from_the_event_place():
+    place = {"label": "T3", "name": None, "near": "after Honda corner",
+             "lap_dist_pct": 0.5, "provisional": False}
+    facts = FactSet()
+    facts.add("race_state", {"track": {"corners": [
+        {"label": "T2", "name": "Honda corner", "lap_dist_pct": 0.431},
+        {"label": "T3", "name": None, "near": "after Honda corner", "lap_dist_pct": 0.4997},
+    ]}})
+    facts.add("event", {"place": place})
+    good = validate_output("Brake earlier at the corner after Honda corner.", "", facts)
+    assert not good.contradictions
+    bad = validate_output("Brake earlier at Honda corner.", "", facts)
+    assert bad.contradictions
 
 
 def test_merged_findings_with_two_numberings_accept_either_name():

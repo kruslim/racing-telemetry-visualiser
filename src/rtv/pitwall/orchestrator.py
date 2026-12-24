@@ -416,6 +416,9 @@ class PitwallOrchestrator:
         route = route_question(text)
         transcript = self._transcript(text, source, route.to_payload())
         state = self.engine.snapshot()
+        for caller in self.callers:
+            if isinstance(caller, QuestionCaller):
+                caller.prepare(route.intent, state)
         event = RaceEvent(
             event_type=EventType.DRIVER_QUESTION,
             tick=state.tick,
@@ -496,6 +499,10 @@ class PitwallOrchestrator:
             "standby": "Pitwall is on standby, ask again once the session is live.",
             "roster": f"The {who} is not on the pitwall for this session.",
         }.get(reason, "No answer to that right now.")
+        if event.payload.get("declined_because") == "few_laps":
+            # Not a missing coach: the lap analysis answers this once there are laps for it.
+            spoken = "Not enough clean laps to compare yet, ask me again in a lap or two."
+            reason = "few_laps"
         state = self.engine.snapshot()
         message = RadioMessage(
             agent="pitwall",
@@ -550,7 +557,7 @@ class PitwallOrchestrator:
         templated = self._call_templates(event, state)
         question = is_question(event) and not templated
         if question and event.payload.get("intent") in FINDINGS_INTENTS:
-            # The lap findings had nothing to compare yet: the owner answers instead.
+            # The lap analysis has nothing to compare yet: the owner answers instead.
             event = event.model_copy(
                 update={
                     "payload": {
@@ -558,6 +565,10 @@ class PitwallOrchestrator:
                         "intent": None,
                         "answered_by": "agent",
                         "template_declined": event.payload["intent"],
+                        "declined_because": next(
+                            (c.declined for c in self.callers if isinstance(c, QuestionCaller)),
+                            None,
+                        ),
                     }
                 }
             )
