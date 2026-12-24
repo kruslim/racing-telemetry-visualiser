@@ -546,6 +546,17 @@ class RadioFeed:
             **({"held_s": message.held_s} if message.held_s is not None else {}),
         )
 
+    def withhold(self, message: RadioMessage, reason: str) -> None:
+        """Keep a finished call off the channel: shown as dropped, with why, never queued."""
+        with self._lock:
+            self._seq += 1
+            message.seq = self._seq
+        state = self._air_state()
+        message.air_session_time = (
+            state.session_time if state is not None else message.session_time
+        )
+        self.expire(message, reason)
+
     def expire(self, message: RadioMessage, reason: str, *, age: float | None = None) -> None:
         """Drop a call that is no longer true, and tell every consumer it was dropped.
 
