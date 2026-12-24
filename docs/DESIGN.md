@@ -169,12 +169,14 @@ capability flag says why; the UI shows `n/a`, never a misleading `0.0`.
 pit entry and exit, stints, pit window, fuel margin, rivals, blue flags, tyre bands, car
 health, traffic, a car alongside, weather, visual observations and session lifecycle).
 Events carry session time, not wall-clock time, so a replay produces the same event log
-twice.
+twice (with the agents on, a repeated mistake they had to skip is reported again, see below).
 
 **Aggregation happens in code.** One lock-up is a driver having a moment. A
 `recurring_issue` event fires when the same issue happens at the same place three times
-within five laps, and that is what wakes the coach. If it carries on, the next
-announcement goes to the vehicle engineer instead, so one pattern gets one voice at a time.
+within five laps, and that is what wakes the coach. The driver hears one
+tip about it: the pitwall keeps what was actually said on the radio, and if the mistake carries
+on, only the vehicle engineer may add to it, once, when there is a stop to change the car at. A
+report no agent could take (a cooldown, a failed call) is made again at the next repeat.
 Each event that happened somewhere on
 the lap carries a place label (`T1 La Source`) from a corner map built from the session's
 own laps and the OpenStreetMap corner names.

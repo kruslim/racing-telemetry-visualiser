@@ -27,11 +27,12 @@ import * as calls from './shared/call-model.js';
 import * as pitwall from './shared/pitwall-model.js';
 import * as debrief from './review/debrief-model.js';
 import * as race from './shared/race-model.js';
+import * as sheet from './shared/sheet-model.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const GOLDEN = resolve(HERE, '../../tests/fixtures/view_golden');
 const MODULES = {
-  format, view_model: viewModel, activity, review, calls, pitwall, debrief, race,
+  format, view_model: viewModel, activity, review, calls, pitwall, debrief, race, sheet,
 };
 
 const camel = (key) => key.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase());

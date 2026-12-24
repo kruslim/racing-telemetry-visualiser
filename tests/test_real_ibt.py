@@ -528,3 +528,22 @@ def test_the_no_key_debrief_of_the_real_race_references_only_recorded_laps(clien
     for lap in det["time_lost"]:
         for top in lap["top"]:
             assert session_map.get(top["corner"]) == top["name"], top
+
+
+def test_the_race_sheet_of_the_real_race(client):
+    sid = client.session_id
+    sheet = client.get(f"/api/v1/sessions/{sid}/race-sheet").json()
+    laps = {row["lap"]: row for row in sheet["laps"]}
+    clean = [row for row in laps.values() if row["split"] and row["kind"] != "start"]
+    assert len(clean) >= 12
+    # The segments cover the lap once, and their times add up to iRacing's own lap time.
+    segments = sheet["segments"]
+    assert all(a["to"] == b["from"] for a, b in zip(segments, segments[1:], strict=False))
+    for row in clean:
+        assert sum(row["split"]) == pytest.approx(row["time_s"], abs=0.1)
+    # Campus cost about two seconds on laps 2 and 8, against the usual lap there.
+    campus = next(i for i, s in enumerate(segments) if s["name"] == "Campus")
+    usual = sorted(row["split"][campus] for row in clean)[len(clean) // 4]
+    assert laps[2]["split"][campus] - usual == pytest.approx(1.9, abs=0.4)
+    assert laps[8]["split"][campus] - usual == pytest.approx(2.1, abs=0.4)
+    assert laps[12]["kind"] == "in" and laps[13]["kind"] == "out"

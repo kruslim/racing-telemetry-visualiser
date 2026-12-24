@@ -20,7 +20,7 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Any
 
-from rtv.desktop.model import activity, calls, debrief, pitwall, race, review, view_model
+from rtv.desktop.model import activity, calls, debrief, pitwall, race, review, sheet, view_model
 from rtv.desktop.model import format as fmt
 
 GOLDEN_DIR = Path(__file__).resolve().parent / "fixtures" / "view_golden"
@@ -33,6 +33,7 @@ MODULES = {
     "pitwall": pitwall,
     "debrief": debrief,
     "race": race,
+    "sheet": sheet,
 }
 
 
