@@ -584,7 +584,8 @@ _SENTENCE_RE = re.compile(r"(?<=[.!?;])\s+")
 _BARE_PLACES_RE = re.compile(r"\W*\w+\s+(?:places|spots)\.", re.IGNORECASE)
 
 
-def _sentences(text: str) -> list[str]:
+def split_sentences(text: str) -> list[str]:
+    """``text`` cut into its sentences, the unit figures are checked in."""
     out: list[str] = []
     for part in _SENTENCE_RE.split(text or ""):
         if out and _BARE_PLACES_RE.fullmatch(out[-1]):
@@ -878,7 +879,7 @@ def validate_output(
     detail: list[str] = []
     seen: set[str] = set()
     for text in (spoken_text or "", detail_text or ""):
-        for sentence in _sentences(text):
+        for sentence in split_sentences(text):
             if facts.typed:
                 figures = read_figures(sentence)
             else:

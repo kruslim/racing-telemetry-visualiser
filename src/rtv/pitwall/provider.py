@@ -107,11 +107,22 @@ class KimiProvider:
         *,
         thinking: bool = False,
         effort: str | None = None,
+        max_retries: int | None = None,
+        timeout_s: float | None = None,
     ) -> None:
         if client is None:
             from rtv.llm import build_client  # lazy: the ai extra stays optional
 
             client = build_client()
+            # The SDK retries twice on its own, silently, and waits up to 600 s for
+            # each. The radio passes its own numbers; post-session layers keep these.
+            options: dict[str, Any] = {}
+            if max_retries is not None:
+                options["max_retries"] = max_retries
+            if timeout_s is not None:
+                options["timeout"] = timeout_s
+            if options:
+                client = client.with_options(**options)
         self._client = client
         self._thinking = thinking
         self._effort = effort
