@@ -221,11 +221,20 @@ def test_live_corner_labels_match_the_review(client):
         place = e["payload"]["place"]
         if place["provisional"]:
             assert place["label"].startswith("C") and place["name"] is None
+        elif place.get("off_map"):
+            assert place["label"] not in labels
         else:
             assert place["label"] in labels
     recurring = [e for e in placed if e["key"].startswith("recurring_issue")]
     assert recurring and all(not e["payload"]["place"]["provisional"] for e in recurring)
     assert recurring[0]["payload"]["place"]["name"] == "Speaker's Corner"
+    # The offs of laps 12 and 14 are just past Blanchimont, 450 m before the Chicane.
+    away = {
+        (e["lap"], e["payload"]["place"]["name"])
+        for e in placed
+        if e["key"].startswith("offtrack") and e["payload"]["place"].get("off_map")
+    }
+    assert away == {(12, "Blanchimont"), (14, "Blanchimont")}
 
 
 def test_a_corner_keeps_its_label_on_every_lap_pair(client):

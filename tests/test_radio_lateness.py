@@ -7,6 +7,7 @@ import time
 
 import pytest
 
+from rtv.pitwall.activity import ActivityLog
 from rtv.pitwall.agents import STRATEGIST
 from rtv.pitwall.agents.strategist import PitCall
 from rtv.pitwall.framework import (
@@ -17,8 +18,10 @@ from rtv.pitwall.framework import (
     RadioPriority,
     fit_spoken,
 )
+from rtv.pitwall.orchestrator import PitwallOrchestrator
 from rtv.pitwall.provider import KimiProvider, ProviderResponse, ScriptedProvider
 from rtv.pitwall.radio import RadioFeed
+from rtv.racestate.engine import RaceStateEngine
 from rtv.racestate.models import EventType, RaceEvent, RaceState, Severity
 
 KW = {"agent": "a", "model": "m", "messages": [], "tools": []}
@@ -196,3 +199,49 @@ def test_the_drivers_answer_then_the_soonest_to_go_stale_goes_first():
     assert [m.agent for m in feed.flush()] == [
         "box", "answer", "incident", "engineer", "coach", "notice",
     ]
+
+
+# ---- the driver's question ---------------------------------------------------
+async def test_a_question_is_answered_beside_the_agents_routine_run():
+    """The strategist is mid-run and every slot is taken: the driver still gets an answer."""
+    release = asyncio.Event()
+
+    class _Provider:
+        async def complete(self, *, messages, **_):
+            if "driver_question" in str(messages):
+                return _ok("No stop needed.")
+            await release.wait()
+            return _ok("Window is open.")
+
+    engine = RaceStateEngine()
+    log = ActivityLog()
+    orch = PitwallOrchestrator(
+        engine, _Provider(), [STRATEGIST], max_inflight=1, clock=None, activity=log
+    )
+    await orch.start()
+    try:
+        orch.dispatch(_event(), RaceState())
+        while "strategist" not in orch._busy:
+            await asyncio.sleep(0.005)
+        question = RaceEvent(
+            event_type=EventType.DRIVER_QUESTION, tick=2, session_time=2.0, lap=1,
+            severity=Severity.ADVISORY,
+            payload={"text": "Do we stop?", "owner": "strategist", "question_id": "q1"},
+        )
+        assert orch.dispatch(question, RaceState()) == ["strategist"]
+        async with asyncio.timeout(5):
+            while not orch.feed.history():
+                await asyncio.sleep(0.005)
+        [answer] = orch.feed.history()
+        assert (answer.in_reply_to, answer.spoken_text) == ("q1", "No stop needed.")
+        release.set()
+        async with asyncio.timeout(10):
+            while len([r for r in log.history() if r["kind"] == "run_end"]) < 2:
+                await asyncio.sleep(0.005)
+    finally:
+        await orch.stop()
+    # Two overlapping runs of one agent: each keeps its own id, trigger and count.
+    starts = {r["run_id"]: r["event_key"] for r in log.history() if r["kind"] == "run_start"}
+    ends = {r["run_id"]: r for r in log.history() if r["kind"] == "run_end"}
+    assert len(starts) == 2 and {k: r["event_key"] for k, r in ends.items()} == starts
+    assert [r["data"]["turns"] for r in ends.values()] == [1, 1]

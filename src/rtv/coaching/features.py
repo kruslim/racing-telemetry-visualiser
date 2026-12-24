@@ -14,6 +14,8 @@ reads this; nothing recomputes it elsewhere.
 
 from __future__ import annotations
 
+from collections import defaultdict
+from statistics import median, median_low
 from typing import Any
 
 import numpy as np
@@ -24,12 +26,14 @@ from rtv.coaching.models import (
     AgentStat,
     ChiefSummary,
     CornerFinding,
+    CornerLoss,
     Diagnostic,
     DriverKPIs,
     LapFindings,
     NamedPlace,
     Priority,
     SectorDelta,
+    TimeLoss,
 )
 from rtv.logging import get_logger
 from rtv.store.repository import Repository
@@ -59,6 +63,10 @@ _G = 9.80665  # m/s^2 per g
 _TURNING_RAD = 0.25  # ~14 deg of wheel: "turning" for trail-braking
 _STEER_SIGN_RAD = 0.08  # ~5 deg: below this the wheel counts as centred
 _PEDAL_ON = 0.05  # pedal fraction that counts as applied
+#: Laps "where am I losing time?" looks at: enough for a one-off mistake to drop out.
+RECENT_LAPS = 3
+#: A lap slower than this times the best one (a caution, a spin) is not a pace lap.
+PACE_LIMIT = 1.07
 
 
 def _clamp(v: float, lo: float, hi: float) -> float:
@@ -86,6 +94,32 @@ def _corner_type(min_kmh: float) -> str:
     return "Fast corner"
 
 
+def comparable_laps(
+    rows: list[dict[str, Any]], before_lap: int | None = None
+) -> list[dict[str, Any]]:
+    """The clean timed laps worth comparing, in lap order.
+
+    Lap 1 is left out: in a race it is the start, and a standing start puts seconds into
+    the first corners that are no driving lesson.
+
+    ``before_lap`` is the lap the car is on. A replayed session is stored whole, so without
+    it an answer on lap 6 would compare laps that have not been driven yet.
+    """
+    return sorted(
+        (
+            r
+            for r in rows
+            if r.get("is_valid")
+            and not r.get("is_out_lap")
+            and not r.get("is_in_lap")
+            and r.get("lap_time")
+            and (r.get("lap") or 0) > 1
+            and (before_lap is None or r["lap"] < before_lap)
+        ),
+        key=lambda r: r["lap"],
+    )
+
+
 def detect_apexes(speed: np.ndarray, dist: np.ndarray) -> list[int]:
     """Apex indices on one lap resampled on lap distance, as :meth:`CoachingService.lap_findings`
     finds them; corner ``i`` is labelled ``T{i + 1}``.
@@ -109,6 +143,8 @@ class CoachingService:
         self._grid = grid
         # session id -> (the laps it was built from, the session corner map)
         self._corner_maps: dict[str, tuple[tuple, dict[str, Any]]] = {}
+        # (session, lap, reference lap, corner map lap) -> that pair's losses
+        self._pair_losses: dict[tuple, tuple[LapFindings, float]] = {}
 
     # ------------------------------------------------------------------ public
     def lap_findings(self, session_id: str, main_lap: int, ref_lap: int) -> LapFindings:
@@ -192,6 +228,78 @@ class CoachingService:
             places=places,
             corner_map_lap=map_lap,
         )
+
+    def time_loss(
+        self, session_id: str, *, before_lap: int | None = None, recent: int = RECENT_LAPS
+    ) -> TimeLoss | None:
+        """Where the last ``recent`` clean laps lose time to the best one.
+
+        ``before_lap`` keeps it to laps driven before that one (:func:`comparable_laps`).
+
+        A single lap pair answers "what went wrong on that lap": over the Spa fixture its
+        worst corner changes almost every lap. The median over a few laps answers "where am I
+        losing time": one spin or one good exit does not move it (with two laps, the smaller
+        loss counts, so a corner must cost time on both). Time lost outside every corner
+        window of the map (straights, flat-out bends, traffic) is reported as
+        ``elsewhere_s``, because it is often more than any one corner's.
+
+        ``None`` while there are fewer than two clean timed laps after lap 1. Raises as
+        :meth:`lap_findings` does when the session has no usable telemetry.
+        """
+        rows = comparable_laps(self._repo.get_laps(session_id), before_lap)
+        if len(rows) < 2:
+            return None
+        ref = min(rows, key=lambda r: r["lap_time"])
+        last = [r for r in rows if r["lap"] != ref["lap"]][-recent:]
+        laps = [r["lap"] for r in last if r["lap_time"] <= ref["lap_time"] * PACE_LIMIT]
+        out = TimeLoss(ref_lap=ref["lap"], laps=laps)
+        if not laps:
+            return out
+        pairs = [self._pair_loss(session_id, lap, ref["lap"]) for lap in laps]
+
+        found: dict[str, dict[int, CornerFinding]] = defaultdict(dict)
+        for lap, (findings, _elsewhere) in zip(laps, pairs, strict=True):
+            for c in findings.corners:
+                if not c.off_map:
+                    found[c.label][lap] = c
+        for label, by_lap in found.items():
+            per_lap = [by_lap[lap].net_dt if lap in by_lap else 0.0 for lap in laps]
+            loss_s = _typical(per_lap)
+            reason, reason_lap = _reason_on_typical_lap(by_lap, loss_s)
+            out.corners.append(
+                CornerLoss(
+                    label=label,
+                    name=next((c.name for c in by_lap.values() if c.name), None),
+                    loss_s=loss_s,
+                    per_lap_s=per_lap,
+                    reason=reason,
+                    reason_lap=reason_lap,
+                    near=next((c.near for c in by_lap.values() if c.near), None),
+                )
+            )
+        out.corners.sort(key=lambda c: -c.loss_s)
+        out.net_s = _typical([f.chief.net_lap for f, _ in pairs])
+        out.elsewhere_s = _typical([elsewhere for _, elsewhere in pairs])
+        return out
+
+    def _pair_loss(self, session_id: str, lap: int, ref: int) -> tuple[LapFindings, float]:
+        """One lap pair's findings and its loss outside the corner windows, cached.
+
+        Finished laps do not change; only the corner map they are labelled from can, until
+        two laps agree on it, so its lap is part of the key.
+        """
+        key = (session_id, lap, ref, self.corner_map(session_id)["lap"])
+        if key not in self._pair_losses:
+            findings = self.lap_findings(session_id, lap, ref)
+            trace = self.delta_trace(session_id, lap, ref, points=self._grid)
+            dist = np.asarray(trace["distance_m"])
+            gained = np.diff(np.asarray(trace["delta_s"]), prepend=0.0)
+            outside = np.ones(dist.size, dtype=bool)
+            for c in findings.corners:
+                if not c.off_map:
+                    outside &= ~((dist > c.entry_m) & (dist <= c.exit_m))
+            self._pair_losses[key] = (findings, float(gained[outside].sum()))
+        return self._pair_losses[key]
 
     def delta_trace(
         self, session_id: str, main_lap: int, ref_lap: int, *, points: int = 500
@@ -482,7 +590,7 @@ class CoachingService:
         for i, c in enumerate(corners):
             if i in taken_c:
                 k = canon[taken_c[i]]
-                c.label, c.name = k["label"], k.get("name")
+                c.label, c.name, c.near = k["label"], k.get("name"), k.get("near")
             else:
                 last += 1
                 c.label, c.off_map = f"T{last}", True
@@ -669,6 +777,26 @@ def _label_number(label: str) -> int:
     """``"T7"`` -> 7; anything else 0."""
     tail = str(label)[1:]
     return int(tail) if tail.isdigit() else 0
+
+
+def _typical(values: list[float]) -> float:
+    """The median; of two, the smaller, so a loss must be there on both laps."""
+    return float(median_low(values) if len(values) == 2 else median(values))
+
+
+def _reason_on_typical_lap(
+    by_lap: dict[int, CornerFinding], loss_s: float
+) -> tuple[str | None, int | None]:
+    """Why the lap closest to the typical loss was slow at this corner, and which lap it was.
+
+    From the same lap as the figure: the biggest diagnostic over all laps would be the one
+    spin the median just left out.
+    """
+    lap = min(by_lap, key=lambda n: (abs(by_lap[n].net_dt - loss_s), -n))
+    losses = [d for d in by_lap[lap].diags if not d.good and not d.variance and d.time_loss > 0]
+    if not losses:
+        return None, None
+    return max(losses, key=lambda d: d.time_loss).text, lap
 
 
 def _top_reason(corner: CornerFinding) -> str:

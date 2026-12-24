@@ -42,6 +42,7 @@ from rtv.racestate.models import (
     EventType,
     FlagPhase,
     LapRecord,
+    NamedStretch,
     RaceEvent,
     RaceState,
     Severity,
@@ -1515,6 +1516,8 @@ class RaceStateEngine:
                 corner_map_lap=self._places.lap,
                 provisional=False,
                 corners=[CornerRef(**c) for c in self._places.corners],
+                stretches=[NamedStretch(**s) for s in self._places.stretches],
+                lap_length_m=self._places.length_m,
             )
         if clean:
             p.laps_on_tyres += 1

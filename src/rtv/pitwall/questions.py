@@ -16,12 +16,14 @@ on the race bus, so it is journalled and replayed like any detector event. Then:
    path. A value the engine does not have (no field data in an ``.ibt`` replay, no
    fuel figure before a lap is done) gets an honest "no data" answer, never a guess.
    "Where am I losing time?" (``time_loss``) is answered the same way from the
-   Layer-1 lap findings (:mod:`rtv.coaching.features`, the ground truth): the corner
-   that cost the most on the latest clean lap against the best one, and why.
+   Layer-1 lap analysis (:meth:`rtv.coaching.features.CoachingService.time_loss`, the
+   ground truth): the corner that keeps costing the most over the last few clean laps
+   against the best one, why, and whether more goes between the corners.
 3. Anything else wakes the owning agent through its ``Trigger("driver_question")``
    (:func:`question_trigger`); its answer goes through the validator as usual. So
-   does a ``time_loss`` question while Layer 1 has no lap pair to compare (no stored
+   does a ``time_loss`` question while Layer 1 has nothing to compare (no stored
    session, or fewer than two clean laps): the coach answers from the live pattern.
+   So does one about a named place or another car ("... time in Honda corner?").
 
 Every answer carries ``in_reply_to``: the ``message_id`` of the driver's own
 transcript on the radio, so a UI can show the answer under the question.
@@ -32,11 +34,19 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
+from rtv.logging import get_logger
 from rtv.pitwall.callers import DeterministicCaller, TemplateCall
 from rtv.pitwall.framework import RadioMessage, RadioPriority, Trigger
+from rtv.pitwall.validator import MAX_SPOKEN_WORDS
 from rtv.racestate.models import EventType, RaceEvent, RaceState
+from rtv.tracks.naming import corner_words
+
+if TYPE_CHECKING:
+    from rtv.coaching.models import CornerLoss, TimeLoss
+
+log = get_logger("pitwall.questions")
 
 #: Who answers a question nothing in the table matched.
 DEFAULT_OWNER = "strategist"
@@ -85,6 +95,15 @@ _GAP = r"(gap|how far|distance|interval|how close|how much time|seconds?|margin 
 _TYRE = r"(tyres?|tires?|rubber|fronts|rears)"
 _TEMP = r"(temps?|temperatures?|hot|cold|warm)"
 
+#: What may follow "where am I losing time": nothing that narrows the question. With any
+#: other ending ("in Honda corner", "to the car ahead", "in sector two") it is no longer
+#: about the whole lap against the best one, and the coach answers it.
+_WHOLE_LAP_TAIL = (
+    r"(?: (?:the most|most|right now|now|at the moment|here|out there|today|mate|please"
+    r"|again|exactly|mostly|(?:on|over|around|in) (?:the|this|a|my) (?:lap|track)|on track"
+    r"|(?:compared to|against|versus|vs|to|from|on) my (?:best|fastest)(?: lap)?))*\s*\??$"
+)
+
 #: Lookups a template answers, checked in order; the first match wins. Each is
 #: ``(intent, owner, must match, must not match)``.
 _LOOKUP_TABLE: tuple[tuple[str, str, re.Pattern[str], re.Pattern[str] | None], ...] = (
@@ -120,14 +139,21 @@ _LOOKUP_TABLE: tuple[tuple[str, str, re.Pattern[str], re.Pattern[str] | None], .
         "time_loss",
         "coach",
         _rx(
-            r"where (am i|i'?m|do i|did i) (los(e|ing)|lost|drop(ping)?|bleed(ing)?|leav(e|ing))"
-            r"( the| most| the most)? time"
-            r"|where('?s| is| does) (the|my) time (going|go)"
-            r"|where (can|could|should) i (find|gain|make up|pick up|get) (some |more )?time"
+            r"("
+            r"where (am i|i'?m|do i|did i) "
+            r"(los(e|ing)|lost|drop(ping)?|bleed(ing)?|leav(e|ing)|giving (up|away))"
+            r"( all)?( the| my| some)?( most)?( of)?( the| my)?( lap)? ?(time|it|tenths)"
+            r"|where('?s| is| does| did) (all )?(the|my) (lap )?time (going|go|gone)"
+            r"|where('?s| is) my (biggest |main )?(time )?loss"
+            r"|where (can|could|should|do) i "
+            r"(find|gain|make up|pick up|get) (some |more |the most )?(lap )?time"
             r"|where am i (slow|slower|slowest)"
-            r"|(which|what) corners? (am i|is|are) (los(ing)|slow(est)?|costing)"
+            r"|(which|what) corners? (am i|is|are) (los(ing|e)|slow(est)?|costing)"
+            r"( me)?( the)?( most)?( in)?( time)?( in)?"
+            r"|what('?s| is) my (worst|slowest) corner"
+            r")" + _WHOLE_LAP_TAIL
         ),
-        _rx(r"\b(why|how)\b|\bt\d{1,2}\b|\b(behind|ahead|leader|gap|car|rival)\b"),
+        None,
     ),
     (
         "best_lap",
@@ -441,11 +467,14 @@ def _answer_tyre_temps(state: RaceState) -> TemplateCall:
     return TemplateCall(spoken, detail + ".", data={"temps": temps})
 
 
-#: A corner must cost at least this much (s) to be called the place time is lost.
+#: A corner must cost at least this much (s) a lap to be called the place time is lost.
 TIME_LOSS_MIN_S = 0.05
+#: Time lost outside the corners is mentioned from this much (s) a lap.
+ELSEWHERE_MIN_S = 0.10
 
 #: Layer-1 diagnostic wording -> radio wording ("ref" is the driver's best lap here).
 _REF_WORDS = (
+    ("Min speed -", "Min speed down "),
     (" vs reference", " vs your best"),
     (" than ref", " than your best"),
     (" - reference used ", ", your best used "),
@@ -453,71 +482,81 @@ _REF_WORDS = (
 )
 
 
-def _place(corner: Any) -> str:
+def _place(corner: CornerLoss) -> str:
     # The name alone: a T label counts RTV's detected corners, not the official turns.
-    return corner.name or corner.label
+    return corner_words(corner.label, corner.name, corner.near)
 
 
-def _cue(diag: Any) -> str:
-    text = str(diag.text).strip().rstrip(".")
+def _cue(text: str) -> str:
+    text = text.strip().rstrip(".")
     for old, new in _REF_WORDS:
         text = text.replace(old, new)
     return text[:1].upper() + text[1:]
 
 
-def answer_time_loss(pair: tuple[Any, int, int] | str | None) -> TemplateCall | None:
-    """Where the latest clean lap lost time against the best, from Layer-1 lap findings.
+def answer_time_loss(loss: TimeLoss) -> TemplateCall:
+    """Where the recent clean laps lose time against the best, in the coach's voice.
 
-    ``pair`` is :func:`rtv.pitwall.tools.layer1_lap_pair`'s answer. Every figure is the
-    findings' own (``net_dt`` per corner, the worst diagnostic's text), so nothing here
-    needs the validator. ``None`` (no lap pair yet) hands the question to the coach.
+    Only words around :meth:`rtv.coaching.features.CoachingService.time_loss`: every figure
+    is that analysis's own, so nothing here needs the validator.
     """
-    if pair is None or isinstance(pair, str):
-        return None
-    findings, main, ref = pair
-    corners = [c for c in findings.corners if not getattr(c, "off_map", False)]
-    losers = sorted(
-        (c for c in corners if c.net_dt >= TIME_LOSS_MIN_S), key=lambda c: -c.net_dt
-    )
-    data: dict[str, Any] = {
-        "main_lap": main,
-        "ref_lap": ref,
-        "basis": "layer1_lap_findings",
-        "corners": [
-            {"label": c.label, "name": c.name, "time_delta_s": round(c.net_dt, 4)}
-            for c in losers
-        ],
-    }
-    if not corners:
-        return None
-    if not losers:
-        spoken = f"Lap {main} matched your best through every corner, nothing big to find."
-        detail = (
-            f"Layer-1 lap findings, lap {main} against best lap {ref}: no corner lost "
-            f"{TIME_LOSS_MIN_S} s or more."
+    data: dict[str, Any] = {"basis": "layer1_time_loss", **loss.to_dict()}
+    if not loss.laps:
+        return TemplateCall(
+            "Your last few laps are too far off your best to compare.",
+            "Every recent clean lap was too slow to be a pace lap next to best lap "
+            f"{loss.ref_lap} (a caution, traffic or a spin).",
+            data=data,
         )
-        return TemplateCall(spoken, detail, data=data)
-    top = losers[0]
-    worst = max(
-        (d for d in top.diags if not d.good and d.time_loss > 0),
-        key=lambda d: d.time_loss,
-        default=None,
-    )
-    spoken = f"Most time at {_place(top)}, {top.net_dt:.2f} s against your best lap."
-    if worst is not None:
-        spoken += f" {_cue(worst)}."
-    if len(losers) > 1:
-        spoken += f" Then {_place(losers[1])}, {losers[1].net_dt:.2f}."
-    parts = []
-    for c in losers[:3]:
-        why = "; ".join(
-            f"{d.text} ({d.time_loss:.3f} s)" for d in c.diags if not d.good and d.time_loss > 0
+    n = len(loss.laps)
+    over = f" over {_COUNT_WORDS.get(n, n)} laps" if n > 1 else ""
+    losers = [c for c in loss.corners if c.loss_s >= TIME_LOSS_MIN_S]
+    between = loss.elsewhere_s >= ELSEWHERE_MIN_S
+    if losers:
+        top = losers[0]
+        where = f"Worst corner is {_place(top)}, {top.loss_s:.2f} s"
+        rate = " a lap" if n > 1 else " down on your best lap"
+        cue = f" {_cue(top.reason)}." if top.reason else ""
+        more = ""
+        if between and loss.elsewhere_s > top.loss_s:
+            more = f" You lose more between corners, {loss.elsewhere_s:.2f}."
+        elif len(losers) > 1:
+            more = f" Then {_place(losers[1])}, {losers[1].loss_s:.2f}."
+        # The fullest form that fits the radio's word limit.
+        forms = (
+            f"{where}{rate}{over}.{cue}{more}",
+            f"{where}{rate}.{cue}{more}",
+            f"{where}{rate}.{cue}",
         )
-        parts.append(f"{_place(c)} +{c.net_dt:.3f} s" + (f" ({why})" if why else ""))
-    detail = f"Layer-1 lap findings, lap {main} against best lap {ref}: " + ", ".join(parts) + "."
-    if worst is not None:
-        data["cue"] = worst.text
-    return TemplateCall(spoken, detail, data=data)
+        spoken = next((f for f in forms if len(f.split()) <= MAX_SPOKEN_WORDS), forms[-1])
+    elif between:
+        spoken = (
+            f"No one corner stands out. You lose {loss.elsewhere_s:.2f} s a lap "
+            f"between the corners{over}."
+        )
+    else:
+        spoken = f"No one corner stands out. You're {loss.net_s:.2f} s a lap off your best{over}."
+    return TemplateCall(spoken, _time_loss_detail(loss, losers), data=data)
+
+
+_COUNT_WORDS = {2: "two", 3: "three", 4: "four", 5: "five"}
+
+
+def _time_loss_detail(loss: TimeLoss, losers: list[CornerLoss]) -> str:
+    laps = ", ".join(str(lap) for lap in loss.laps)
+    parts = [
+        f"{_place(c)} +{c.loss_s:.3f} s ("
+        + ", ".join(f"{v:+.3f}" for v in c.per_lap_s)
+        + (f"; lap {c.reason_lap}: {c.reason}" if c.reason else "")
+        + ")"
+        for c in losers[:3]
+    ]
+    corners = "; ".join(parts) if parts else f"no corner lost {TIME_LOSS_MIN_S} s or more"
+    return (
+        f"Layer-1 findings, clean lap(s) {laps} against best lap {loss.ref_lap}, typical loss "
+        f"per lap: {corners}. Outside the corner windows (straights, flat-out bends, traffic) "
+        f"{loss.elsewhere_s:+.3f} s; whole lap {loss.net_s:+.3f} s."
+    )
 
 
 #: intent -> template over the engine state.
@@ -554,25 +593,11 @@ def _finish(call: TemplateCall, event: RaceEvent) -> TemplateCall:
     return call
 
 
-class _CachedFindings:
-    """``lap_findings`` memoised per lap pair: a pair's analysis never changes."""
-
-    def __init__(self, coaching: Any, cache: dict[tuple[str, int, int], Any]) -> None:
-        self._coaching = coaching
-        self._cache = cache
-
-    def lap_findings(self, session_id: str, main: int, ref: int) -> Any:
-        key = (session_id, main, ref)
-        if key not in self._cache:
-            self._cache[key] = self._coaching.lap_findings(session_id, main, ref)
-        return self._cache[key]
-
-
 class QuestionCaller(DeterministicCaller):
     """Answers lookup questions from the engine state, in the owner's voice.
 
-    ``extras`` is the orchestrator's tool extras (``coaching``, ``repo``): with them,
-    ``time_loss`` is answered from the stored session's Layer-1 lap findings.
+    ``extras`` is the orchestrator's tool extras: with its ``coaching`` service,
+    ``time_loss`` is answered from the stored session's Layer-1 analysis.
     """
 
     def __init__(
@@ -587,33 +612,47 @@ class QuestionCaller(DeterministicCaller):
             max_age_s=max_age_s,
         )
         self.extras: Mapping[str, Any] = extras if extras is not None else {}
-        #: (session, main lap, ref lap) -> findings; a lap pair's analysis never changes.
-        self._findings: dict[tuple[str, int, int], Any] = {}
+        #: Why the last findings intent was handed on: "few_laps", "unavailable" or None.
+        self.declined: str | None = None
 
     def _template(self, event: RaceEvent, state: RaceState) -> TemplateCall | None:
         intent = event.payload.get("intent")
         if not intent:
             return None  # the owning agent answers this one
         if intent in FINDINGS_INTENTS:
-            call = answer_time_loss(self._lap_pair(state))
+            loss = self._time_loss(state)
+            call = None if loss is None else answer_time_loss(loss)
         else:
             call = answer_lookup(str(intent), state)
         return None if call is None else _finish(call, event)
 
-    def _lap_pair(self, state: RaceState) -> tuple[Any, int, int] | str:
-        from rtv.pitwall.tools import layer1_lap_pair
-
+    def _time_loss(self, state: RaceState) -> TimeLoss | None:
+        self.declined = None
         session_id = self.extras.get("session_id") or state.session.session_id
         coaching = self.extras.get("coaching")
-        if coaching is None:
-            return "No Layer-1 coaching service attached."
-        return layer1_lap_pair(
-            _CachedFindings(coaching, self._findings), self.extras.get("repo"), session_id
-        )
+        if coaching is None or not session_id:
+            self.declined = "unavailable"
+            return None
+        try:
+            loss = coaching.time_loss(session_id, before_lap=state.player.lap)
+        except Exception as exc:
+            log.warning("No lap analysis for the driver's question: %s", exc)
+            self.declined = "unavailable"
+            return None
+        if loss is None:
+            self.declined = "few_laps"
+        elif loss.laps and not loss.corners:
+            self.declined, loss = "unavailable", None  # no corner found on any lap
+        return loss
 
-    def reset(self) -> None:
-        super().reset()
-        self._findings.clear()
+    def prepare(self, intent: str | None, state: RaceState) -> None:
+        """Do the slow part of ``intent`` now; the analysis is cached per lap pair.
+
+        :meth:`PitwallOrchestrator.ask` calls this on the asking thread, so the template
+        does not hold the event loop (and the live stream) while it reads three laps.
+        """
+        if intent in FINDINGS_INTENTS:
+            self._time_loss(state)
 
     def call(self, event: RaceEvent, state: RaceState) -> RadioMessage | None:
         message = super().call(event, state)

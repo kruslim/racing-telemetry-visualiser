@@ -132,6 +132,7 @@ export function renderCorners(table, rows, onPick) {
       el('td', `time tone-${r.tone === 'bad' ? 'warn' : 'good'}`, r.time),
       el('td', '', r.text),
     );
+    tr.dataset.corner = String(r.corner.label);
     tr.onclick = () => onPick(r, tr);
     table.append(tr);
   }

@@ -21,6 +21,7 @@ timer and never per tick. All the continuous mathematics already happened in
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import hashlib
 import inspect
 import time
@@ -466,6 +467,23 @@ ANSWER_MAX_AGE_S = 30.0
 POLICY_WITHHELD_SPOKEN = "Call withheld: it contradicts the fuel plan."
 
 
+@dataclass
+class _RunTrace:
+    """The trace state of one run."""
+
+    run: dict[str, Any] | None = None
+    #: run_start fields not yet written, and records held back behind it.
+    start: dict[str, Any] | None = None
+    held: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+
+
+#: Per task, not per runtime: an agent answers the driver while its own routine run is
+#: still going, and each run's records must stay its own.
+_TRACE: contextvars.ContextVar[_RunTrace] = contextvars.ContextVar(
+    "rtv_run_trace", default=_RunTrace()  # noqa: B039 - the idle state, never written to
+)
+
+
 class AgentRuntime:
     """Turns a fired trigger into a validated :class:`RadioMessage`.
 
@@ -494,12 +512,6 @@ class AgentRuntime:
         #: Optional activity tracer (see :mod:`rtv.pitwall.activity`). Passive:
         #: ``None`` costs one check per step and nothing else.
         self.tracer = tracer
-        #: The run being traced. One agent never overlaps itself (one worker,
-        #: one-slot inbox), so per-instance state is enough.
-        self._trace_run: dict[str, Any] | None = None
-        #: run_start fields not yet written, and records held back behind it.
-        self._pending_start: dict[str, Any] | None = None
-        self._held: list[tuple[str, dict[str, Any]]] = []
         #: Why the last :meth:`match` returned ``None``, for the dispatch trace.
         self.last_skip: str | None = None
         self.provider = provider
@@ -597,7 +609,6 @@ class AgentRuntime:
         """
         self.invocations += 1
         started = time.perf_counter()
-        turns_before = self.turns
         run = self._begin_trace(event, events, radio_history)
         try:
             message = await self._invoke(
@@ -619,10 +630,10 @@ class AgentRuntime:
                 message_id=message.message_id if message is not None else None,
                 priority=message.priority.value if message is not None else None,
                 tools_used=list(message.tools_used) if message is not None else [],
-                turns=self.turns - turns_before,
+                turns=run["turns"],
                 latency_ms=round((time.perf_counter() - started) * 1000.0, 2),
             )
-            self._trace_run = None
+            _TRACE.set(_RunTrace())
         return message
 
     async def _invoke(
@@ -823,9 +834,9 @@ class AgentRuntime:
         """The one place a model is actually called. Counted and timed here."""
         started = time.perf_counter()
         call = None
-        if self._trace_run is not None:
-            self._trace_run["calls"] += 1
-            call = self._trace_run["calls"]
+        if _TRACE.get().run is not None:
+            _TRACE.get().run["calls"] += 1
+            call = _TRACE.get().run["calls"]
             self._trace(
                 "llm_call_start",
                 call=call,
@@ -870,6 +881,12 @@ class AgentRuntime:
                     cache_read_input_tokens=usage.get("cache_read_input_tokens"),
                 )
 
+    def _count_turn(self) -> None:
+        self.turns += 1
+        run = _TRACE.get().run
+        if run is not None:
+            run["turns"] += 1
+
     async def _race(self, kwargs: dict[str, Any], hedge: dict[str, Any]) -> Any:
         """One model call, sent a second time if the first is still out after a while.
 
@@ -880,7 +897,7 @@ class AgentRuntime:
         out again and the first usable answer wins. If one fails or comes back unusable
         the other is waited for. Both count as ``turns``: both are billable.
         """
-        self.turns += 1
+        self._count_turn()
         if self._hedge_after_s is None:
             return await self.provider.complete(**kwargs)
         # Its own message list: the loop appends to the original once this returns.
@@ -890,7 +907,7 @@ class AgentRuntime:
             done, _ = await asyncio.wait(tasks, timeout=self._hedge_after_s)
             if done:
                 return tasks[0].result()
-            self.turns += 1
+            self._count_turn()
             self.hedges += 1
             hedge["hedged"] = True
             log.info(
@@ -1158,6 +1175,8 @@ class AgentRuntime:
         events: Sequence[RaceEvent],
         radio_history: Sequence[RadioMessage],
     ) -> dict[str, Any] | None:
+        trace = _RunTrace()
+        _TRACE.set(trace)
         if self.tracer is None:
             return None
         run = {
@@ -1166,11 +1185,12 @@ class AgentRuntime:
             "session_time": event.session_time,
             "tick": event.tick,
             "calls": 0,
+            "turns": 0,
         }
-        self._trace_run = run
+        trace.run = run
         # run_start waits for the model input, which needs the prefetch results;
         # the prefetch tool_call records are held until it is written.
-        self._pending_start = {
+        trace.start = {
             "trigger": event.event_type.value,
             "severity": event.severity.value,
             "model": self.spec.model,
@@ -1180,7 +1200,6 @@ class AgentRuntime:
             ],
             "context_events": len(events),
         }
-        self._held = []
         return run
 
     def _start_run(self, record: dict[str, Any] | None, state: RaceState | None = None) -> None:
@@ -1191,10 +1210,11 @@ class AgentRuntime:
         only holds the agent's slice, and the policy, the validity rule and the eval
         checks read the rest. Journal-only, like ``input``.
         """
-        start, held = self._pending_start, self._held
+        trace = _TRACE.get()
+        start, held = trace.start, trace.held
         if start is None:
             return
-        self._pending_start, self._held = None, []
+        trace.start, trace.held = None, []
         if record is not None:
             start["input"] = record
         if state is not None:
@@ -1204,15 +1224,15 @@ class AgentRuntime:
             self._emit(kind, data)
 
     def _trace(self, kind: str, **data: Any) -> None:
-        if self._trace_run is None:
+        if _TRACE.get().run is None:
             return
-        if self._pending_start is not None:
-            self._held.append((kind, data))
+        if _TRACE.get().start is not None:
+            _TRACE.get().held.append((kind, data))
             return
         self._emit(kind, data)
 
     def _emit(self, kind: str, data: dict[str, Any]) -> None:
-        run = self._trace_run
+        run = _TRACE.get().run
         if run is None:
             return
         safe_trace(
