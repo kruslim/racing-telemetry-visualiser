@@ -352,6 +352,9 @@ What keeps a call off the late list (a repair turn is a second model call, 10 s 
   first usable answer (`llm_call_end` has `hedged` and `hedge_winner`). Both count
   against the call budget. The SDK's own two silent retries are off for the pitwall, and
   a call is given up after `RTV_PITWALL_CALL_TIMEOUT_S` (60).
+- **The driver is not queued behind routine work.** A question that reaches an agent in
+  the middle of a run is answered beside that run, and takes no in-flight slot (on Spa one
+  waited 34 s for the strategist's routine plan update).
 - **Fresh snapshot.** A run reads the race state once it has an in-flight slot, not before.
 
 Ages run on the session clock, so a 2x replay doubles every model second.

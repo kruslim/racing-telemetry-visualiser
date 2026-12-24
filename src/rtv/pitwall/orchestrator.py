@@ -171,6 +171,10 @@ class PitwallOrchestrator:
         self._sem: asyncio.Semaphore | None = None
         self._inbox: dict[str, asyncio.Queue] = {}
         self._tasks: list[asyncio.Task] = []
+        #: Agents whose worker is in the middle of a run, and the answers to driver
+        #: questions running beside one (:meth:`_answer_now`).
+        self._busy: set[str] = set()
+        self._answers: set[asyncio.Task] = set()
         self._sub = None
         self.dispatched = 0
         self.skipped_busy = 0
@@ -274,14 +278,17 @@ class PitwallOrchestrator:
         )
 
     async def stop(self) -> None:
-        for task in self._tasks:
+        tasks = [*self._tasks, *self._answers]
+        for task in tasks:
             task.cancel()
-        for task in self._tasks:
+        for task in tasks:
             try:
                 await task
             except (asyncio.CancelledError, Exception):  # noqa: B014 - shutdown is best effort
                 pass
         self._tasks.clear()
+        self._answers.clear()
+        self._busy.clear()
         self._inbox.clear()
         if self._sub is not None:
             self._sub.close()
@@ -327,15 +334,34 @@ class PitwallOrchestrator:
         queue = self._inbox[name]
         while True:
             event = await queue.get()
+            self._busy.add(name)
             try:
-                message = await self._run_agent(name, event)
-            except asyncio.CancelledError:
-                raise
-            except Exception:  # pragma: no cover - runtime already logs its own
-                log.exception("Agent worker %s failed", name)
-                continue
-            if message is not None:
-                self.publish(message)
+                await self._run_and_publish(name, event)
+            finally:
+                self._busy.discard(name)
+
+    async def _run_and_publish(self, name: str, event: RaceEvent) -> None:
+        try:
+            message = await self._run_agent(name, event)
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # pragma: no cover - runtime already logs its own
+            log.exception("Agent worker %s failed", name)
+            return
+        if message is not None:
+            self.publish(message)
+
+    def _answer_now(self, name: str, event: RaceEvent) -> None:
+        """Answer the driver beside the run the agent is busy with, not after it.
+
+        On the Spa replay the driver waited 34 s for the strategist to finish a
+        routine plan update before their question was even looked at.
+        """
+        task = asyncio.create_task(
+            self._run_and_publish(name, event), name=f"pitwall-answer-{name}"
+        )
+        self._answers.add(task)
+        task.add_done_callback(self._answers.discard)
 
     # ---- the race director (see rtv.director; scripted only in evals) -------
     def poll_director(self, state: RaceState | None = None) -> list[RaceEvent]:
@@ -602,7 +628,9 @@ class PitwallOrchestrator:
             accepted.append(name)
             self.dispatched += 1
             queue = self._inbox.get(name)
-            if queue is not None:
+            if name in self._busy and is_question(event):
+                self._answer_now(name, event)
+            elif queue is not None:
                 self._offer(name, queue, event)
         self._trace_dispatch(event, accepted, skipped, None, templated)
         if question and not accepted:
@@ -700,8 +728,10 @@ class PitwallOrchestrator:
 
     async def _run_agent(self, name: str, event: RaceEvent) -> RadioMessage | None:
         runtime = self.runtimes[name]
-        # Inline use (tests, smoke) runs without start(), so without a semaphore.
-        async with self._sem or contextlib.nullcontext():
+        # Inline use (tests, smoke) runs without start(), so without a semaphore. A
+        # question takes no slot: the driver is waiting, and there is one of them.
+        slot = None if is_question(event) else self._sem
+        async with slot or contextlib.nullcontext():
             # Read inside the slot: a run that waited for one starts from the race as
             # it is now, not as it was when the event was queued.
             state = self.engine.snapshot()
