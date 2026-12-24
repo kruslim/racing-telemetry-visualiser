@@ -296,7 +296,8 @@ def test_the_window_takes_screens_and_opens_calls_and_corners_on_them(hub, day):
 
     window = MainWindow(hub, reduced_motion=True)
     try:
-        assert [b.text() for b in window.tabs.buttons()] == ["Race", "After the race"]
+        tabs = [b.text() for b in window.tabs.buttons()]
+        assert tabs == ["Race", "After the race", "Cockpit"]
         race, corner, loop = Screen(), Screen(), Screen()
         call = calls.build(RECORDS)[0]
         window.show_screen("debrief")  # the name the old screens use
@@ -305,8 +306,8 @@ def test_the_window_takes_screens_and_opens_calls_and_corners_on_them(hub, day):
 
         window.add_screen("race", race)
         window.add_screen("corner", corner)
-        window.add_screen("cockpit", Screen(), tab="Cockpit")
-        assert [b.text() for b in window.tabs.buttons()][-1] == "Cockpit"
+        window.add_screen("extra", Screen(), tab="Extra")
+        assert [b.text() for b in window.tabs.buttons()][-1] == "Extra"
         window.show_screen("race")
         assert window.pages.currentWidget() is race and window.screen("race") is race
         race.call_opened.emit(call)  # no call screen yet: the drawer has it
