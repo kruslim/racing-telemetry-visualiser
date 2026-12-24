@@ -94,6 +94,7 @@ class Hub(QObject):
         # The race sheet of the session on the pitwall (model/sheet.py).
         self.sheet_data: dict | None = None  # GET /sessions/{id}/race-sheet
         self._sheet_for: tuple[str, int | None] | None = None  # (session, lap) last asked for
+        self._sheet_asked: str | None = None  # the session a request is out for
         self._sheet_try = 0
         self._sheet_timer = QTimer(self)
         self._sheet_timer.setSingleShot(True)
@@ -229,14 +230,29 @@ class Hub(QObject):
         self.sheet_changed.emit()
 
     def load_sheet(self) -> None:
-        """Fetch the race sheet of the current session; ``sheet_changed`` when it is here."""
-        if self._sheet_for is None:
+        """Fetch the race sheet of the current session; ``sheet_changed`` when it is here.
+
+        One request at a time: in a fast replay the next lap can start before the answer is
+        here, and an answer that is a lap behind is still better than none.
+        """
+        if self._sheet_for is None or self._sheet_asked == self._sheet_for[0]:
             return
         session, lap = asked = self._sheet_for
+        self._sheet_asked = session
+
+        def settle() -> bool:
+            """Whether the answer is still for this session; asks again if the lap moved on."""
+            if self._sheet_asked == session:
+                self._sheet_asked = None
+            if self._sheet_for is None or self._sheet_for[0] != session:
+                return False
+            if self._sheet_for != asked:
+                self._sheet_timer.start(0)
+            return True
 
         def ok(data) -> None:
-            if self._sheet_for != asked:
-                return  # another lap or session has started since
+            if not settle():
+                return
             self.sheet_data = data or None
             self.sheet_changed.emit()
             done = [r["lap"] for r in (data or {}).get("laps") or [] if r.get("time_s")]
@@ -244,12 +260,16 @@ class Hub(QObject):
             if last >= 1 and last not in done:
                 retry()
 
-        def retry(*_) -> None:
+        def failed(*_) -> None:
+            if settle():
+                retry()
+
+        def retry() -> None:
             if self._sheet_for == asked and self._sheet_try < len(SHEET_WAITS_MS):
                 self._sheet_timer.start(SHEET_WAITS_MS[self._sheet_try])
                 self._sheet_try += 1
 
-        self.api.get(f"/sessions/{session}/race-sheet", ok=ok, err=retry, key="race-sheet")
+        self.api.get(f"/sessions/{session}/race-sheet", ok=ok, err=failed)
 
     def _feed_call(self, feed: list[dict], item: dict | None) -> None:
         if isinstance(item, dict):

@@ -22,6 +22,8 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import Any
 
+from rtv.tracks.naming import corner_title
+
 #: Bumped when the board changes shape.
 BOARD_SCHEMA = 1
 #: Journal events that put the car off the track.
@@ -75,9 +77,8 @@ def driver_reason(text: str | None) -> str | None:
 
 
 def _on_map(event: dict[str, Any]) -> bool:
-    """An event at a corner of the settled session map (``T4``), not a provisional one."""
-    corner = event.get("corner")
-    return bool(corner) and not event.get("provisional") and str(corner).startswith("T")
+    """An event at a known place: a corner of the settled map, or a stretch between two."""
+    return bool(event.get("corner")) and not event.get("provisional")
 
 
 def offs_by_corner(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -92,6 +93,7 @@ def offs_by_corner(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
             {
                 "corner": e["corner"],
                 "name": e.get("name"),
+                "near": e.get("near"),
                 "offs": 0,
                 "incidents": 0,
                 "off_laps": [],
@@ -106,12 +108,6 @@ def offs_by_corner(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(
         rows.values(), key=lambda r: (-(r["offs"] + r["incidents"]), -r["incidents"], r["corner"])
     )
-
-
-def _title(corner: str, name: str | None) -> str:
-    # A circuit name alone: RTV's T labels count the corners it detected, so next to a
-    # name the driver knows they read as a wrong official turn number ("T2 Honda").
-    return name or corner
 
 
 def _lap_list(laps: list[int]) -> str:
@@ -149,7 +145,7 @@ def _most_repeated(
         "label": "Most repeated",
         "corner": corner,
         "name": name,
-        "title": _title(corner, name),
+        "title": corner_title(corner, name, top.get("near")),
         "meta": " · ".join(meta),
         "body": " ".join(parts),
         "source": "From the race events (offs and incidents the race engine saw).",
@@ -192,7 +188,7 @@ def _time_loss(
         "label": "Biggest time loss",
         "corner": corner,
         "name": name,
-        "title": _title(corner, name),
+        "title": corner_title(corner, name, top.get("near")),
         "meta": f"{_seconds(top['total_loss_s'])} over the race",
         "body": " ".join(parts),
         "source": "From the lap comparison against your best lap (rule-based, no AI).",
@@ -298,6 +294,10 @@ def board(inputs: dict[str, Any], deterministic: dict[str, Any]) -> dict[str, An
     recurring = [r for r in findings.get("recurring") or [] if r.get("laps_losing", 0) >= 2]
     by_corner = {r["corner"]: r for r in recurring}
     offs = offs_by_corner(events)
+    # Runs recorded before events carried ``near``: the lap findings know the corner's.
+    nears = {c["label"]: c.get("near") for c in findings.get("corners") or [] if c.get("label")}
+    for row in offs:
+        row["near"] = row["near"] or nears.get(row["corner"])
     reference = findings.get("reference_lap")
     compared = len(findings.get("laps") or [])
 

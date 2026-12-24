@@ -18,7 +18,9 @@
  * tests/fixtures/view_golden/race.json.
  */
 
-import { NA, clock, humanise, integer, isNum, lapTime, num, signed } from '../pitwall/format.js';
+import {
+  NA, clock, cornerTitle, cornerWords, humanise, integer, isNum, lapTime, num, signed,
+} from '../pitwall/format.js';
 import { sentence, toolLabel } from './call-model.js';
 
 export const AGENTS = ['strategist', 'vehicle_engineer', 'spotter', 'coach', 'race_control'];
@@ -333,8 +335,7 @@ export function carCard(state) {
 function place(payload) {
   const p = d(d(payload).place);
   if (!p.label) return null;
-  const title = p.name ? String(p.name) : String(p.label);
-  return [String(p.label), title];
+  return [String(p.label), cornerTitle(p)];
 }
 
 function placeNames(events) {
@@ -475,7 +476,7 @@ function because(call) {
   }
   const lap = call.lap != null ? `, lap ${call.lap}` : '';
   const found = place(call.payload);
-  const where = found ? ` at ${found[1]}` : '';
+  const where = found ? ` at ${cornerWords(d(d(call.payload).place))}` : '';
   const title = EVENT_WORDS[call.eventType] || (call.title ? call.title.toLowerCase() : humanise(call.eventType));
   return [`Because: ${title}${where}${lap}`, `${title}${where}`];
 }

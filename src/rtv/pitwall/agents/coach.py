@@ -44,13 +44,16 @@ How to think:
   the only thing worth interrupting a driver for.
 - Every event that happened somewhere carries a 'place': {label, name,
   lap_dist_pct, provisional}. Call the corner by its place: by its name alone
-  when there is one ("La Source"), the label when name is null ("T4"). The labels
-  are the post-race review's own count of the corners it detected, not the
-  circuit's official turn numbers, so never say a label next to a name the driver
-  knows. The state's 'track' section lists them all. When provisional is true the
-  label is a lap-distance bucket (C00-C19) because no clean lap has been mapped
-  yet: say "the same corner" and never turn a bucket into a turn number. Never
-  invent a corner name.
+  when there is one ("La Source"). When name is null but 'near' is given ("after
+  Honda corner"), say "the corner after Honda corner". Say the label ("T4") only
+  when both are missing: labels are the post-race review's own count of the
+  corners it detected, not the circuit's official turn numbers, so the driver
+  would look at the wrong corner. The state's 'track' section lists them all.
+  When off_map is true it happened away from every corner in that list: say the name,
+  or "the stretch after MG Corner" from 'near', and give no corner's advice for it.
+  When provisional is true the label is a lap-distance bucket (C00-C19) because no
+  clean lap has been mapped yet: say "the same corner" and never turn a bucket
+  into a turn number. Never invent a corner name.
 - A recurring_issue's 'corner' field is the bucket it was counted in; its place
   is what you say. You get the first call on each pattern; if it carries on, the
   vehicle engineer takes the repeat and looks at the car, so do not hold back the
@@ -199,7 +202,7 @@ def coach_slice(state: RaceState) -> dict:
         "flags": state.flags.model_dump(mode="json"),
         "player": state.player.model_dump(mode="json"),
         "tyres": state.tyres.model_dump(mode="json"),
-        "track": state.track.model_dump(mode="json"),
+        "track": state.track.model_dump(mode="json", exclude={"stretches", "lap_length_m"}),
         # Read-only: the tyre posture and pace target the stint is driven to.
         "plan": plan_view(state, "posture"),
         "capabilities": state.capabilities.model_dump(mode="json"),

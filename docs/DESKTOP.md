@@ -123,24 +123,58 @@ The exe keeps its store in `%LOCALAPPDATA%\RTV\data` unless `RTV_DATA_DIR` is se
 Keep the data directory short: the Parquet layout nests a session id and a lap
 under it, and a long base path runs into Windows' 260-character limit on import.
 
+## The window and the race sheet (December 2026)
+
+The window has a one-line header (track, car, lap) with a tab per screen, a Night/Day
+button that is remembered, and a **More** menu for what the race doesn't need: AI
+controls, the radio window, every call of the session, and Diagnostics.
+`MainWindow.add_screen(key, widget, tab=...)` adds a screen or replaces one; a screen
+emits `call_opened(Call)` or `corner_opened(segment_id, lap)` to open another.
+
+The new screens are built around the **race sheet**: every lap across the top; down the
+side the pace, fuel and the stop, the places that cost time or had an off, and the car.
+A cell says what a lap lost there, a dot that the pit wall spoke.
+
+- `rtv.coaching.race_sheet` (`GET /sessions/{id}/race-sheet`) cuts the lap into segments
+  at the session's corner map and times every lap over them. No model call.
+- `model/sheet.py` (JS twin `frontend/js/shared/sheet-model.js`, both pinned by
+  `tests/fixtures/view_golden/sheet.json`) joins that with the calls: `build` the sheet,
+  `rounds` what was seen and said on one row, `ledger` where the time went, `verdicts`
+  whether a warning was followed by a better lap.
+- `widgets/race_sheet.py` draws it (`RaceSheet`) with the story of one row (`RowStory`).
+  `Hub.sheet()` is the live sheet, `Hub.sheet_changed` fires on a new lap, call or stop.
+- `theme/palette.py` holds the day and night colours and `theme/look.py` the stylesheet
+  and the bundled Archivo font (`scripts/build_fonts.py`). `theme/tokens.py` and
+  `theme/qss.py` belong to the older dark screens described next, which `old_look` keeps
+  dark inside the new window until each is replaced.
+
 ## Screens and call strips (December 2026 redesign)
 
-The window has three screens, each answering one question, and a drawer:
+Three older screens, each answering one question, and a drawer:
 
-- **Race** (`views/live_view.py`): what matters right now. A header (lap, position,
-  time left, last and best lap, flag); the **next action** from the race plan's rules
-  (box this lap, box on lap N, no stop needed, yellow flag, penalty, pit lane) with
-  which agent is on it; three cards (fuel margin, tyres, car health); a **watch** list
-  (corners with repeat offs and what the coach said about them, track limits); the
-  tower when there is field data; the onboard camera. On the right, the pitwall: who
-  is working on what and why, what aired (on time, instant or N s late, and what
-  triggered it), and Ask. Every block comes from `model/race.py` over the race state,
-  the detector events and the calls, never from an agent's words. The flow graph,
-  timeline, agent runs, status strip, full plan table, fuel window, raw telemetry and
-  event ticker are Diagnostics sections (`race-*`), added once the view is in the
-  window.
-- **Pitwall** (`views/pitwall_view.py`): why did they say that. Every call of the
-  session as a call strip, filterable by agent.
+- **Race** (`views/race_view.py`): what do I do now. One instruction at a time with its
+  radio status ("waiting for the straight", "on the radio now", "said late, 41 seconds into
+  the lap"), a blue block only when there is something to act on; "Nothing to do" is a
+  normal state. Beside it position, fuel, last lap and the cars ahead and behind; under it
+  the race sheet, the story of the chosen row and "Ask the pit wall". The rules are in
+  `model/board.py` (headline, radio line, facts, gaps) and `model/now.py` (safety and stop
+  instructions, shared with the Cockpit); a driving headline only repeats what a call asked
+  for. The chosen row follows the instruction until the driver picks one, for that lap.
+- **How a call was made** (`views/loop_view.py`, no tab): the six steps of one call, from
+  what a fixed rule noticed to what the driver did on the next lap, where the seconds went,
+  the agent's full reason, and moments of the same race that stopped earlier. The rules are
+  in `model/loop.py`; drafts and looked-up numbers come from the race journal
+  (`/pitwall-log`, only that call's records), and the page works without them. Any screen
+  opens it with `call_opened(Call)`; a screen that shows a recorded race also defines
+  `call_source()` (`{session_id, run_id, sheet, calls}`).
+- **Every call** (`views/pitwall_view.py`, "More" menu, screen key `calls`): every call of
+  the session as a call strip, filterable by agent.
+- What starts or watches a session is behind **More**: "Replay or go live"
+  (`widgets/start.py`, also offered by the empty Race screen), the onboard camera in its own
+  window (`views/onboard_window.py`, polls only while open), "Speak calls aloud", the radio
+  window and the AI controls. The engineering panels (`views/race_panels.py`: feed, flow
+  graph, agent runs, plan, fuel window, the field, raw telemetry, events) are Diagnostics
+  sections `race-*`, painted only while the drawer is open.
 - **Debrief** (`views/review_view.py`): what do I work on. A board leads: the result
   (start and finish place, best and typical lap, the stop, incidents and offs), three
   things to work on, lap times as seconds off your best (a dot for a lap with an off;
@@ -167,7 +201,7 @@ agent)` the strips worth showing. `widgets/call_strip.py` draws them (`CallStrip
 `CallList`, both emitting `step_clicked(call_id, step_key)`). Live, `Hub.calls()` builds
 the calls from the three socket feeds (`calls.merge_live`) and `Hub.calls_changed`
 fires, debounced; a recorded session is `calls.build(journal, up_to=cursor)`. A screen
-that shows calls emits `call_opened(Call)` and the main window opens it in the drawer.
+that shows calls emits `call_opened(Call)` and the main window shows how it was made.
 
 ## Architecture
 
@@ -188,11 +222,16 @@ src/rtv/desktop/
     debrief.py         the Debrief board (header, cards, bars, pitwall card, corner
                        table) and the written debrief: sections, lap/corner links
     calls.py           ← js/shared/call-model.js: journal -> call strips (2026-12 redesign)
-    race.py            the Race screen: next action, cards, watch list, pitwall column
+    sheet.py           ← js/shared/sheet-model.js: the race sheet
+    shell.py           the window's header line
+    board.py           the Race screen: the instruction, radio status, facts, gaps
+    loop.py            how a call was made: six steps, the time spent, examples
+    race.py            ← js/shared/race-model.js: the web Race page's cards
   client/            Api (QtNetwork REST) and JsonSocket (QtWebSockets, backoff)
-  theme/             tokens.py (the palette) and qss.py (the stylesheet)
+  theme/             palette.py and look.py (day and night, fonts/); tokens.py and
+                     qss.py for the older dark screens
   widgets/           data-free panels and QPainter drawings
-  views/             Hub (sockets, polls, radio, live calls), LiveView (Race),
+  views/             Hub (sockets, polls, radio, live calls), RaceView, LoopView,
                      PitwallView, ReviewView (Debrief), DiagnosticsDrawer,
                      RadioWindow, MainWindow
   tts.py             QTextToSpeech speaker driven by the audio rules
@@ -220,7 +259,7 @@ mockups; agent and severity token names match `frontend/css/pitwall.css`.
 |---|---|
 | L1 flag band | `FlagBand`: green hairline, any other phase full width with icon + word; yellow/red pulse unless reduced motion |
 | L2 status strip | `StatusStrip`: session, time/laps left, lap/position/last/best, temps, feed and AI pills |
-| L3 replay bar | `ReplayBar`, plus **Start/Stop live capture** (`/live/start`), since the app runs on the rig PC |
+| L3 replay bar | `StartDialog` ("Replay or go live"), plus **Start/Stop live capture** (`/live/start`), since the app runs on the rig PC |
 | L4 flow graph | `FlowGraph`: every packet is a real activity record (`edges_for`), radio → agent context path dashed |
 | L5 timeline | `LaneTimeline`, last 2 min following now |
 | L6 agent runs | `RunsWaterfall` on each run's wall clock, click for context/tools/validator/what aired |
@@ -231,7 +270,7 @@ mockups; agent and severity token names match `frontend/css/pitwall.css`.
 | B1 ticker | `TickerStrip`, severity by icon and colour |
 | V1–V6 review | `SessionBar`, `SummaryPanel`, replay lanes + `CarStatePanel` + radio/events so far + the agents at the cursor, `LapTable` + `TraceStack` + `TrackMap`, `FindingsPanel`, `AuditPanel` |
 | §5.9 onboard video | `OnboardPanel` under the replay: add a video (by path with the embedded server, else upload), sync it by "lap N starts at video time" with a live frame preview, the frame at the review cursor, the kept visual notes (click to move the cursor; a corner picked in the findings filters them), a **camera** lane on the replay timeline, a free **Plan**, and **Analyse…** behind `VisionSpendDialog` (Cancel is the default), polled while it runs, with **Stop** |
-| live onboard (`docs/VISION.md`, Live) | `LiveOnboardPanel` above the radio in the live pitwall: polls `GET /vision/live` each second; shows the capture's newest frame (`/vision/live/frame`, 4 per second) or, in a replay of a session with a synced recording, the server-grabbed frame at the replay's session time (2 per second, so at high replay speeds it trails by a moment); **Capture video** / **Stop video** (free; the stopped recording is registered on the session, synced); the live VLM's calls against its cap and its notes, newest first |
+| live onboard (`docs/VISION.md`, Live) | `LiveOnboardPanel` in the onboard camera window ("More"): while it is open, polls `GET /vision/live` each second; shows the capture's newest frame (`/vision/live/frame`, 4 per second) or, in a replay of a session with a synced recording, the server-grabbed frame at the replay's session time (2 per second, so at high replay speeds it trails by a moment); **Capture video** / **Stop video** (free; the stopped recording is registered on the session, synced); the live VLM's calls against its cap and its notes, newest first |
 | §3.3 AI controls | `AiControls`: master switch, per-agent toggles, reset, budget; disabled with the reason when not mounted |
 | §3.3 quota prompt | `QuotaDialog` before Record a run and before a live replay while agents are mounted and enabled |
 | §6 states | empty store, waiting, loading, agents off, degraded, budget exhausted (banner), no field, replay running, socket lost (frozen and greyed), error notice with the server's `detail`, caution flag, stale |

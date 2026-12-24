@@ -474,6 +474,7 @@ class RaceSheet(QFrame):
         self.quiet.setText(text)
         self.quiet.setVisible(bool(text))
         self.table.setFixedHeight(HEAD_H + TIME_H + PACE_H + ROW_H * len(ids) + 1)
+        self.layout().activate()  # never paint the new rows over the old legend
         self.fit()
         if moved:
             self.follow()

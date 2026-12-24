@@ -16,7 +16,9 @@
  *   happened(call)                     one call's trigger as a readable sentence
  */
 
-import { humanise, integer, isNum, lapTime, num } from '../pitwall/format.js';
+import {
+  cornerTitle, cornerWords, humanise, integer, isNum, lapTime, num,
+} from '../pitwall/format.js';
 import { BLOCK_REASONS, sentence } from './call-model.js';
 
 export const FUEL = 'fuel';
@@ -66,10 +68,10 @@ export function voice(agent) {
   return agent ? sentence(humanise(agent)) : 'Pit wall';
 }
 
-/** `Campus`, `Run to Chicane`, `Run to the line`; `T3` for an unnamed corner. */
+/** `Campus`, `After Honda corner`, `Run to Chicane`, `Run to the line`. */
 export function segmentName(segment) {
-  const name = segment.name || segment.label;
-  return segment.kind === 'corner' ? name : `Run to ${name || 'the line'}`;
+  if (segment.kind === 'corner') return cornerTitle(segment);
+  return `Run to ${segment.label ? cornerWords(segment) : 'the line'}`;
 }
 
 /** The id of the part of the track a lap fraction lies in. */
@@ -85,13 +87,13 @@ function words(text) {
   return ` ${out} `;
 }
 
-/** The first corner a radio call names, by name or by label. */
+/** The first corner a radio call names, by name, by its named neighbour or by label. */
 export function segmentInText(data, text) {
   const said = words(text);
   let best = null;
   for (const s of data.segments || []) {
     if (s.kind !== 'corner') continue;
-    for (const name of [s.name, s.label]) {
+    for (const name of [s.name, s.near, s.label]) {
       const at = name ? said.indexOf(words(name)) : -1;
       if (at >= 0 && (best === null || at < best[0])) best = [at, s.id];
     }

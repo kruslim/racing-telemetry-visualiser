@@ -52,7 +52,7 @@ def test_a_corner_runs_from_its_braking_point_to_the_next_one():
     assert ends["T2"][1] == pytest.approx(0.2 + 600 / LAP_M, abs=1e-4)
     assert ends["to-T3"][1] == pytest.approx(0.88, abs=0.002)
     assert segs[0] == {"id": "T1", "kind": "corner", "label": "T1", "name": "First",
-                       "from": 0.0, "to": segs[1]["from"]}
+                       "near": None, "from": 0.0, "to": segs[1]["from"]}
     assert segs[2]["kind"] == "run"
 
 

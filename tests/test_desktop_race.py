@@ -240,6 +240,36 @@ def test_the_engineering_panels_are_in_diagnostics_and_paint_when_it_is_open(qap
         window.close()
 
 
+def test_an_unnamed_corner_is_placed_by_its_named_neighbour():
+    """Phillip Island's T4 is officially Turn 9, and the real Turn 4 is Honda corner."""
+    from rtv.desktop.model import calls as cm
+    from rtv.desktop.model import debrief, review
+    from rtv.desktop.model.view_model import place_title
+
+    place = {"label": "T4", "name": None, "near": "before MG Corner", "lap_dist_pct": 0.7}
+    call = cm.Call(
+        id="c1", seq=1, session_time=None, lap=6, event_type="recurring_issue",
+        event_key=None, severity=None, title="", detail="", payload={"place": place},
+    )
+    assert race._because(call)[0].endswith("at the corner before MG Corner, lap 6")
+    assert place_title({"place": place}) == "the corner before MG Corner"
+    assert review.corner_title(place) == "Before MG Corner"
+    assert debrief.corner_rows({"corners": [place]})[0]["title"] == "Before MG Corner"
+    # A written debrief's corner link is titled the same way; the label stays the key.
+    doc = {
+        "references": {"laps": [3], "corners": {"T2": "Honda corner"}},
+        "inputs": {"findings": {"corners": [place]}},
+        "sections": [{"name": "time_lost", "status": "ok", "items": [
+            {"text": "Slow here.", "corner": "T4", "laps": [3]},
+            {"text": "And here.", "corner": "T2", "laps": []},
+        ]}],
+    }
+    links = [r for i in debrief.section_rows(doc)[0]["items"] for r in i["refs"]]
+    assert [(r["corner"], r["text"]) for r in links if r["kind"] == "corner"] == [
+        ("T4", "Before MG Corner"), ("T2", "Honda corner"),
+    ]
+
+
 def test_a_call_reason_names_the_corner_not_its_label():
     """Phillip Island re-run: the trigger said "recurring issue at T2", the radio Honda."""
     from rtv.desktop.model import calls as cm

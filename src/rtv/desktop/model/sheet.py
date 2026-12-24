@@ -26,7 +26,7 @@ from __future__ import annotations
 from typing import Any
 
 from .calls import BLOCK_REASONS, Call, sentence
-from .format import humanise, integer, is_num, lap_time, num
+from .format import corner_title, corner_words, humanise, integer, is_num, lap_time, num
 
 FUEL = "fuel"
 CAR = "car"
@@ -85,11 +85,10 @@ def voice(agent: str | None) -> str:
 
 
 def segment_name(segment: dict) -> str:
-    """``Campus``, ``Run to Chicane``, ``Run to the line``; ``T3`` for an unnamed corner."""
-    name = segment.get("name") or segment.get("label")
+    """``Campus``, ``After Honda corner``, ``Run to Chicane``, ``Run to the line``."""
     if segment.get("kind") == "corner":
-        return name
-    return f"Run to {name or 'the line'}"
+        return corner_title(segment)
+    return f"Run to {corner_words(segment) if segment.get('label') else 'the line'}"
 
 
 def segment_at(data: dict, pct: Any) -> str | None:
@@ -110,13 +109,13 @@ def _words(text: Any) -> str:
 
 
 def segment_in_text(data: dict, text: Any) -> str | None:
-    """The first corner a radio call names, by name or by label."""
+    """The first corner a radio call names, by name, by its named neighbour or by label."""
     said = _words(text)
     best: tuple[int, str] | None = None
     for s in data.get("segments") or []:
         if s["kind"] != "corner":
             continue
-        for name in (s.get("name"), s.get("label")):
+        for name in (s.get("name"), s.get("near"), s.get("label")):
             at = said.find(_words(name)) if name else -1
             if at >= 0 and (best is None or at < best[0]):
                 best = (at, s["id"])
