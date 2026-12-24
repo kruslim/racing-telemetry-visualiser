@@ -361,9 +361,42 @@ message is checked again when it reaches the front (`pitwall/validity.py`, appen
 older than its agent's `max_age_s` but still true, it airs tagged late ("Late call:
 ...", `radio_late`); no longer true (its stop lap gone, the car past the pit entry or
 in the pit lane, the car it was about gone, an expiry passed), it is dropped, critical or
-not, and handed to consumers marked `expired` (`radio_expired`). A call
+not, and handed to consumers marked `expired` (`radio_expired`). A call that can wait is
+held for a straight (next paragraph). A call
 triggered by a visual observation always airs at `info`. Voice: browser TTS by default,
 optional server engine via `RTV_PITWALL_TTS` (`pitwall/tts.py`).
+
+**Held for a straight** (`pitwall/hold.py`, `racestate/driving.py`). A call that can wait
+is not said while the driver brakes or corners. The engine follows the pedals and lateral
+acceleration and learns, from the last three full laps, how many seconds are left to the
+next braking point at every slice of the lap (`engine.driver_load()`, not part of
+`RaceState`, so agents never see it). A held call airs (`released_by`):
+
+| `released_by` | when |
+| --- | --- |
+| `straight` | flat out in a straight line, and the whole call fits before the next braking point (any straight until a lap has been learned; a call longer than every stretch takes one close to the longest) |
+| `idle` | rolling down the pit lane or slower than 12 m/s |
+| `deadline` | its stop lap's pit entry is about 10 s beyond the end of the call, or it is about to expire |
+| `max_wait` | held for `RTV_PITWALL_HOLD_MAX_S` (90; an answer to the driver 25, a stop call 40) and the brakes are off |
+
+Never held: critical calls other than the strategist's "box now", calls about one car,
+calls that expire within 15 s of being made ("Car left"), anything only shown, and
+everything when the pedal channels are missing, the feed is stale or the session clock
+stands still. A held call stays in the queue: it can be superseded or expire, safety calls
+pass it, and a shorter call may air first on a straight too short for it, except past a
+held critical call. Time held is not age: "Late call", `late_by_s` and the queue order
+leave it out.
+
+To show it: `radio_held` in the activity stream marks the start (`held_reason` is
+`braking`, `cornering` or `straight` = one too short; `airtime_s`, `clear_s`,
+`max_hold_s`, `spoken_text`). It ends with that `message_id`'s `radio_aired` (`held_s`,
+`released_by`), `radio_superseded` or `radio_expired`. `GET /pitwall/radio` lists the
+waiting calls in `pending` with `held`, `held_since_session_time`, `held_s` and the current
+`held_reason`; an aired message keeps `held_s` and `released_by`.
+
+On the final Spa run's 39 spoken calls, replayed through the radio: 17 were spoken over
+braking without the rule and 6 with it (two yellows, which never wait, and four around the
+pit stop). 21 were held, 7 s in the median and 77 s at most, and none became late by it.
 
 **Journal** (`rtv.store.journal.SessionRecorder`). One JSON-lines file per run of a
 session (live or replay) holding lifecycle, race events, aired radio, every activity
@@ -593,6 +626,8 @@ agent_max_age(spec, settings=None) -> float | None    # RTV_PITWALL_<NAME>_MAX_A
 validity.stamp(message, spec, state, event, max_age_s=, pit_entry_pct=)
 validity.check(message, state, now) -> (verdict, reason, age_s)
 feed.take(now) / feed.expire(message, reason); RadioFeed(state_source=engine.snapshot)
+engine.driver_load() -> DriverLoad | None             # braking / on_straight / clear_s; None = unknown
+hold.can_wait(message); hold.decide(message, load, now, airtime_s=, held_s=) -> Decision
 engine.pit_entry_pct -> float | None                  # learned from OnPitRoad edges
 AgentRuntime(spec, provider, ...).invoke(event, state, events=...) -> RadioMessage | None
 FactSet, validate_output(...)         # pitwall/validator.py
@@ -1324,6 +1359,7 @@ observation that caused it, so the UI can always show its working.
 | `RTV_PITWALL_AGENT_COOLDOWN_S` | `30` | Default per-trigger cooldown. |
 | `RTV_PITWALL_PIT_LANE_LOSS_S` | `25` | Input to the rejoin projection. |
 | `RTV_PITWALL_RADIO_HISTORY` | `200` | Radio ring buffer. |
+| `RTV_PITWALL_HOLD_MAX_S` | `90` | Longest a call that can wait is held for a straight. 0 = never hold. |
 | `RTV_PITWALL_STINT_MILESTONE_LAPS` | `5` | Green laps between milestones. |
 | `RTV_PITWALL_FUEL_MARGIN_LAPS` | `1.0` | Threshold for `fuel_margin_low`. |
 

@@ -588,7 +588,9 @@ def build_pitwall(
         engine,
         provider,
         agents,
-        feed=RadioFeed(history=settings.pitwall_radio_history),
+        feed=RadioFeed(
+            history=settings.pitwall_radio_history, max_hold_s=settings.pitwall_hold_max_s
+        ),
         max_inflight=settings.pitwall_max_inflight,
         enabled=settings.pitwall_agents_live,
         director=build_director(settings),
@@ -640,7 +642,9 @@ def build_template_pitwall(
         engine,
         None,
         [],
-        feed=RadioFeed(history=settings.pitwall_radio_history),
+        feed=RadioFeed(
+            history=settings.pitwall_radio_history, max_hold_s=settings.pitwall_hold_max_s
+        ),
         enabled=settings.pitwall_agents_live,
         callers=build_callers(settings, only=only or None),
         # "Where am I losing time?" is answered from the Layer-1 lap findings.

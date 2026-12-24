@@ -127,6 +127,10 @@ class PitwallOrchestrator:
             # The air-time check (rtv.pitwall.validity) judges a call against the
             # race as it is when the channel reaches it, not when the run began.
             self.feed.state_source = engine.snapshot
+        if self.feed.load_source is None:
+            # Calls that can wait are held until the driver is on a straight.
+            self.feed.load_source = getattr(engine, "driver_load", None)
+            self.feed.seconds_between = getattr(engine, "seconds_between", None)
         #: The activity trace (see :mod:`rtv.pitwall.activity`). Optional and
         #: passive: with ``None`` nothing is recorded and nothing else changes.
         self.activity: ActivityLog | None = None

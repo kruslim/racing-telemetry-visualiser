@@ -76,12 +76,14 @@ def check(
     ``verdict`` is :data:`FRESH`, :data:`LATE` or :data:`EXPIRED`. A message with
     no ``computed_at_session_time`` (a driver transcript, a pitwall notice) has no
     age and no rule: always fresh. ``state`` may be ``None`` (no engine wired, or
-    a test driving the clock): then only the time rules apply.
+    a test driving the clock): then only the time rules apply. Time the radio held the
+    call for a straight does not count towards its age: it was ready, and waiting was
+    the right thing to do.
     """
     computed = message.computed_at_session_time
     if computed is None:
         return FRESH, None, None
-    age = max(0.0, now - computed)
+    age = max(0.0, now - computed - (message.held_s or 0.0))
     reason = _invalid_reason(message, state, now)
     if reason is not None:
         return EXPIRED, reason, age
