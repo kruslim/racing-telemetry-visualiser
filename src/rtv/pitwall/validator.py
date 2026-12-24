@@ -570,8 +570,18 @@ def extract_numbers(text: str) -> list[tuple[float, str]]:
 _SENTENCE_RE = re.compile(r"(?<=[.!?;])\s+")
 
 
+#: "Two places." on its own: whether it opens a list or claims a position is in what follows.
+_BARE_PLACES_RE = re.compile(r"\W*\w+\s+(?:places|spots)\.", re.IGNORECASE)
+
+
 def _sentences(text: str) -> list[str]:
-    return [part for part in _SENTENCE_RE.split(text or "") if part.strip()]
+    out: list[str] = []
+    for part in _SENTENCE_RE.split(text or ""):
+        if out and _BARE_PLACES_RE.fullmatch(out[-1]):
+            out[-1] = f"{out[-1]} {part}"
+        elif part.strip():
+            out.append(part)
+    return out
 
 
 def _render(value: float) -> str:
@@ -650,14 +660,15 @@ def name_issues(
         if not (bound and facts.evidence and _names_own_corner(text, about, names)):
             issues += [i.message for i in names.check(text, about if bound else (), where)]
             continue
-        # "Honda exit, roll into the throttle. And MG Corner, brake earlier": an answer that
-        # names its own corner may go on, in a sentence of its own, to another corner the
-        # agent has data at. A name in the same sentence as the own corner ("T7 Campus
-        # again, brake into La Source"), or in an answer that never names its own corner
-        # ("lockup again into MG Corner" about T2), is still held to the call's corner.
+        # An answer that names its own corner may name others the agent has data at, in a
+        # sentence of their own ("Honda exit, roll into the throttle. And MG Corner, brake
+        # earlier") or in a plain list with it ("Honda exit and MG Corner"). With other words
+        # between them ("T7 Campus again, brake into La Source"), or when the own corner is
+        # never named ("lockup again into MG Corner" about T2), a name is a wrong name.
         wider = [*about, *sorted(facts.evidence)]
         for sentence in _NAME_SENTENCE_RE.split(text):
-            scope = about if _names_own_corner(sentence, about, names) else wider
+            own = _names_own_corner(sentence, about, names)
+            scope = about if own and not _lists_corners(sentence, wider, names) else wider
             issues += [i.message for i in names.check(sentence, scope, where)]
     return list(dict.fromkeys(issues))
 
@@ -667,18 +678,48 @@ def _names_own_corner(text: str, about: list[str | None], names: Any) -> bool:
 
     The name's own words count without its generic ones: "Honda exit" names Honda corner.
     """
-    from rtv.grounding.corner_names import fold, name_key
+    from rtv.grounding.corner_names import fold
 
+    pattern = _mention_re(about, names)
+    return pattern is not None and pattern.search(fold(text)) is not None
+
+
+def _mention_re(corners: list[str | None], names: Any) -> re.Pattern[str] | None:
+    """Matches a mention of any of ``corners``: "T2", "T2 Honda corner", "Honda corner", "Honda"."""
+    from rtv.grounding.corner_names import name_key
+
+    forms: list[str] = []
+    for label in dict.fromkeys(filter(None, corners)):
+        words = name_key(names.labels.get(label)).split()
+        core = [w for w in words if w not in _CORNER_WORDS]
+        said = [r"[\W_]+".join(map(re.escape, form)) for form in (words, core) if form]
+        name = "|".join(said)
+        forms.append(rf"{re.escape(label)}(?:\s+(?:{name}))?" if name else re.escape(label))
+        forms += said
+    if not forms:
+        return None
+    return re.compile(rf"\b(?:{'|'.join(forms)})\b", re.IGNORECASE)
+
+
+#: All that may stand between two corners of a plain list.
+_LIST_GAP_RE = re.compile(
+    r"(?:[\s,&/+-]|\b(?:the|corner|turn|entry|exit|apex|and|then|plus|also|or)\b)*", re.IGNORECASE
+)
+
+
+def _lists_corners(text: str, corners: list[str | None], names: Any) -> bool:
+    """``text`` names two or more of ``corners``, all of them in one plain list."""
+    from rtv.grounding.corner_names import fold
+
+    pattern = _mention_re(corners, names)
+    if pattern is None:
+        return False
     folded = fold(text)
-    said = f" {name_key(folded)} "
-    for label in filter(None, about):
-        if re.search(rf"\b{re.escape(label)}\b", folded):
-            return True
-        key = name_key(names.labels.get(label))
-        core = " ".join(w for w in key.split() if w not in _CORNER_WORDS)
-        if any(k and f" {k} " in said for k in (key, core)):
-            return True
-    return False
+    said = list(pattern.finditer(folded))
+    return len(said) > 1 and all(
+        _LIST_GAP_RE.fullmatch(folded, a.end(), b.start())
+        for a, b in zip(said, said[1:], strict=False)
+    )
 
 
 def _layer1_aliases(facts: FactSet) -> dict[str, str]:

@@ -16,7 +16,7 @@ import time
 import pytest
 from evals.pitwall_cases import QUESTIONS, _end_of_scenario_state
 
-from rtv.coaching.models import CornerFinding, Diagnostic
+from rtv.coaching.models import CornerLoss, TimeLoss
 from rtv.pitwall.agents import AGENT_REGISTRY, COACH, STRATEGIST
 from rtv.pitwall.agents.strategist import PitCall
 from rtv.pitwall.framework import RadioPriority
@@ -33,6 +33,7 @@ from rtv.pitwall.questions import (
     route_question,
 )
 from rtv.pitwall.radio import RadioFeed
+from rtv.pitwall.validator import MAX_SPOKEN_WORDS
 from rtv.racestate import RaceStateEngine
 from rtv.racestate.models import EventType, RaceEvent, RaceState, Severity
 
@@ -93,7 +94,15 @@ ROUTES = [
     ("Where can I find some time?", "coach", "time_loss"),
     ("Where's the time going?", "coach", "time_loss"),
     ("Which corner am I losing in?", "coach", "time_loss"),
+    ("Where am I losing lap time right now?", "coach", "time_loss"),
+    ("Where am I losing it?", "coach", "time_loss"),
+    ("Where am I losing time compared to my best lap?", "coach", "time_loss"),
+    ("What's my worst corner?", "coach", "time_loss"),
     ("Where am I losing time in T2?", "coach", None),
+    # A named place, a sector or another car is not the whole lap against the best one.
+    ("Where am I losing time in Honda corner?", "coach", None),
+    ("Where am I losing time in sector two?", "coach", None),
+    ("Where am I losing time to the car ahead?", "spotter", None),
     ("Why am I losing time?", "coach", None),
     ("How do I take Eau Rouge faster?", "coach", None),
     ("Am I braking too late into T1?", "coach", None),
@@ -411,89 +420,81 @@ def test_without_a_key_the_api_answers_a_lookup(tmp_path, monkeypatch):
 
 
 # --------------------------------------------------------------------------
-# "where am I losing time?": answered from the Layer-1 lap findings
+# "where am I losing time?": answered from the Layer-1 lap analysis
 # --------------------------------------------------------------------------
-def _diag(agent, text, loss, good=False):
-    return Diagnostic(
-        agent=agent, text=text, distance=0.0, magnitude=0.0, good=good, time_loss=loss
+def _loss(**kw) -> TimeLoss:
+    """A Phillip Island shaped answer: three laps against best lap 4."""
+    base = dict(
+        ref_lap=4,
+        laps=[3, 5, 6],
+        corners=[
+            CornerLoss("T5", "MG Corner", 0.137, [0.30, 0.02, 0.137],
+                       "Full throttle 12 m later than ref", 6),
+            CornerLoss("T2", "Honda corner", 0.09, [0.09, 0.09, 0.1], "Brake point 23 m late", 5),
+            CornerLoss("T1", None, -0.15, [-0.15, -0.1, -0.2]),
+        ],
+        net_s=0.29,
+        elsewhere_s=0.05,
     )
+    return TimeLoss(**{**base, **kw})
 
 
-def _corner(i, label, name, net_dt, diags=(), off_map=False):
-    return CornerFinding(
-        index=i, label=label, distance=100.0 * i, sector=1, type="Slow corner",
-        min_main=80.0, min_ref=82.0, net_dt=net_dt, diags=list(diags), name=name,
-        off_map=off_map,
-    )
-
-
-class _Findings:
-    def __init__(self, corners):
-        self.corners = corners
-
-
-def _phillip_island():
-    """The shape Layer 1 gave for the Phillip Island F4 race, lap 5 against best lap 4."""
-    return _Findings([
-        _corner(1, "T1", None, -0.154, [_diag("speed", "Min speed -6 km/h vs reference", 0.0)]),
-        _corner(2, "T2", "Honda corner", 0.090, [
-            _diag("speed", "Min speed +3 km/h vs reference", 0.0, good=True),
-            _diag("brake", "Brake point 23 m late", 0.09),
-        ]),
-        _corner(3, "T3", None, 0.096, [
-            _diag("throttle", "Full throttle 23 m later than ref", 0.09),
-            _diag("grip", "Peak 2.17g lateral - ref held 2.35g", 0.006),
-        ]),
-        _corner(5, "T5", "MG Corner", -0.03),
-        _corner(6, "T6", None, 0.4, off_map=True),
-    ])
-
-
-def test_time_loss_names_the_corner_that_cost_most_and_why():
-    call = answer_time_loss((_phillip_island(), 5, 4))
+def test_time_loss_names_the_corner_that_keeps_costing_and_why():
+    call = answer_time_loss(_loss())
     assert call.spoken_text == (
-        "Most time at T3, 0.10 s against your best lap. Full throttle 23 m later than your "
-        "best. Then Honda corner, 0.09."
+        "Worst corner is MG Corner, 0.14 s a lap over three laps. Full throttle 12 m later "
+        "than your best. Then Honda corner, 0.09."
     )
-    # Every figure said is one of the findings', and the detail names the lap pair.
-    assert "lap 5 against best lap 4" in call.detail_text
-    assert call.data["main_lap"] == 5 and call.data["ref_lap"] == 4
-    assert [c["label"] for c in call.data["corners"]] == ["T3", "T2"]  # off-map T6 skipped
-    assert call.data["cue"] == "Full throttle 23 m later than ref"
+    assert "3, 5, 6 against best lap 4" in call.detail_text
+    assert "lap 6: Full throttle 12 m later than ref" in call.detail_text
+    assert call.data["basis"] == "layer1_time_loss"
+    assert [c["label"] for c in call.data["corners"]] == ["T5", "T2", "T1"]
 
 
-def test_time_loss_says_so_when_no_corner_costs_anything():
-    flat = _Findings([_corner(1, "T1", "Honda corner", TIME_LOSS_MIN_S / 2)])
-    call = answer_time_loss((flat, 7, 6))
-    assert call.spoken_text.startswith("Lap 7 matched your best")
-    assert call.data["corners"] == []
+def test_time_loss_says_when_more_goes_between_the_corners():
+    call = answer_time_loss(_loss(elsewhere_s=0.4))
+    assert call.spoken_text.endswith("You lose more between corners, 0.40.")
+    assert "Honda" not in call.spoken_text
 
 
-@pytest.mark.parametrize("pair", [None, "Session x has fewer than two clean timed laps."])
-def test_time_loss_without_a_lap_pair_hands_over_to_the_coach(pair):
-    assert answer_time_loss(pair) is None
-    assert answer_time_loss((_Findings([]), 5, 4)) is None
+def test_time_loss_with_no_corner_to_blame_still_tells_the_truth():
+    flat = [CornerLoss("T1", "Honda corner", TIME_LOSS_MIN_S / 2, [0.02, 0.03, 0.025])]
+    assert answer_time_loss(_loss(corners=flat, elsewhere_s=0.32)).spoken_text == (
+        "No one corner stands out. You lose 0.32 s a lap between the corners over three laps."
+    )
+    assert answer_time_loss(_loss(corners=flat, net_s=0.08)).spoken_text == (
+        "No one corner stands out. You're 0.08 s a lap off your best over three laps."
+    )
+    assert "too far off your best" in answer_time_loss(_loss(laps=[], corners=[])).spoken_text
 
 
-class _Repo:
-    def __init__(self, laps):
-        self.laps = laps
+def test_time_loss_on_a_single_lap_does_not_claim_a_habit():
+    call = answer_time_loss(_loss(laps=[3]))
+    assert call.spoken_text.startswith("Worst corner is MG Corner, 0.14 s down on your best lap.")
 
-    def get_laps(self, session_id):
-        return [
-            {"lap": n, "lap_time": t, "is_valid": True, "is_out_lap": False, "is_in_lap": False}
-            for n, t in self.laps
-        ]
+
+def test_time_loss_stays_inside_the_radio_word_limit():
+    long = [
+        CornerLoss(
+            "T4", "Curva do Sol Nascente", 0.3, [0.3], "Apex in gear 1 - reference used 2", 3
+        ),
+        CornerLoss("T5", "Curva do Laranjinha", 0.2, [0.2]),
+    ]
+    call = answer_time_loss(_loss(corners=long))
+    assert len(call.spoken_text.split()) <= MAX_SPOKEN_WORDS
+    assert "your best used 2" in call.spoken_text
 
 
 class _Coaching:
-    def __init__(self, findings):
-        self.findings = findings
-        self.calls: list[tuple] = []
+    def __init__(self, result):
+        self.result = result
+        self.calls: list[str] = []
 
-    def lap_findings(self, session_id, main, ref):
-        self.calls.append((session_id, main, ref))
-        return self.findings
+    def time_loss(self, session_id, *, before_lap=None):
+        self.calls.append((session_id, before_lap))
+        if isinstance(self.result, Exception):
+            raise self.result
+        return self.result
 
 
 def _time_loss_engine(state):
@@ -502,35 +503,61 @@ def _time_loss_engine(state):
     return engine
 
 
-def test_the_coach_answers_where_am_i_losing_time_at_once_with_no_model(state):
-    coaching = _Coaching(_phillip_island())
-    repo = _Repo([(3, 91.99), (4, 91.32), (5, 91.60)])
-    orch = _orch(
-        _time_loss_engine(state), agents=[COACH], tool_extras={"coaching": coaching, "repo": repo}
+def _time_loss_orch(state, result, agents=(COACH,)):
+    return _orch(
+        _time_loss_engine(state),
+        agents=list(agents),
+        tool_extras={"coaching": _Coaching(result), "repo": object()},
     )
+
+
+def test_the_coach_answers_where_am_i_losing_time_at_once_with_no_model(state):
+    orch = _time_loss_orch(state, _loss())
     transcript = orch.ask("Where am I losing time?")
     assert transcript.data["question"]["intent"] == "time_loss"
     [answer] = _pending(orch)
     assert answer.agent == "coach" and answer.source == "template"
     assert answer.in_reply_to == transcript.message_id
-    assert answer.spoken_text.startswith("Most time at T3, 0.10 s")
+    assert answer.spoken_text.startswith("Worst corner is MG Corner, 0.14 s")
     assert orch.runtimes["coach"].turns == 0
-    # Latest clean lap against the best one, and asked twice it is not recomputed.
-    orch.ask("Where's the time going?")
-    assert coaching.calls == [("pi-f4", 5, 4)]
+    # Only laps driven so far: a replayed session already holds the rest of the race.
+    assert set(orch.tool_extras["coaching"].calls) == {("pi-f4", state.player.lap)}
+    assert state.player.lap
 
 
-def test_with_no_lap_pair_yet_the_coach_agent_takes_the_question(state):
-    engine = _time_loss_engine(state)
-    repo = _Repo([(1, 99.58)])  # one clean lap: nothing to compare
-    orch = _orch(
-        engine, agents=[COACH], tool_extras={"coaching": _Coaching(None), "repo": repo}
-    )
+def test_the_slow_part_runs_before_the_event_is_published(state):
+    """`ask` is called off the event loop; the pump's template then finds it cached."""
+    orch = _time_loss_orch(state, _loss())
+    seen = []
+    orch.engine.bus.publish = lambda event: seen.append(list(orch.tool_extras["coaching"].calls))
+    orch.ask("Where am I losing time?")
+    assert seen == [[("pi-f4", state.player.lap)]]
+
+
+def test_with_too_few_laps_the_coach_agent_takes_the_question(state):
+    orch = _time_loss_orch(state, None)
     orch.ask("Where am I losing time?")
     assert _pending(orch) == []  # no template answer and no "unanswered" reply
-    event = engine.bus.history()[-1]
+    event = orch.engine.bus.history()[-1]
     assert event.payload["intent"] == "time_loss"  # the journal keeps what was routed
     assert orch.dispatch(event) == ["coach"]
+
+
+@pytest.mark.parametrize(
+    ("result", "reason", "spoken"),
+    [
+        (None, "few_laps", "Not enough clean laps to compare yet"),
+        (FileNotFoundError("no telemetry"), "no_agent", "No coach on the pitwall"),
+        (_loss(corners=[]), "no_agent", "No coach on the pitwall"),
+    ],
+    ids=["few laps", "no telemetry", "no corners"],
+)
+def test_with_no_coach_either_the_reply_gives_the_real_reason(state, result, reason, spoken):
+    orch = _time_loss_orch(state, result, agents=())
+    orch.ask("Where am I losing time?")
+    [reply] = _pending(orch)
+    assert reply.data["unanswered"] == reason
+    assert reply.spoken_text.startswith(spoken)
 
 
 def test_without_a_key_the_template_mount_answers_where_am_i_losing_time(state, monkeypatch):
@@ -540,10 +567,10 @@ def test_without_a_key_the_template_mount_answers_where_am_i_losing_time(state, 
     from rtv.services import build_pitwall
 
     settings = Settings(_env_file=None, pitwall_agents=True)
-    coaching = _Coaching(_phillip_island())
-    repo = _Repo([(4, 91.32), (5, 91.60)])
-    orch = build_pitwall(_time_loss_engine(state), settings, coaching=coaching, repo=repo)
+    orch = build_pitwall(
+        _time_loss_engine(state), settings, coaching=_Coaching(_loss()), repo=object()
+    )
     orch.ask("Where am I losing time?")
     [answer] = _pending(orch)
     assert answer.agent == "coach"
-    assert answer.data["basis"] == "layer1_lap_findings"
+    assert answer.data["basis"] == "layer1_time_loss"

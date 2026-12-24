@@ -92,6 +92,32 @@ class ChiefSummary:
 
 
 @dataclass
+class CornerLoss:
+    """What one corner costs on a typical recent lap (:class:`TimeLoss`)."""
+
+    label: str
+    name: str | None
+    loss_s: float  # median over the compared laps, seconds; + = slower than the best lap
+    per_lap_s: list[float]  # one figure per lap of TimeLoss.laps (0 where not detected)
+    reason: str | None = None  # the worst diagnostic on reason_lap, a lap that lost loss_s
+    reason_lap: int | None = None
+
+
+@dataclass
+class TimeLoss:
+    """Where the recent clean laps lose time to the best one (``CoachingService.time_loss``)."""
+
+    ref_lap: int
+    laps: list[int]  # compared laps; empty when the recent ones are too slow to compare
+    corners: list[CornerLoss] = field(default_factory=list)  # biggest loss first
+    net_s: float = 0.0  # median whole-lap deficit
+    elsewhere_s: float = 0.0  # median loss outside every corner window
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
 class DriverKPIs:
     """Whole-lap driving-style scores for one lap. ``None`` = channel not captured."""
 

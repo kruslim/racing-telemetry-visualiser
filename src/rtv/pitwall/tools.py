@@ -284,39 +284,6 @@ def _live_corner_events(ctx: ToolContext, pct: float | None, *, by_bucket: bool)
     return out
 
 
-def layer1_lap_pair(
-    coaching: Any, repo: Any, session_id: str | None
-) -> tuple[Any, int, int] | str:
-    """Layer-1 findings for the latest clean lap against the best one, or why there are none.
-
-    ``(findings, main_lap, ref_lap)``: ``ref_lap`` is the fastest clean timed lap and
-    ``main_lap`` the latest other one, so the comparison is always "your recent lap against
-    your best". Lap 1 is left out: in a race it is the start (a standing start puts seconds
-    into the first corners that are no driving lesson). Shared by ``get_corner_detail`` and
-    the driver's "where am I losing time?" template (:mod:`rtv.pitwall.questions`), so both
-    read the same pair.
-    """
-    if coaching is None or repo is None or not session_id:
-        return "No stored session is attached, so no corner telemetry to read."
-    try:
-        laps = [
-            row
-            for row in repo.get_laps(session_id)
-            if row.get("is_valid") and not row.get("is_out_lap") and not row.get("is_in_lap")
-        ]
-        timed = [row for row in laps if row.get("lap_time") and (row.get("lap") or 0) > 1]
-        if len(timed) < 2:
-            return f"Session {session_id} has fewer than two clean timed laps after lap 1."
-        main = max(timed, key=lambda r: r["lap"])["lap"]
-        ref = min(timed, key=lambda r: r["lap_time"])["lap"]
-        if main == ref:
-            others = [r for r in timed if r["lap"] != ref]
-            main = max(others, key=lambda r: r["lap"])["lap"]
-        return coaching.lap_findings(session_id, main, ref), main, ref
-    except Exception as exc:
-        return f"Corner telemetry unavailable: {exc}"
-
-
 def _layer1_corner(ctx: ToolContext, pct: float | None) -> dict[str, Any]:
     """The Layer-1 coach's corner findings for the nearest stored corner.
 
@@ -326,10 +293,29 @@ def _layer1_corner(ctx: ToolContext, pct: float | None) -> dict[str, Any]:
     in any deployment that is not recording; that is reported, never papered over.
     """
     session_id = ctx.extras.get("session_id") or ctx.state.session.session_id
-    pair = layer1_lap_pair(ctx.extras.get("coaching"), ctx.extras.get("repo"), session_id)
-    if isinstance(pair, str):
-        return {"available": False, "unavailable": pair}
-    findings, main, ref = pair
+    coaching, repo = ctx.extras.get("coaching"), ctx.extras.get("repo")
+    if coaching is None or repo is None or not session_id:
+        return {
+            "available": False,
+            "unavailable": "No stored session is attached, so no corner telemetry to read.",
+        }
+    from rtv.coaching.features import comparable_laps  # pulls in the store
+
+    try:
+        laps = comparable_laps(repo.get_laps(session_id), ctx.state.player.lap)
+        if len(laps) < 2:
+            return {
+                "available": False,
+                "unavailable": (
+                    f"Session {session_id} has fewer than two clean timed laps after lap 1."
+                ),
+            }
+        # The latest clean lap against the best one, of those driven so far.
+        ref = min(laps, key=lambda r: r["lap_time"])["lap"]
+        main = [r["lap"] for r in laps if r["lap"] != ref][-1]
+        findings = coaching.lap_findings(session_id, main, ref)
+    except Exception as exc:
+        return {"available": False, "unavailable": f"Corner telemetry unavailable: {exc}"}
 
     length = findings.lap_length_m or 0.0
     corners = findings.corners
@@ -375,6 +361,35 @@ def _layer1_corner(ctx: ToolContext, pct: float | None) -> dict[str, Any]:
     }
 
 
+def _recent_time_loss(ctx: ToolContext) -> dict[str, Any] | None:
+    """Where the last few clean laps lose time (:meth:`CoachingService.time_loss`), compacted.
+
+    The same analysis that answers "where am I losing time?" from a template, so an agent
+    asked "why?" starts from the corner the driver was just told about.
+    """
+    session_id = ctx.extras.get("session_id") or ctx.state.session.session_id
+    try:
+        loss = ctx.extras["coaching"].time_loss(
+            session_id, before_lap=ctx.state.player.lap
+        )
+    except Exception as exc:  # no coaching service, or no usable telemetry: 'telemetry' says so
+        log.debug("No recent time loss for %s: %s", session_id, exc)
+        return None
+    if loss is None or not loss.laps:
+        return None
+    return {
+        "laps": loss.laps,
+        "ref_lap": loss.ref_lap,
+        "whole_lap_s": round(loss.net_s, 4),
+        "outside_corners_s": round(loss.elsewhere_s, 4),
+        "corners": [
+            {"label": c.label, "name": c.name, "loss_s": round(c.loss_s, 4), "reason": c.reason}
+            for c in loss.corners[:3]
+            if c.loss_s > 0
+        ],
+    }
+
+
 def _get_corner_detail(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
     pct = _target_pct(ctx, args)
     out: dict[str, Any] = {
@@ -389,6 +404,9 @@ def _get_corner_detail(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]
             "No corner was named and the trigger carries no lap distance, so this "
             "covers the whole lap."
         )
+        recent = _recent_time_loss(ctx)
+        if recent is not None:
+            out["recent_time_loss"] = recent
     return out
 
 
