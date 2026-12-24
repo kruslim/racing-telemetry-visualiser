@@ -7,7 +7,6 @@ import time
 
 import pytest
 
-from rtv.coaching.models import CornerLoss, TimeLoss
 from rtv.pitwall.activity import ActivityLog
 from rtv.pitwall.agents import STRATEGIST
 from rtv.pitwall.agents.strategist import PitCall
@@ -21,7 +20,6 @@ from rtv.pitwall.framework import (
 )
 from rtv.pitwall.orchestrator import PitwallOrchestrator
 from rtv.pitwall.provider import KimiProvider, ProviderResponse, ScriptedProvider
-from rtv.pitwall.questions import answer_time_loss
 from rtv.pitwall.radio import RadioFeed
 from rtv.racestate.engine import RaceStateEngine
 from rtv.racestate.models import EventType, RaceEvent, RaceState, Severity
@@ -247,15 +245,3 @@ async def test_a_question_is_answered_beside_the_agents_routine_run():
     ends = {r["run_id"]: r for r in log.history() if r["kind"] == "run_end"}
     assert len(starts) == 2 and {k: r["event_key"] for k, r in ends.items()} == starts
     assert [r["data"]["turns"] for r in ends.values()] == [1, 1]
-
-
-def test_the_time_loss_answer_places_an_unnamed_corner():
-    """#80 and #81 merged side by side: the answer crashed on a corner's neighbour."""
-    call = answer_time_loss(
-        TimeLoss(
-            ref_lap=4, laps=[5, 6],
-            corners=[CornerLoss("T3", None, 0.3, [0.3, 0.3], near="after Honda corner")],
-            net_s=0.3,
-        )
-    )
-    assert "the corner after Honda corner" in call.spoken_text

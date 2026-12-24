@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from types import SimpleNamespace
-
 import numpy as np
 
+from rtv.coaching.models import CornerLoss, TimeLoss
 from rtv.debrief.board import offs_by_corner
 from rtv.debrief.checks import section_corners
 from rtv.desktop.model.format import corner_words as view_words
@@ -155,10 +154,8 @@ def test_the_debrief_counts_offs_between_corners_where_they_happened():
 
 
 def test_the_instant_answer_says_the_neighbour_not_the_label():
-    corner = SimpleNamespace(
-        label="T4", name=None, near="before MG Corner", net_dt=0.2, diags=[], off_map=False
-    )
-    call = answer_time_loss((SimpleNamespace(corners=[corner]), 3, 9))
+    corner = CornerLoss("T4", None, 0.2, [0.2], near="before MG Corner")
+    call = answer_time_loss(TimeLoss(ref_lap=9, laps=[3], corners=[corner], net_s=0.2))
     assert "the corner before MG Corner" in call.spoken_text and "T4" not in call.spoken_text
 
 
