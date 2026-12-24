@@ -29,6 +29,7 @@ import numpy as np
 from rtv.coaching.features import CoachingService
 from rtv.coaching.race_sheet import GRID, RaceSheetService
 from rtv.store.repository import Repository
+from rtv.tracks.naming import corner_title, corner_words
 
 #: Bumped when the payload changes shape.
 STUDY_SCHEMA = 1
@@ -68,8 +69,10 @@ _NOT_COMPARED = {
 
 def title(segment: dict[str, Any]) -> str:
     """What a driver calls the segment; the same words as the race sheet's row."""
-    name = segment.get("name") or segment.get("label")
-    return name if segment["kind"] == "corner" else f"Run to {name or 'the line'}"
+    called = (segment.get("label"), segment.get("name"), segment.get("near"))
+    if segment["kind"] == "corner":
+        return corner_title(*called)
+    return f"Run to {corner_words(*called) if segment.get('label') else 'the line'}"
 
 
 def _round(metres: float, to: int = 5) -> int:

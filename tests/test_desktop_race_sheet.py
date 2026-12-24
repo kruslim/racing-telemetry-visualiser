@@ -290,7 +290,8 @@ def test_the_window_takes_screens_and_opens_calls_and_corners_on_them(hub, day):
         def open_call(self, call):
             self.shown.append(call)
 
-        def open_corner(self, segment, lap):
+        def open_corner(self, segment, lap, source):
+            assert source["calls"] == []  # nothing on air: the live race's source
             self.shown.append((segment, lap))
 
     window = MainWindow(hub, reduced_motion=True)
@@ -299,9 +300,7 @@ def test_the_window_takes_screens_and_opens_calls_and_corners_on_them(hub, day):
         race, corner, loop = Screen(), Screen(), Screen()
         call = calls.build(RECORDS)[0]
         window.show_screen("debrief")  # the name the old screens use
-        assert window.pages.currentWidget().isAncestorOf(window.review)
-        assert window.tabs.checkedButton().text() == "After the race"
-        window.open_corner("T7")  # no such screen yet: nothing happens
+        assert window.pages.currentWidget() is window.after
         assert window.tabs.checkedButton().text() == "After the race"
 
         window.add_screen("race", race)

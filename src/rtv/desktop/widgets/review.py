@@ -14,8 +14,6 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QHeaderView,
-    QProgressBar,
-    QPushButton,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -23,7 +21,6 @@ from PySide6.QtWidgets import (
 )
 
 from ..model import review
-from ..model import session as session_model
 from ..model.activity import AGENTS
 from ..model.format import (
     NA,
@@ -85,105 +82,6 @@ def fit_height(table: QTableWidget, max_rows: int | None = None) -> None:
     for r in range(rows):
         height += table.rowHeight(r)
     table.setFixedHeight(max(height, 64))
-
-
-class SessionBar(QFrame):
-    """Session and run pickers, Record a run, Import .ibt, status and progress."""
-
-    session_changed = Signal(str)
-    run_changed = Signal(str)
-    record_clicked = Signal()
-    import_clicked = Signal()
-
-    def __init__(self, parent: QWidget | None = None):
-        super().__init__(parent)
-        self.setObjectName("panel")
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(16, 10, 16, 10)
-        row = QHBoxLayout()
-        row.setSpacing(10)
-        row.addWidget(label("Session", "muted"))
-        self.sessions = QComboBox()
-        self.sessions.setMinimumWidth(380)
-        self.sessions.setAccessibleName("Session")
-        row.addWidget(self.sessions)
-        row.addWidget(label("Pitwall run", "muted"))
-        self.runs = QComboBox()
-        self.runs.setMinimumWidth(320)
-        self.runs.setAccessibleName("Pitwall run")
-        row.addWidget(self.runs)
-        row.addStretch(1)
-        self.record = QPushButton("Record a run from the telemetry")
-        self.import_btn = QPushButton("Import .ibt…")
-        self.import_btn.setProperty("role", "primary")
-        row.addWidget(self.record)
-        row.addWidget(self.import_btn)
-        layout.addLayout(row)
-        status = QHBoxLayout()
-        self.status = label("", "muted")
-        self.progress = QProgressBar()
-        self.progress.setRange(0, 1000)
-        self.progress.setTextVisible(False)
-        self.progress.setFixedWidth(240)
-        self.progress.hide()
-        status.addWidget(self.status, 1)
-        status.addWidget(self.progress)
-        layout.addLayout(status)
-        self.sessions.currentIndexChanged.connect(
-            lambda _i: (
-                self.sessions.currentData()
-                and self.session_changed.emit(self.sessions.currentData())
-            )
-        )
-        self.runs.currentIndexChanged.connect(
-            lambda _i: self.runs.currentData() and self.run_changed.emit(self.runs.currentData())
-        )
-        self.record.clicked.connect(self.record_clicked)
-        self.import_btn.clicked.connect(self.import_clicked)
-
-    def set_sessions(self, sessions: list[dict], selected: str | None) -> None:
-        self.sessions.blockSignals(True)
-        self.sessions.clear()
-        if not sessions:
-            self.sessions.addItem("No sessions yet — import an .ibt", None)
-        for s in sessions:
-            when = (s.get("started_at") or "")[:16].replace("T", " ")
-            text = (
-                f"{s.get('label') or s.get('kind')} · {s.get('track_name') or '?'}"
-                f" · {'imported' if s.get('kind') == 'ibt' else 'recorded'} {when}"
-            )
-            self.sessions.addItem(text, s.get("session_id"))
-        if selected:
-            index = self.sessions.findData(selected)
-            if index >= 0:
-                self.sessions.setCurrentIndex(index)
-        self.sessions.setEnabled(bool(sessions))
-        self.record.setEnabled(bool(sessions))
-        self.sessions.blockSignals(False)
-
-    def set_runs(self, runs: list[dict], selected: str | None) -> None:
-        self.runs.blockSignals(True)
-        self.runs.clear()
-        if not runs:
-            self.runs.addItem("No pitwall runs yet — record one", None)
-        for run in runs:
-            # Labelled with its session type: one live session holds practice,
-            # qualifying and race runs (stage 07).
-            self.runs.addItem(session_model.run_label(run), run.get("run_id"))
-        if selected:
-            index = self.runs.findData(selected)
-            if index >= 0:
-                self.runs.setCurrentIndex(index)
-        self.runs.setEnabled(bool(runs))
-        self.runs.blockSignals(False)
-
-    def set_progress(self, text: str, fraction: float | None) -> None:
-        self.status.setText(text)
-        if fraction is None:
-            self.progress.hide()
-        else:
-            self.progress.show()
-            self.progress.setValue(int(max(0.0, min(1.0, fraction)) * 1000))
 
 
 class SummaryPanel(Panel):
