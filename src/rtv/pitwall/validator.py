@@ -129,6 +129,8 @@ class FactSet:
         #: Corner label -> mapped name (or None) for every ``{label, name}`` place the agent
         #: was shown: the live corner map, event places, tool results.
         self.places: dict[str, str | None] = {}
+        #: label -> "after Honda corner", for unnamed corners placed by their neighbour.
+        self.near: dict[str, str] = {}
         #: Where each map label's apex is (lap fraction), to line up Layer-1 labels.
         self.place_pct: dict[str, float] = {}
         #: The corner the triggering event happened at, when its place is on the map.
@@ -150,7 +152,9 @@ class FactSet:
         corner = layer1_corner(payload)
         if corner is not None:
             self.corners.setdefault(corner["label"], corner)
-        for label, name, pct in _walk_places(payload):
+        for label, name, pct, near in _walk_places(payload):
+            if near:
+                self.near[label] = near
             if name or label not in self.places:
                 self.places[label] = name
             if source not in _MAP_SOURCES:
@@ -161,6 +165,12 @@ class FactSet:
             place = payload.get("place")
             if isinstance(place, dict) and not place.get("provisional") and place.get("label"):
                 self.event_corner = str(place["label"])
+                if place.get("off_map"):
+                    # Between corners: its own key, so a corner's name is wrong for it.
+                    self.places.setdefault(self.event_corner, place.get("name"))
+                    self.evidence.add(self.event_corner)
+                    if place.get("near"):
+                        self.near[self.event_corner] = str(place["near"])
         for value in _walk_numbers(payload):
             self._raw.setdefault(value, source)
             for variant in _variants(value):
@@ -587,10 +597,10 @@ _CORNER_WORDS = frozenset({"the", "corner", "turn", "bend", "curve", "hairpin", 
 _MAP_SOURCES = frozenset({"race_state", "previous"})
 
 
-def _walk_places(payload: Any) -> list[tuple[str, str | None, float | None]]:
+def _walk_places(payload: Any) -> list[tuple[str, str | None, float | None, str | None]]:
     """Every ``{label: "T7", name: ...}`` place in ``payload`` (corner map rows, event places),
-    with its lap fraction when it has one."""
-    out: list[tuple[str, str | None, float | None]] = []
+    with its lap fraction and ``near`` phrase when it has them."""
+    out: list[tuple[str, str | None, float | None, str | None]] = []
     stack: list[Any] = [payload]
     while stack:
         item = stack.pop()
@@ -607,7 +617,9 @@ def _walk_places(payload: Any) -> list[tuple[str, str | None, float | None]]:
             ):
                 pct = item.get("lap_dist_pct")
                 pct = float(pct) if _is_number(pct) else None
-                out.append((label, item["name"] or None, pct))
+                near = item.get("near")
+                near = near if isinstance(near, str) and near else None
+                out.append((label, item["name"] or None, pct, near))
             stack.extend(item.values())
         elif isinstance(item, (list, tuple)):
             stack.extend(item)
@@ -636,7 +648,7 @@ def name_issues(
     cited = data.get("corner")
     about = [split_corner(cited)[0] if isinstance(cited, str) and cited.strip() else None]
     about.append(facts.event_corner)
-    names = CornerNames.build(facts.places)
+    names = CornerNames.build(facts.places, near=facts.near)
     for label, other in _layer1_aliases(facts).items():
         names.alias(label, other)
     texts = [("spoken_text", spoken_text or "", True), ("detail_text", detail_text or "", False)]

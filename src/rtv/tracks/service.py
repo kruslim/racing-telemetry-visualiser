@@ -96,7 +96,7 @@ def session_corner_map(repo, session_id: str) -> dict[str, Any]:
     the stored clean laps in lap order: the first two laps whose apexes agree fix the list,
     so the labels are the ones the live events used. With no agreeing pair the fastest clean
     lap's corners are used (``agreed`` False). Returns
-    ``{"lap", "agreed", "corners": [{label, name, lap_dist_pct}]}``; ``corners`` is empty
+    ``{"lap", "agreed", "corners": [{label, name, lap_dist_pct, near?}]}``; ``corners`` is empty
     without two usable channels (``Speed``, ``LapDist``) or a clean lap.
     """
     from rtv.tracks.live import GRID, LiveCornerMap

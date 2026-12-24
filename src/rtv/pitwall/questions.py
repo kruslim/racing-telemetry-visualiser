@@ -37,6 +37,7 @@ from typing import Any
 from rtv.pitwall.callers import DeterministicCaller, TemplateCall
 from rtv.pitwall.framework import RadioMessage, RadioPriority, Trigger
 from rtv.racestate.models import EventType, RaceEvent, RaceState
+from rtv.tracks.naming import corner_words
 
 #: Who answers a question nothing in the table matched.
 DEFAULT_OWNER = "strategist"
@@ -455,7 +456,7 @@ _REF_WORDS = (
 
 def _place(corner: Any) -> str:
     # The name alone: a T label counts RTV's detected corners, not the official turns.
-    return corner.name or corner.label
+    return corner_words(corner.label, corner.name, corner.near)
 
 
 def _cue(diag: Any) -> str:

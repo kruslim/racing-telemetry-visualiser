@@ -792,6 +792,40 @@
    "expect": []
   },
   {
+   "name": "cornerRows names an unnamed corner by its neighbour",
+   "module": "debrief",
+   "fn": "cornerRows",
+   "args": [
+    {
+     "corners": [
+      {
+       "label": "T4",
+       "name": null,
+       "near": "before MG Corner",
+       "net_dt": 0.1,
+       "diags": []
+      }
+     ]
+    }
+   ],
+   "expect": [
+    {
+     "corner": {
+      "label": "T4",
+      "name": null,
+      "near": "before MG Corner",
+      "net_dt": 0.1,
+      "diags": []
+     },
+     "title": "Before MG Corner",
+     "time": "+0.100",
+     "tone": "bad",
+     "text": "",
+     "dt": 0.1
+    }
+   ]
+  },
+  {
    "name": "cornerHead against the best lap",
    "module": "debrief",
    "fn": "cornerHead",

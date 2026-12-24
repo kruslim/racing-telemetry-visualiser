@@ -12,6 +12,7 @@ numbers it is allowed to say out loud.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from rtv.logging import get_logger
@@ -206,6 +207,8 @@ def _target_pct(ctx: ToolContext, args: dict[str, Any]) -> float | None:
         return found
     payload = ctx.event.payload or {}
     place = payload.get("place")
+    if isinstance(place, dict) and place.get("off_map") and place.get("lap_dist_pct") is not None:
+        return float(place["lap_dist_pct"]) % 1.0
     if isinstance(place, dict) and not place.get("provisional"):
         found = _corner_pct(ctx, place.get("label"))
         if found is not None:
@@ -240,6 +243,18 @@ def _corner_pct(ctx: ToolContext, wanted: Any) -> float | None:
     return None
 
 
+def _corner_places(ctx: ToolContext) -> LiveCornerMap:
+    """The engine's own place lookup, rebuilt from the state."""
+    track = ctx.state.track
+    return LiveCornerMap.from_corners(
+        [c.model_dump() for c in track.corners],
+        lap=track.corner_map_lap,
+        buckets=_buckets(ctx),
+        stretches=[s.model_dump() for s in track.stretches],
+        length_m=track.lap_length_m,
+    )
+
+
 def _live_corner_events(ctx: ToolContext, pct: float | None, *, by_bucket: bool) -> dict[str, Any]:
     """What the deterministic detectors saw at this corner during the session.
 
@@ -248,10 +263,7 @@ def _live_corner_events(ctx: ToolContext, pct: float | None, *, by_bucket: bool)
     rule as the engine's event places) unless the caller asked for a bucket by name.
     """
     buckets = _buckets(ctx)
-    track = ctx.state.track
-    mapped = LiveCornerMap.from_corners(
-        [c.model_dump() for c in track.corners], lap=track.corner_map_lap, buckets=buckets
-    )
+    mapped = _corner_places(ctx)
     by_bucket = by_bucket or not mapped.ready
     label = corner_label(pct, buckets) if pct is not None else None
     here = mapped.place(pct) if pct is not None else None
@@ -325,6 +337,13 @@ def _layer1_corner(ctx: ToolContext, pct: float | None) -> dict[str, Any]:
     It needs a *written* session, so it is unavailable during the opening laps and
     in any deployment that is not recording; that is reported, never papered over.
     """
+    place = _corner_places(ctx).place(pct)
+    if place is not None and place.get("off_map"):
+        return {
+            "available": False,
+            "unavailable": "This part of the lap is not at a detected corner, so there are no "
+            "corner findings for it.",
+        }
     session_id = ctx.extras.get("session_id") or ctx.state.session.session_id
     pair = layer1_lap_pair(ctx.extras.get("coaching"), ctx.extras.get("repo"), session_id)
     if isinstance(pair, str):
@@ -352,6 +371,7 @@ def _layer1_corner(ctx: ToolContext, pct: float | None) -> dict[str, Any]:
         "corner": {
             "label": corner.label,
             "name": corner.name,
+            **({"near": corner.near} if corner.near else {}),
             "type": corner.type,
             "distance_m": round(corner.distance, 1),
             "lap_dist_pct": round(corner.distance / length, 4) if length else None,
@@ -380,7 +400,9 @@ def _get_corner_detail(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]
     out: dict[str, Any] = {
         "requested_lap_dist_pct": None if pct is None else round(pct, 4),
         "live": _live_corner_events(
-            ctx, pct, by_bucket=str(args.get("corner") or "").strip().upper().startswith("C")
+            ctx,
+            pct,
+            by_bucket=bool(re.fullmatch(r"C\d+", str(args.get("corner") or "").strip().upper())),
         ),
         "telemetry": _layer1_corner(ctx, pct),
     }

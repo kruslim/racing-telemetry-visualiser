@@ -360,6 +360,35 @@ def test_a_layer1_label_from_another_lap_pair_lines_up_by_position():
     assert not validate_output("T3 Campus: brake earlier.", "", facts, payload).ok
 
 
+def test_an_unnamed_corner_may_be_placed_by_its_named_neighbour():
+    """Phillip Island: T3 (Siberia) has no mapped name; "after Honda corner" places it."""
+    names = CornerNames.build(
+        {"T2": "Honda corner", "T3": None, "T4": None, "T5": "MG Corner"},
+        near={"T3": "after Honda corner", "T4": "before MG Corner"},
+    )
+    assert not names.check("The corner after Honda corner: brake earlier.", ["T3"])
+    assert not names.check("Lift less before MG Corner.", ["T4"])
+    # The neighbour on its own, or on the wrong side, is still the wrong corner.
+    assert names.check("Honda corner: brake earlier.", ["T3"])
+    assert names.check("Brake earlier before Honda corner.", ["T3"])
+    assert names.check("The corner after Honda corner again.", ["T5"])
+
+
+def test_the_pitwall_check_reads_near_from_the_event_place():
+    place = {"label": "T3", "name": None, "near": "after Honda corner",
+             "lap_dist_pct": 0.5, "provisional": False}
+    facts = FactSet()
+    facts.add("race_state", {"track": {"corners": [
+        {"label": "T2", "name": "Honda corner", "lap_dist_pct": 0.431},
+        {"label": "T3", "name": None, "near": "after Honda corner", "lap_dist_pct": 0.4997},
+    ]}})
+    facts.add("event", {"place": place})
+    good = validate_output("Brake earlier at the corner after Honda corner.", "", facts)
+    assert not good.contradictions
+    bad = validate_output("Brake earlier at Honda corner.", "", facts)
+    assert bad.contradictions
+
+
 def test_merged_findings_with_two_numberings_accept_either_name():
     findings = {
         "corners": [
