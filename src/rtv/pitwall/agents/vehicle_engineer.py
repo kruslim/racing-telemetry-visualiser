@@ -22,7 +22,7 @@ from pydantic import Field
 
 from rtv.director.overlay import is_rain
 from rtv.pitwall import tools as T
-from rtv.pitwall.agents.coach import announcement
+from rtv.pitwall.advice import told_by
 from rtv.pitwall.framework import AgentOutput, AgentSpec, RadioMessage, RadioPriority, Trigger
 from rtv.pitwall.questions import question_trigger
 from rtv.pitwall.validity import box_call_rules
@@ -53,12 +53,14 @@ How to read what you are given:
 - A recurring_issue event has already been filtered: it means the same problem at
   the same corner three times inside five laps. Treat it as a pattern, never as a
   single mistake, and quote its occurrence count and corner from the event.
-- You only get a recurring_issue on its repeat (announcement 2 or more): the coach
-  already gave the driver a technique cue for it, and the problem carried on. Do
-  not repeat that cue ("brake earlier", "feed the throttle in"); say what the car
-  is doing (which wheel, how hard, the tyre or brake temperature, the trend) and,
-  only if get_setup_snapshot gave you the setup, what to change at the stop. If
-  you have nothing beyond the coach's cue, finding 'none'.
+- You only get a recurring_issue once the coach has told the driver what to do about
+  it, it is still happening, and there is a stop to come. Technique has not cured
+  it, so your call is the change to the car: read get_setup_snapshot, put the change
+  in setup_note and say it in spoken_text ("still locking the right front into La
+  Source, we'll take the bias back at the stop"). Give no driving instruction. If the
+  setup shows nothing to change, finding 'none', which is not aired.
+- 'already_told' in the event lists the repeated mistakes the driver has been told
+  about. Do not add one of those tips to another call or to an answer.
 - Events that happened somewhere carry a 'place': {label, name, lap_dist_pct,
   provisional}. Name the corner from it: by its name alone when there is one
   ("La Source"), the label ("T4") when name is null. The labels are the post-race
@@ -77,6 +79,8 @@ How to read what you are given:
   planned stop or to the flag ('basis' says which). Use it to judge whether the
   set lasts (and whether the car can run to the planned stop), not to project a
   temperature or pressure.
+- When 'stint' has basis "flag" there is no stop left. Then never mention a stop or a
+  setup change, not in an answer either: the car stays as it is to the flag.
 - car_health_warning carries the sim's own warning bits when it has them. Those
   are the car speaking; a temperature over a configured threshold is us judging.
   Say which it is.
@@ -151,15 +155,17 @@ class EngineerCall(AgentOutput):
 # triggers
 # --------------------------------------------------------------------------
 def _is_car_issue(event: RaceEvent, state: RaceState) -> bool:
-    """A pattern that carried on after the coach's cue is a car question.
+    """A repeated mistake the coach's tip did not cure, with a stop to fix the car at.
 
-    The coach takes the first announcement of a recurring_issue (a technique cue);
-    the detector announces it again only after another full threshold of repeats,
-    and that one is the engineer's: brake bias, diff and tyres. One voice per
-    announcement, so the two never give the same cue on the same lap.
+    Once per stint. With no stop to come the engineer could only repeat the driving
+    tip, so nobody is woken and the Watch card carries it (:mod:`rtv.pitwall.advice`).
     """
-    return event.payload.get("issue") in ("lockup", "wheelspin", "offtrack") and (
-        announcement(event) >= 2
+    told = told_by(event)
+    return (
+        event.payload.get("issue") in ("lockup", "wheelspin", "offtrack")
+        and bool(told)
+        and AGENT_NAME not in told
+        and bool(event.payload.get("car_fix_at_stop"))
     )
 
 
@@ -177,7 +183,7 @@ VEHICLE_ENGINEER_TRIGGERS: tuple[Trigger, ...] = (
     Trigger(
         EventType.RECURRING_ISSUE.value,
         predicate=_is_car_issue,
-        label="the same issue at the same corner, repeatedly",
+        label="a repeated mistake the coach's tip did not cure",
         cooldown_s=45.0,
     ),
     Trigger(

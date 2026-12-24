@@ -20,6 +20,7 @@ from typing import Literal
 from pydantic import Field
 
 from rtv.pitwall import tools as T
+from rtv.pitwall.advice import told_by
 from rtv.pitwall.framework import AgentOutput, AgentSpec, RadioPriority, Trigger
 from rtv.pitwall.questions import question_trigger
 from rtv.racestate.models import EventType, FlagPhase, RaceEvent, RaceState
@@ -52,12 +53,13 @@ How to think:
   yet: say "the same corner" and never turn a bucket into a turn number. Never
   invent a corner name.
 - A recurring_issue's 'corner' field is the bucket it was counted in; its place
-  is what you say. You get the first call on each pattern; if it carries on, the
-  vehicle engineer takes the repeat and looks at the car, so do not hold back the
-  one cue that fixes it.
-- Do not repeat a cue you already gave (YOUR EARLIER CALLS) or one on the RECENT
-  RADIO, from you or the engineer, for the same corner: give a different corner's
-  cue, or theme 'none'.
+  is what you say. You are woken for one only while nobody has told the driver
+  about it, and it will not be said again this stint, so give the cue that fixes it.
+- 'already_told' in the event lists the repeated mistakes the driver has been told
+  about, by whom and on which lap. Never give one of those tips again, in any
+  words. 'not_told_yet' lists the ones nobody has called: on a stint review, take
+  your cue from there first. If neither the list nor the lap times leave anything
+  new to say, theme 'none', which is not aired.
 - get_corner_detail's 'telemetry' half is the deterministic corner analysis:
   minimum speed against a reference lap, brake point, throttle application, time
   lost. Quote those figures; they are measured. When it reports available=false,
@@ -116,27 +118,19 @@ def _is_driving_pattern(event: RaceEvent, state: RaceState) -> bool:
     return event.payload.get("issue") in ("lockup", "wheelspin", "offtrack")
 
 
-def announcement(event: RaceEvent) -> int:
-    """Which call about this issue at this corner a recurring_issue is: 1 = the first.
-
-    Events from before the detector counted announcements carry none and read as 1.
-    """
-    value = event.payload.get("announcement")
-    return value if isinstance(value, int) and not isinstance(value, bool) else 1
-
-
-def _first_call_on_pattern(event: RaceEvent, state: RaceState) -> bool:
-    """The coach takes the first call on a pattern; a repeat goes to the engineer.
-
-    One voice per announcement: in the Phillip Island test both agents took every
-    recurrence and gave the same "brake earlier" cue nine times between them.
-    """
-    return _is_driving_pattern(event, state) and announcement(event) <= 1
+def _untold_pattern(event: RaceEvent, state: RaceState) -> bool:
+    """A repeated mistake nobody has told the driver about yet (:mod:`rtv.pitwall.advice`)."""
+    return _is_driving_pattern(event, state) and not told_by(event)
 
 
 def _under_green(event: RaceEvent, state: RaceState) -> bool:
     """Never coach under a caution: the driver has other things to think about."""
     return state.flags.phase in (FlagPhase.GREEN, FlagPhase.UNKNOWN)
+
+
+def _untold_off(event: RaceEvent, state: RaceState) -> bool:
+    """An off under green at a corner the driver has not just been told about."""
+    return _under_green(event, state) and not told_by(event)
 
 
 def _has_pace_history(event: RaceEvent, state: RaceState) -> bool:
@@ -150,19 +144,18 @@ def _visual_for_coach(event: RaceEvent, state: RaceState) -> bool:
 
 
 COACH_TRIGGERS: tuple[Trigger, ...] = (
-    # The first call on a repeated mistake is a technique cue, so it is the coach's.
-    # If the pattern carries on after that cue, the detector announces it again and
-    # the vehicle engineer takes it (a car question now); the coach never does, so
-    # one pattern gets one voice per announcement rather than a conversation.
+    # One technique cue per repeated mistake: the coach takes it while the driver has
+    # not been told. Afterwards it is only worth airtime as a change to the car, which
+    # is the engineer's.
     Trigger(
         EventType.RECURRING_ISSUE.value,
-        predicate=_first_call_on_pattern,
+        predicate=_untold_pattern,
         label="a repeated mistake at the same corner",
         cooldown_s=120.0,
     ),
     Trigger(
         EventType.OFFTRACK.value,
-        predicate=_under_green,
+        predicate=_untold_off,
         label="off track",
         cooldown_s=90.0,
     ),

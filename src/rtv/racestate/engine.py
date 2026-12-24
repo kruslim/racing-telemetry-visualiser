@@ -1143,6 +1143,11 @@ class RaceStateEngine:
             self._check_alongside(frame, events)
         self._aggregate_recurrence(events, first_new)
 
+    def reopen_recurrence(self, issue: str, corner: str) -> None:
+        """A ``recurring_issue`` reached nobody: report it again at the next repeat."""
+        with self._lock:
+            self._recurrence.reopen(issue, corner)
+
     def _aggregate_recurrence(self, events: list[RaceEvent], first_new: int) -> None:
         """Fold this frame's one-off findings into per-corner recurrence.
 

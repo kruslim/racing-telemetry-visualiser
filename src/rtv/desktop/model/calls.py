@@ -34,6 +34,7 @@ from .format import humanise, integer, is_num, num
 #: Why an agent did not take an event, in the driver's words.
 SKIP_REASONS = {
     "cooldown": "spoke on this moments ago",
+    "already_told": "already told you about this",
     "disabled": "turned off",
     "roster": "not on for this session",
 }

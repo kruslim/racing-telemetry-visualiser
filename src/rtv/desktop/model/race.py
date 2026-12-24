@@ -43,6 +43,9 @@ WATCH_LIMIT = 3
 #: Repeated problems (``recurring_issue``) the watch list shows, in its words. Repeated
 #: offs are already counted from the offtrack events themselves.
 REPEAT_WORDS = {"lockup": "lockups", "wheelspin": "wheelspin"}
+#: A repeated problem stays on the list while it happened on at least this many of the
+#: detector's last ``window_laps`` laps, so a cured one leaves it.
+WATCH_REPEAT_LAPS = 2
 #: The voices whose calls about a place the watch list counts.
 WATCH_VOICES = ("coach", "vehicle_engineer")
 ON_AIR_LIMIT = 8
@@ -402,11 +405,18 @@ def watch(
     """Up to three things to keep an eye on: ``[{title, detail, tone}]``, worst first.
 
     A place makes the list for repeated offs, or for a ``recurring_issue`` lockup or
-    wheelspin there (the detector's own count, newest announcement). The detail says
-    who on the radio has already called it, coach or engineer.
+    wheelspin there that is still going on: the radio gives one tip about it, so this
+    card is where it is followed. The laps come from the pattern and from every single
+    lockup or wheelspin at that place since. The detail says who on the radio has
+    already called it, coach or engineer; an answer to a question is not a call.
+    ``events`` may be in either order.
     """
     state = _d(state)
     places: dict[str, dict] = {}
+    singles = _issue_laps(events)
+    lap_now = _d(state.get("player")).get("lap")
+    if not is_num(lap_now):
+        lap_now = max((lap for laps in singles.values() for lap in laps), default=None)
     for event in events or []:
         kind = _d(event).get("event_type")
         payload = _d(_d(event).get("payload"))
@@ -421,11 +431,16 @@ def watch(
             key, {"title": title, "offs": 0, "incidents": 0, "repeats": {}, "said": []}
         )
         if repeat:
-            entry["repeats"][payload["issue"]] = payload
+            kept = _d(entry["repeats"].get(payload["issue"])).get("last_lap")
+            newest = payload.get("last_lap")
+            if not (is_num(kept) and is_num(newest) and kept > newest):
+                entry["repeats"][payload["issue"]] = payload
         else:
             entry["offs" if kind == "offtrack" else "incidents"] += 1
     names = {key: _d(e).get("name") for key, e in _place_names(events).items()}
     for call in calls or []:
+        if call.event_type == "driver_question":
+            continue
         found = _place(call.payload)
         for line in call.radio:
             if line["agent"] not in WATCH_VOICES or line["status"] not in ("on_time", "late"):
@@ -436,6 +451,13 @@ def watch(
                 if (found and found[0] == key) or (name and name.lower() in text.lower()):
                     entry["said"].append((line["agent"], text))
                     break
+    for key, entry in places.items():
+        for issue, repeat in list(entry["repeats"].items()):
+            what = _repeat_text(issue, repeat, singles.get((issue, key)) or set(), lap_now)
+            if what is None:
+                del entry["repeats"][issue]
+            else:
+                entry["repeats"][issue] = what
     items = []
     ranked = sorted(
         places.values(), key=lambda e: (-e["offs"], -e["incidents"], -len(e["repeats"]))
@@ -448,14 +470,7 @@ def watch(
                 what += f" and {entry['incidents']} incident{'s' if entry['incidents'] > 1 else ''}"
             parts.append(what + " this race")
         for issue in sorted(entry["repeats"]):
-            repeat = entry["repeats"][issue]
-            count, window = repeat.get("occurrences"), repeat.get("window_laps")
-            what = REPEAT_WORDS[issue]
-            if is_num(count):
-                what += f" {integer(count)}x"
-                if is_num(window):
-                    what += f" in {integer(window)} laps"
-            parts.append(what)
+            parts.append(entry["repeats"][issue])
         if not parts:
             continue
         items.append(
@@ -487,6 +502,33 @@ def watch(
         )
     items.sort(key=lambda i: {"bad": 0, "warn": 1}.get(i["tone"], 2))
     return items[:WATCH_LIMIT]
+
+
+def _issue_laps(events: list[dict] | None) -> dict[tuple[str, str], set]:
+    """``{(issue, place label): laps}`` of every single lockup and wheelspin."""
+    out: dict[tuple[str, str], set] = {}
+    for event in events or []:
+        event = _d(event)
+        found = _place(_d(event.get("payload")))
+        if event.get("event_type") in REPEAT_WORDS and found and is_num(event.get("lap")):
+            out.setdefault((event["event_type"], found[0]), set()).add(event["lap"])
+    return out
+
+
+def _repeat_text(issue: str, repeat: dict, singles: set, lap_now: float | None) -> str | None:
+    """``lockups on 4 of the last 5 laps``, or ``None`` once it has stopped."""
+    window, laps = repeat.get("window_laps"), repeat.get("laps")
+    if is_num(window) and is_num(lap_now) and isinstance(laps, list):
+        hit = {lap for lap in {*laps, *singles} if lap_now - window < lap <= lap_now}
+        if len(hit) < WATCH_REPEAT_LAPS:
+            return None
+        return f"{REPEAT_WORDS[issue]} on {len(hit)} of the last {integer(window)} laps"
+    what, count = REPEAT_WORDS[issue], repeat.get("occurrences")
+    if is_num(count):
+        what += f" {integer(count)}x"
+        if is_num(window):
+            what += f" in {integer(window)} laps"
+    return what
 
 
 def _said(said: list[tuple[str, str]]) -> str:

@@ -659,6 +659,30 @@ _REPEATS = [
 ]
 
 
+def _single(issue: str, lap: int, label: str, name: str | None) -> dict:
+    place = {"label": label, "name": name, "lap_dist_pct": 0.42, "provisional": name is None}
+    return {"event_type": issue, "lap": lap, "payload": {"place": place}}
+
+
+def _pattern(issue: str, laps: list[int], label: str, name: str | None) -> dict:
+    event = _repeat(issue, len(laps), label, name)
+    event["payload"] |= {"laps": laps, "last_lap": laps[-1]}
+    return event
+
+
+# The same card late in a race, newest event first as the screens hold them: a pattern
+# still going on is counted up to now, a cured one has left the list (test data).
+_REPEATS_LATE = [
+    _single("lockup", 10, "T2", "Honda corner"),
+    _single("lockup", 9, "T2", "Honda corner"),
+    _single("wheelspin", 9, "T2", "Honda corner"),
+    _pattern("lockup", [4, 6, 7, 8], "T2", "Honda corner"),
+    _pattern("wheelspin", [2, 3, 4], "T2", "Honda corner"),
+    _pattern("lockup", [1, 2, 3], "T5", "MG Corner"),
+    _pattern("lockup", [2, 3, 4], "T2", "Honda corner"),
+]
+
+
 def _race_cases(case) -> list[dict]:
     """The Race screen (model/race.py, shared/race-model.js)."""
     calls = {"$calls": _ref("calls_journal"), "up_to": RACE_NOW}
@@ -675,6 +699,7 @@ def _race_cases(case) -> list[dict]:
         case("race", "watch without calls", "watch", state, _ref("race_events")),
         case("race", "watch of nothing", "watch", None, None),
         case("race", "watch with repeated lockups and wheelspin", "watch", None, _REPEATS),
+        case("race", "watch late in a race", "watch", {"player": {"lap": 10}}, _REPEATS_LATE),
         case("race", "fieldNote at lap 12", "fieldNote", state),
         case("race", "working at lap 12", "working", calls, RACE_NOW),
         case("race", "working of the whole run", "working", {"$calls": _ref("calls_journal")}),

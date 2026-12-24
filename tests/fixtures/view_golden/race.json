@@ -322,6 +322,144 @@
    ]
   },
   {
+   "name": "watch late in a race",
+   "module": "race",
+   "fn": "watch",
+   "args": [
+    {
+     "player": {
+      "lap": 10
+     }
+    },
+    [
+     {
+      "event_type": "lockup",
+      "lap": 10,
+      "payload": {
+       "place": {
+        "label": "T2",
+        "name": "Honda corner",
+        "lap_dist_pct": 0.42,
+        "provisional": false
+       }
+      }
+     },
+     {
+      "event_type": "lockup",
+      "lap": 9,
+      "payload": {
+       "place": {
+        "label": "T2",
+        "name": "Honda corner",
+        "lap_dist_pct": 0.42,
+        "provisional": false
+       }
+      }
+     },
+     {
+      "event_type": "wheelspin",
+      "lap": 9,
+      "payload": {
+       "place": {
+        "label": "T2",
+        "name": "Honda corner",
+        "lap_dist_pct": 0.42,
+        "provisional": false
+       }
+      }
+     },
+     {
+      "event_type": "recurring_issue",
+      "payload": {
+       "issue": "lockup",
+       "occurrences": 4,
+       "window_laps": 5,
+       "place": {
+        "label": "T2",
+        "name": "Honda corner",
+        "lap_dist_pct": 0.42,
+        "provisional": false
+       },
+       "laps": [
+        4,
+        6,
+        7,
+        8
+       ],
+       "last_lap": 8
+      }
+     },
+     {
+      "event_type": "recurring_issue",
+      "payload": {
+       "issue": "wheelspin",
+       "occurrences": 3,
+       "window_laps": 5,
+       "place": {
+        "label": "T2",
+        "name": "Honda corner",
+        "lap_dist_pct": 0.42,
+        "provisional": false
+       },
+       "laps": [
+        2,
+        3,
+        4
+       ],
+       "last_lap": 4
+      }
+     },
+     {
+      "event_type": "recurring_issue",
+      "payload": {
+       "issue": "lockup",
+       "occurrences": 3,
+       "window_laps": 5,
+       "place": {
+        "label": "T5",
+        "name": "MG Corner",
+        "lap_dist_pct": 0.42,
+        "provisional": false
+       },
+       "laps": [
+        1,
+        2,
+        3
+       ],
+       "last_lap": 3
+      }
+     },
+     {
+      "event_type": "recurring_issue",
+      "payload": {
+       "issue": "lockup",
+       "occurrences": 3,
+       "window_laps": 5,
+       "place": {
+        "label": "T2",
+        "name": "Honda corner",
+        "lap_dist_pct": 0.42,
+        "provisional": false
+       },
+       "laps": [
+        2,
+        3,
+        4
+       ],
+       "last_lap": 4
+      }
+     }
+    ]
+   ],
+   "expect": [
+    {
+     "title": "Honda corner: lockups on 5 of the last 5 laps",
+     "detail": "No radio call about it yet.",
+     "tone": "warn"
+    }
+   ]
+  },
+  {
    "name": "fieldNote at lap 12",
    "module": "race",
    "fn": "fieldNote",
