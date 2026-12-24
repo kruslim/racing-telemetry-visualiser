@@ -70,6 +70,10 @@ def run_stats(records: Iterable[dict[str, Any]]) -> dict[str, Any]:
     # B3: supersedes that name their rule (journals before it do not).
     superseded_rules: Counter[str] = Counter()
     superseded_cross = 0
+    # Wall clock of the snapshot behind each call, to re-time a sped-up replay.
+    run_wall: dict[str, float] = {}
+    message_wall: dict[str, float] = {}
+    late_real: int | None = None
 
     for rec in records:
         kind = rec.get("kind")
@@ -81,7 +85,18 @@ def run_stats(records: Iterable[dict[str, Any]]) -> dict[str, Any]:
         run_id = rec.get("run_id")
         if kind == "lifecycle" and data.get("phase") == "start":
             lifecycle = data
-        elif kind == "run_start" and run_id:
+        wall, message_id = rec.get("wall_ms"), data.get("message_id")
+        if isinstance(wall, int | float):
+            if kind == "run_start" and run_id:
+                run_wall[run_id] = wall
+            elif kind == "run_end" and message_id and run_id in run_wall:
+                message_wall[message_id] = run_wall[run_id]
+            elif kind == "template_call" and message_id:
+                message_wall[message_id] = wall
+            elif kind == "radio_late" and message_id in message_wall and data.get("max_age_s"):
+                age_s = (wall - message_wall[message_id]) / 1000.0
+                late_real = (late_real or 0) + (age_s > data["max_age_s"])
+        if kind == "run_start" and run_id:
             run_trigger[run_id] = data.get("trigger") or rec.get("event_key") or "unknown"
             run_agent[run_id] = agent
             if isinstance(data.get("input"), dict):
@@ -112,7 +127,8 @@ def run_stats(records: Iterable[dict[str, Any]]) -> dict[str, Any]:
         has_answered = any("answered" in c for c in sel_calls)
         has_repaired = any("repaired" in v for v in sel_val)
         first = [v for v in sel_val if not v.get("repaired")]
-        repaired = [v for v in sel_val if v.get("repaired")]
+        # An answer repaired by dropping screen text costs no model call: not a repair turn.
+        repaired = [v for v in sel_val if v.get("repaired") and not v.get("trimmed")]
         return {
             "model_calls": len(sel_calls),
             "agent_runs": len(sel_runs),
@@ -153,6 +169,9 @@ def run_stats(records: Iterable[dict[str, Any]]) -> dict[str, Any]:
             "failures_after_repair": (
                 sum(1 for v in repaired if v.get("ok") is False) if has_repaired else None
             ),
+            "detail_trims": sum(1 for v in sel_val if v.get("trimmed")),
+            # Calls sent a second time because the first had stalled.
+            "hedged_calls": sum(1 for c in sel_calls if c.get("hedged")),
             "over_word_limit": sum(1 for v in sel_val if v.get("over_word_limit")),
             "untraceable_numbers": sum(len(v.get("unsupported") or []) for v in sel_val),
             "call_latency": _latency(
@@ -204,6 +223,9 @@ def run_stats(records: Iterable[dict[str, Any]]) -> dict[str, Any]:
         "radio_aired": kinds.get("radio_aired", 0),
         "radio_superseded": kinds.get("radio_superseded", 0),
         "radio_late": optional("radio_late"),
+        # The late calls that would still be late at 1x: ages run on the session clock,
+        # so a 2x replay doubles every second the model takes.
+        "radio_late_real_time": late_real,
         "radio_expired": optional("radio_expired"),
         # Cross-agent decision groups (B3): n/a for journals recorded before them.
         "radio_superseded_cross_agent": superseded_cross if superseded_rules else None,
@@ -275,6 +297,8 @@ _SUMMARY_ROWS: list[tuple[str, Any, str]] = [
         lambda s: _ratio(s["failures_after_repair"], s["repairs"]),
         "",
     ),
+    ("answers fixed by dropping detail", lambda s: s["detail_trims"], ""),
+    ("stalled calls sent twice", lambda s: s["hedged_calls"], ""),
     ("over word limit", lambda s: s["over_word_limit"], ""),
     ("untraceable numbers", lambda s: s["untraceable_numbers"], ""),
     ("median call", lambda s: s["call_latency"]["median_ms"], "ms"),
@@ -289,6 +313,7 @@ _SUMMARY_ROWS: list[tuple[str, Any, str]] = [
     ("radio aired", lambda s: s["radio_aired"], ""),
     ("radio superseded", lambda s: s["radio_superseded"], ""),
     ("radio late", lambda s: s["radio_late"], ""),
+    ("radio late at 1x (real time)", lambda s: s.get("radio_late_real_time"), ""),
     ("radio expired", lambda s: s["radio_expired"], ""),
     ("radio superseded across agents", lambda s: s.get("radio_superseded_cross_agent"), ""),
     ("radio conflicts dropped", lambda s: s.get("radio_conflicts"), ""),

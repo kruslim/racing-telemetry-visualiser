@@ -21,6 +21,7 @@ timer and never per tick. All the continuous mathematics already happened in
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import hashlib
 import inspect
 import time
@@ -36,7 +37,7 @@ from rtv.pitwall import agent_input
 from rtv.pitwall.activity import Tracer, safe_trace, summarize
 from rtv.pitwall.agent_input import SPOKEN_WORD_LIMIT
 from rtv.pitwall.agent_input import as_text as _as_text
-from rtv.pitwall.validator import FactSet, GroundingReport, validate_output
+from rtv.pitwall.validator import FactSet, GroundingReport, split_sentences, validate_output
 from rtv.racestate.derived import agent_payload
 from rtv.racestate.models import EventType, RaceEvent, RaceState
 
@@ -52,13 +53,20 @@ DETAIL_WORD_TARGET = 50
 
 
 def word_slack(limit: int) -> int:
-    """Words over ``spoken_word_limit`` a call may run before it costs a repair turn.
+    """Words over ``spoken_word_limit`` a call may run and still air whole.
 
-    A repair is a second model call, 10 s or more. In the Spa and Phillip Island
-    replays 11 of 24 repairs were for length alone, 8 of them for a 26-word call.
-    A word or two over airs whole; only a call well past the limit is sent back.
+    A second model call costs 10 s or more, and 11 of 24 repairs in the Spa and
+    Phillip Island replays were for length alone. A word or two over airs as it is;
+    a call past the slack loses its last sentences (:func:`fit_spoken`), and only one
+    that is a single long sentence is sent back.
     """
     return max(1, limit // 5)
+
+
+#: Free text the pitwall screen shows and the radio never says.
+SCREEN_ONLY_FIELDS = ("detail_text", "rationale")
+#: Shown on the pitwall screen when no sentence of one of them could be traced.
+DETAIL_WITHHELD = "Detail withheld: it is not traceable to the data."
 
 
 class RadioPriority(StrEnum):
@@ -448,6 +456,23 @@ ANSWER_MAX_AGE_S = 30.0
 POLICY_WITHHELD_SPOKEN = "Call withheld: it contradicts the fuel plan."
 
 
+@dataclass
+class _RunTrace:
+    """The trace state of one run."""
+
+    run: dict[str, Any] | None = None
+    #: run_start fields not yet written, and records held back behind it.
+    start: dict[str, Any] | None = None
+    held: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+
+
+#: Per task, not per runtime: an agent answers the driver while its own routine run is
+#: still going, and each run's records must stay its own.
+_TRACE: contextvars.ContextVar[_RunTrace] = contextvars.ContextVar(
+    "rtv_run_trace", default=_RunTrace()  # noqa: B039 - the idle state, never written to
+)
+
+
 class AgentRuntime:
     """Turns a fired trigger into a validated :class:`RadioMessage`.
 
@@ -467,6 +492,7 @@ class AgentRuntime:
         repair_attempts: int = 1,
         retry_attempts: int = 1,
         retry_backoff_s: float = RETRY_BACKOFF_S,
+        hedge_after_s: float | None = None,
         tracer: Tracer | None = None,
     ) -> None:
         if not spec.model:
@@ -475,12 +501,6 @@ class AgentRuntime:
         #: Optional activity tracer (see :mod:`rtv.pitwall.activity`). Passive:
         #: ``None`` costs one check per step and nothing else.
         self.tracer = tracer
-        #: The run being traced. One agent never overlaps itself (one worker,
-        #: one-slot inbox), so per-instance state is enough.
-        self._trace_run: dict[str, Any] | None = None
-        #: run_start fields not yet written, and records held back behind it.
-        self._pending_start: dict[str, Any] | None = None
-        self._held: list[tuple[str, dict[str, Any]]] = []
         #: Why the last :meth:`match` returned ``None``, for the dispatch trace.
         self.last_skip: str | None = None
         self.provider = provider
@@ -494,6 +514,11 @@ class AgentRuntime:
         #: connection without turning a vendor outage into a queue of stale advice.
         self._retry_attempts = max(0, retry_attempts)
         self._retry_backoff_s = max(0.0, retry_backoff_s)
+        #: Seconds a model call may run before the same request is sent a second time
+        #: and the first usable answer wins; ``None`` or 0 = never (:meth:`_race`).
+        self._hedge_after_s = hedge_after_s if hedge_after_s and hedge_after_s > 0 else None
+        #: Calls that ran long enough to be sent twice.
+        self.hedges = 0
         self._last_fired: dict[str, float] = {}
         self.invocations = 0
         self.refusals = 0
@@ -510,6 +535,8 @@ class AgentRuntime:
         self.tokens: dict[str, int] = {"input_tokens": 0, "output_tokens": 0}
         self.avg_latency_ms: float | None = None
         self._latency_total_ms = 0.0
+        #: Calls behind the average: a hedged pair is one wait but two ``turns``.
+        self._timed_calls = 0
 
     # ---- triggering ------------------------------------------------------
     def match(self, event: RaceEvent, state: RaceState) -> Trigger | None:
@@ -571,7 +598,6 @@ class AgentRuntime:
         """
         self.invocations += 1
         started = time.perf_counter()
-        turns_before = self.turns
         run = self._begin_trace(event, events, radio_history)
         try:
             message = await self._invoke(
@@ -593,10 +619,10 @@ class AgentRuntime:
                 message_id=message.message_id if message is not None else None,
                 priority=message.priority.value if message is not None else None,
                 tools_used=list(message.tools_used) if message is not None else [],
-                turns=self.turns - turns_before,
+                turns=run["turns"],
                 latency_ms=round((time.perf_counter() - started) * 1000.0, 2),
             )
-            self._trace_run = None
+            _TRACE.set(_RunTrace())
         return message
 
     async def _invoke(
@@ -677,7 +703,12 @@ class AgentRuntime:
         report = self._validate(output, facts)
         violation = self._check_policy(output, state, event, injected)
         self._trace_validate(report, repaired=False, policy=violation, output=output)
-        if self._needs_repair(report, violation) and self._repair_attempts > 0:
+        if violation is None and (report.unsupported or report.contradictions):
+            trimmed = self._drop_untraceable_detail(output, facts)
+            if trimmed is not None:
+                output, report = trimmed
+                self._trace_validate(report, repaired=True, output=output, trimmed=True)
+        if self._needs_repair(output, report, violation) and self._repair_attempts > 0:
             repaired = await self._repair(
                 system, messages, ctx, facts, tools_used, report, violation
             )
@@ -689,17 +720,51 @@ class AgentRuntime:
 
         return self._to_message(event, output, report, tools_used, violation)
 
-    def _needs_repair(self, report: GroundingReport, violation: str | None) -> bool:
+    def _needs_repair(
+        self, output: AgentOutput, report: GroundingReport, violation: str | None
+    ) -> bool:
         """Whether the answer is worth a second model call before it airs.
 
-        Anything ungrounded or contradicted always is. Length alone is only when
-        the call runs past :func:`word_slack`: the repair costs more air-time
-        lateness than the extra words cost channel time.
+        Anything ungrounded or contradicted is. A long call is only when it cannot be
+        ended at a sentence (:func:`fit_spoken`), which costs no waiting at all.
         """
         if violation or report.unsupported or report.contradictions:
             return True
-        limit = self.spec.spoken_word_limit
-        return report.word_count > limit + word_slack(limit)
+        return fit_spoken(output.spoken_text, self.spec.spoken_word_limit) is None
+
+    def _drop_untraceable_detail(
+        self, output: AgentOutput, facts: FactSet
+    ) -> tuple[AgentOutput, GroundingReport] | None:
+        """The answer without the screen-only sentences the validator rejects.
+
+        ``detail_text`` and ``rationale`` are never spoken. A fault there is no reason
+        to hold up, or lose, a radio call that is itself sound: the sentence is dropped,
+        which asserts less, never more. The whole answer is validated again, so a fault
+        in the spoken words, the other fields or the call as a whole returns ``None``
+        and goes to the repair turn. The original text stays in the journal (the
+        ``validate`` record's ``output_full``).
+        """
+        fields = [
+            name for name in SCREEN_ONLY_FIELDS if isinstance(getattr(output, name, None), str)
+        ]
+        # Each sentence is judged by itself, so one field's fault never costs another's.
+        bare = output.model_copy(update={"spoken_text": "", **dict.fromkeys(fields, "")})
+        update = {}
+        for name in fields:
+            text = getattr(output, name)
+            if not text.strip():
+                continue
+            kept = []
+            for sentence in split_sentences(text):
+                alone = self._validate(bare.model_copy(update={name: sentence}), facts)
+                if not alone.unsupported and not alone.contradictions:
+                    kept.append(sentence)
+            update[name] = " ".join(kept) or DETAIL_WITHHELD
+        trimmed = output.model_copy(update=update)
+        report = self._validate(trimmed, facts)
+        if report.unsupported or report.contradictions:
+            return None
+        return trimmed, report
 
     def _check_policy(
         self,
@@ -768,9 +833,9 @@ class AgentRuntime:
         """The one place a model is actually called. Counted and timed here."""
         started = time.perf_counter()
         call = None
-        if self._trace_run is not None:
-            self._trace_run["calls"] += 1
-            call = self._trace_run["calls"]
+        if _TRACE.get().run is not None:
+            _TRACE.get().run["calls"] += 1
+            call = _TRACE.get().run["calls"]
             self._trace(
                 "llm_call_start",
                 call=call,
@@ -780,18 +845,19 @@ class AgentRuntime:
             )
         response: Any = None
         error: str | None = None
+        hedge: dict[str, Any] = {}
         try:
-            response = await self.provider.complete(**kwargs)
+            response = await self._race(kwargs, hedge)
             return response
         except Exception as exc:
             error = type(exc).__name__
             raise
         finally:
             elapsed = (time.perf_counter() - started) * 1000.0
-            self.turns += 1
             self._latency_total_ms += elapsed
+            self._timed_calls += 1
             self.last_latency_ms = round(elapsed, 2)
-            self.avg_latency_ms = round(self._latency_total_ms / self.turns, 2)
+            self.avg_latency_ms = round(self._latency_total_ms / self._timed_calls, 2)
             usage = getattr(response, "usage", None) or {}
             for key in ("input_tokens", "output_tokens"):
                 self.tokens[key] += usage.get(key, 0)
@@ -808,10 +874,63 @@ class AgentRuntime:
                     answered=getattr(response, "output", None) is not None,
                     malformed=getattr(response, "malformed", None),
                     **_call_diagnostics(response),
+                    **hedge,
                     input_tokens=usage.get("input_tokens"),
                     output_tokens=usage.get("output_tokens"),
                     cache_read_input_tokens=usage.get("cache_read_input_tokens"),
                 )
+
+    def _count_turn(self) -> None:
+        self.turns += 1
+        run = _TRACE.get().run
+        if run is not None:
+            run["turns"] += 1
+
+    async def _race(self, kwargs: dict[str, Any], hedge: dict[str, Any]) -> Any:
+        """One model call, sent a second time if the first is still out after a while.
+
+        Kimi answers in 6-15 s, but now and then a request stalls: the driver's tyre
+        question took 57 s in one Phillip Island replay and 38 s in the next, while the
+        same recorded requests sent again took 10 s. The late answer comes from the
+        stall, not from the question, so past ``hedge_after_s`` the same request goes
+        out again and the first usable answer wins. If one fails or comes back unusable
+        the other is waited for. Both count as ``turns``: both are billable.
+        """
+        self._count_turn()
+        if self._hedge_after_s is None:
+            return await self.provider.complete(**kwargs)
+        # Its own message list: the loop appends to the original once this returns.
+        frozen = {**kwargs, "messages": list(kwargs["messages"])}
+        tasks = [asyncio.ensure_future(self.provider.complete(**frozen))]
+        try:
+            done, _ = await asyncio.wait(tasks, timeout=self._hedge_after_s)
+            if done:
+                return tasks[0].result()
+            self._count_turn()
+            self.hedges += 1
+            hedge["hedged"] = True
+            log.info(
+                "Agent %s: no answer after %.0f s, sending the call again",
+                self.spec.name, self._hedge_after_s,
+            )
+            tasks.append(asyncio.ensure_future(self.provider.complete(**frozen)))
+            waiting = set(tasks)
+            while waiting:
+                done, waiting = await asyncio.wait(waiting, return_when=asyncio.FIRST_COMPLETED)
+                for i, task in enumerate(tasks):
+                    if task in done and task.exception() is None and _usable(task.result()):
+                        hedge["hedge_winner"] = i + 1
+                        return task.result()
+            # Neither is usable: a real response (its reason feeds the retry) over an error.
+            for task in tasks:
+                if task.exception() is None:
+                    return task.result()
+            return tasks[0].result()
+        finally:
+            for task in tasks:
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
 
     async def _converse(
         self,
@@ -1024,7 +1143,9 @@ class AgentRuntime:
                 "These statements contradict the corner analysis or corner map you were given: "
                 f"{'; '.join(report.contradictions)}."
             )
-        if report.over_word_limit:
+        if report.word_count > self.spec.spoken_word_limit + word_slack(
+            self.spec.spoken_word_limit
+        ):
             problems.append(
                 f"spoken_text is {report.word_count} words; the limit is "
                 f"{self.spec.spoken_word_limit}."
@@ -1053,6 +1174,8 @@ class AgentRuntime:
         events: Sequence[RaceEvent],
         radio_history: Sequence[RadioMessage],
     ) -> dict[str, Any] | None:
+        trace = _RunTrace()
+        _TRACE.set(trace)
         if self.tracer is None:
             return None
         run = {
@@ -1061,11 +1184,12 @@ class AgentRuntime:
             "session_time": event.session_time,
             "tick": event.tick,
             "calls": 0,
+            "turns": 0,
         }
-        self._trace_run = run
+        trace.run = run
         # run_start waits for the model input, which needs the prefetch results;
         # the prefetch tool_call records are held until it is written.
-        self._pending_start = {
+        trace.start = {
             "trigger": event.event_type.value,
             "severity": event.severity.value,
             "model": self.spec.model,
@@ -1075,7 +1199,6 @@ class AgentRuntime:
             ],
             "context_events": len(events),
         }
-        self._held = []
         return run
 
     def _start_run(self, record: dict[str, Any] | None, state: RaceState | None = None) -> None:
@@ -1086,10 +1209,11 @@ class AgentRuntime:
         only holds the agent's slice, and the policy, the validity rule and the eval
         checks read the rest. Journal-only, like ``input``.
         """
-        start, held = self._pending_start, self._held
+        trace = _TRACE.get()
+        start, held = trace.start, trace.held
         if start is None:
             return
-        self._pending_start, self._held = None, []
+        trace.start, trace.held = None, []
         if record is not None:
             start["input"] = record
         if state is not None:
@@ -1099,15 +1223,15 @@ class AgentRuntime:
             self._emit(kind, data)
 
     def _trace(self, kind: str, **data: Any) -> None:
-        if self._trace_run is None:
+        if _TRACE.get().run is None:
             return
-        if self._pending_start is not None:
-            self._held.append((kind, data))
+        if _TRACE.get().start is not None:
+            _TRACE.get().held.append((kind, data))
             return
         self._emit(kind, data)
 
     def _emit(self, kind: str, data: dict[str, Any]) -> None:
-        run = self._trace_run
+        run = _TRACE.get().run
         if run is None:
             return
         safe_trace(
@@ -1128,8 +1252,12 @@ class AgentRuntime:
         repaired: bool,
         policy: str | None = None,
         output: AgentOutput | None = None,
+        trimmed: bool = False,
     ) -> None:
-        extra = {}
+        extra: dict[str, Any] = {}
+        if trimmed:
+            # Repaired by dropping detail sentences, not by a second model call.
+            extra["trimmed"] = True
         if output is not None:
             # The model's own structured answer, before refusal or truncation
             # rewrites it: what an eval replays through today's checks.
@@ -1210,8 +1338,7 @@ class AgentRuntime:
             )
         elif report.over_word_limit:
             limit = self.spec.spoken_word_limit
-            if report.word_count > limit + word_slack(limit):
-                spoken = _truncate_words(spoken, limit)
+            spoken = fit_spoken(spoken, limit) or _truncate_words(spoken, limit)
         if event.event_type is EventType.VISUAL_OBSERVATION:
             # A camera note is seconds old and number-free: it never pre-empts a
             # fuel, flag or traffic call, whatever the agent asked for.
@@ -1253,6 +1380,8 @@ class AgentRuntime:
             "errors": self.errors,
             "retries": self.retries,
             "malformed": self.malformed,
+            # Calls sent a second time because the first had stalled.
+            "hedges": self.hedges,
             "last_latency_ms": self.last_latency_ms,
             "avg_latency_ms": self.avg_latency_ms,
             "input_tokens": self.tokens["input_tokens"],
@@ -1315,6 +1444,30 @@ def _call_diagnostics(response: Any) -> dict[str, Any]:
     if isinstance(stop, str) and stop:
         out["stop_reason"] = stop
     return out
+
+
+def _usable(response: Any) -> bool:
+    """A response the tool loop can go on with: an answer or tool calls."""
+    return getattr(response, "output", None) is not None or bool(
+        getattr(response, "tool_calls", None)
+    )
+
+
+def fit_spoken(text: str, limit: int) -> str | None:
+    """``text`` as it airs: whole within the slack, else its leading whole sentences.
+
+    An engineer leads with the call, so what goes is the tail. ``None`` when the first
+    sentence is too long by itself: that one cannot be ended early without cutting it.
+    """
+    longest = limit + word_slack(limit)
+    if len(text.split()) <= longest:
+        return text
+    kept: list[str] = []
+    for sentence in split_sentences(text):
+        if len(" ".join([*kept, sentence]).split()) > longest:
+            break
+        kept.append(sentence)
+    return " ".join(kept) or None
 
 
 def _truncate_words(text: str, limit: int) -> str:

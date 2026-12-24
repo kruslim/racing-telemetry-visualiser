@@ -274,6 +274,7 @@ class CoachingService:
                     per_lap_s=per_lap,
                     reason=reason,
                     reason_lap=reason_lap,
+                    near=next((c.near for c in by_lap.values() if c.near), None),
                 )
             )
         out.corners.sort(key=lambda c: -c.loss_s)
