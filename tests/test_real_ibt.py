@@ -547,3 +547,13 @@ def test_the_race_sheet_of_the_real_race(client):
     assert laps[2]["split"][campus] - usual == pytest.approx(1.9, abs=0.4)
     assert laps[8]["split"][campus] - usual == pytest.approx(2.1, abs=0.4)
     assert laps[12]["kind"] == "in" and laps[13]["kind"] == "out"
+
+
+def test_tyre_temperatures_are_dated_to_the_stop(client):
+    """The carcass channels change once in this race, in the pit box: never steady, just old."""
+    _replayed(client)
+    tyres = client.get("/api/v1/racestate").json()["tyres"]
+    assert tyres["temps_live"] is False
+    assert tyres["temps_read_lap"] == OUT_LAP
+    assert tyres["temps"]["LF"] == pytest.approx(82.3, abs=0.1)
+    assert tyres["temp_trend"] == {} and tyres["pressure_trend"]
