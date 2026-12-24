@@ -725,7 +725,7 @@ One object, versioned by `version` (monotonic per update) and stamped with
 | `player` | `lap`, `position`, `lap_dist_pct`, `speed`, `last/best_lap_time`, `on_pit_road`, `track_surface`, `incidents`, `stint`, `laps_on_tyres`, `stint_start_lap` | player scalars |
 | `fuel` | `level`, `level_pct`, `capacity`, `per_lap`, `per_lap_std`, `samples`, `laps_remaining`, `laps_to_finish`, `fuel_to_finish`, `margin_l`, `margin_laps`, `pit_window_earliest_lap`, `pit_window_latest_lap`, `window_open` | `FuelLevel`, `FuelLevelPct` |
 | `tyres` | `temps{}`, `pressures{}`, `temp_trend{}`, `pressure_trend{}`, `stint_laps` | `{LF,RF,LR,RR}tempCM` / `pressure`, or flattened `TyrePressure_0..3` |
-| `car_health` | `oil_temp`, `water_temp`, `oil_pressure`, `fuel_pressure`, `voltage`, `tow_time`, `engine_warnings[]` | health scalars + `EngineWarnings` |
+| `car_health` | `oil_temp`, `water_temp`, `oil_pressure`, `fuel_pressure`, `voltage`, `tow_time`, `engine_running`, `engine_warnings[]` | health scalars + `EngineWarnings` + `RPM` |
 | `conditions` | `air_temp`, `track_temp`, `humidity`, `wind_*`, `track_wetness`, `air_temp_trend`, `track_temp_trend` | weather scalars |
 | `capabilities` | one bool per group + `missing[]` | probed once per catalog bind |
 | `metrics` | `frames`, `events`, `last/avg/max_update_ms` | engine self-timing |
@@ -833,8 +833,8 @@ lead time a strategist needs.
 **Latching.** Continuous detectors (lockup, wheelspin, blue flag, traffic) fire
 once per episode: they re-arm only after the condition clears, with a cooldown
 floor. Edge detectors (pit, off-track, incident, lap, flag) are naturally
-one-shot. `tyre_out_of_band` and `car_health_warning` latch by **measure**, so an
-oil warning after a water one still fires; the tyre latch re-arms on new rubber.
+one-shot. `tyre_out_of_band` latches by **measure** and `car_health_warning` by
+**measure or warning bit**, so an oil warning after a water one still fires; the tyre latch re-arms on new rubber.
 
 The last four rows were added in stage 3 and are all **aggregates**: they exist so
 an agent is never woken by a single observation. See "Deterministic aggregation"
@@ -1577,6 +1577,15 @@ which are normal driving. Then a tow (`PlayerCarTowTime > 0`, the closest thing 
 a damage channel this catalog has), then oil/water over their configured limits.
 The payload says which it was, so the engineer can distinguish "the car is telling
 us" from "we think", and the prompt requires it to.
+
+The stalled and oil/fuel pressure bits need interpreting first, because the sim
+raises them whenever the engine is not turning (`racestate/engine_warnings.py`).
+A pressure bit counts only while the engine turns (RPM at least 0.8 of the car's
+idle). A stall lasts until the revs are back, and is a fault only where the engine
+should be running: not in the pit stall or garage, not after the player's flag, not
+before the first start-up. Either must hold for 1 s, so a rev dip in a spin stays
+quiet. `car_health.engine_warnings` holds the result, so the Car card and
+`get_car_health` agree with the radio; `engine_running` says whether the engine is on.
 
 ### Traffic
 
