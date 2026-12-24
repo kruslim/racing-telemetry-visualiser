@@ -3,21 +3,24 @@
 The header says which track, car and lap this is and switches between the screens; each
 answers one question. ``race``: what matters right now. ``after``: where did the time go
 and what do I work on. ``cockpit``: the one thing to know while driving, in big text; F11
-or "Full screen" shows it without the header, and Esc brings the header back. ``loop``: how
-was this call made; it has no tab, because it is opened from a call. Everything that is not
-about the race (AI controls, the radio window, Diagnostics, the API docs) is behind "More".
+or "Full screen" shows it without the header, and Esc brings the header back. ``corner``:
+what did I do in this corner. ``loop``: how was this call made. The last two have no tab,
+because they are opened from another screen. Everything that is not about the race (AI
+controls, the radio window, Diagnostics, the API docs) is behind "More".
 
 A screen is a widget added with :meth:`MainWindow.add_screen`; what it needs from the
 window it may define:
 
 * ``call_opened = Signal(object)`` with a ``model.calls.Call``: opens that call.
 * ``corner_opened = Signal(str, object)`` with a segment id and a lap or ``None``: opens the
-  ``corner`` screen, when there is one, through its ``open_corner(segment_id, lap)``.
+  ``corner`` screen through its ``open_corner(segment_id, lap, source)``.
+* ``call_source()`` -> ``{session_id, run_id, sheet, calls}``: the race the screen shows, for
+  the screens it opens. Without it that is the live one.
 * ``open_call(call)`` on the ``loop`` screen shows one call; without it the call goes to the
   Diagnostics drawer.
 
-Race, After the race and the call screen still show the views of the previous design, in
-their own dark stylesheet, until each is replaced.
+Race, the call screen and the detail screen (``detail``, opened from After the race) still
+show the views of the previous design, in their own dark stylesheet, until each is replaced.
 """
 
 from __future__ import annotations
@@ -41,11 +44,14 @@ from ..theme import palette as pl
 from ..theme.look import look, old_look, wear_old_look
 from ..widgets.common import label
 from ..widgets.dialogs import AiControls
+from .after_view import AfterView
 from .cockpit_view import CockpitView
+from .corner_view import CornerView
 from .diagnostics import DiagnosticsDrawer
 from .hub import Hub
 from .live_view import LiveView
 from .pitwall_view import PitwallView
+from .race_choice import RaceChoice
 from .radio_window import RadioWindow
 from .review_view import ReviewView
 
@@ -87,11 +93,23 @@ class MainWindow(QMainWindow):
         self.screens: dict[str, QWidget] = {}
         self._tabs_by_key: dict[str, QPushButton] = {}
         self._page_of: dict[str, QWidget] = {}
+        self._key = "race"
+        self._corner_from = "after"  # the screen One corner was opened from
         self.live = LiveView(hub, reduced_motion=reduced_motion)
         self.pitwall = PitwallView(hub)
-        self.review = ReviewView(hub, embedded=embedded)
+        self.choice = RaceChoice(hub, self, embedded=embedded)
+        self.after = AfterView(hub, self.choice)
+        self.corner = CornerView(hub, embedded=embedded)
+        self.review = ReviewView(hub, self.choice, embedded=embedded)
         self.add_screen("race", self.live, tab="Race", page=old_look(self.live))
-        self.add_screen("after", self.review, tab="After the race", page=old_look(self.review))
+        self.add_screen("after", self.after, tab="After the race")
+        self.add_screen("corner", self.corner)
+        self.add_screen("detail", self.review, page=old_look(self.review))
+        self.review.attach_diagnostics(self.diagnostics)
+        self.after.detail_opened.connect(self.open_detail)
+        self.after.source_changed.connect(self._title)
+        self.review.back.connect(lambda: self.show_screen("after"))
+        self.corner.back.connect(lambda: self.show_screen(self._corner_from))
         self.cockpit = CockpitView(hub)
         self.add_screen("cockpit", self.cockpit, tab="Cockpit")
         self.add_screen("loop", self.pitwall, page=old_look(self.pitwall))
@@ -176,7 +194,12 @@ class MainWindow(QMainWindow):
         self.night_button.setAccessibleName(f"Switch to the {other.lower()} colours")
 
     def _title(self) -> None:
-        place, where = shell.header(self.hub.state, self.hub.sheet_data)
+        source = self._source(self._key)
+        live = ((self.hub.state or {}).get("session") or {}).get("session_id")
+        if source and source.get("sheet") and source.get("session_id") != live:
+            place, where = shell.recorded(source["sheet"])
+        else:
+            place, where = shell.header(self.hub.state, self.hub.sheet_data)
         self.place.setText(place)
         self.where.setText(where)
 
@@ -217,7 +240,12 @@ class MainWindow(QMainWindow):
             signal.connect(self.open_call)
         signal = getattr(widget, "corner_opened", None)
         if signal is not None:
-            signal.connect(self.open_corner)
+            signal.connect(lambda i, lap, k=key: self.open_corner(i, lap, k))
+
+    def _source(self, key: str) -> dict | None:
+        """The race the screen shows, when it can show another one than the race on air."""
+        ask = getattr(self.screens.get("after" if key == "detail" else key), "call_source", None)
+        return ask() if callable(ask) else None
 
     def screen(self, key: str) -> QWidget:
         return self.screens[OLD_KEYS.get(key, key)]
@@ -228,6 +256,8 @@ class MainWindow(QMainWindow):
             self.set_full(False)
         self.full_button.setVisible(key == "cockpit")
         self.pages.setCurrentWidget(self._page_of[key])
+        self._key = key
+        self._title()
         button = self._tabs_by_key.get(key)
         # A screen without a tab leaves no tab marked: none of them is what is shown.
         self.tabs.setExclusive(False)
@@ -271,12 +301,32 @@ class MainWindow(QMainWindow):
         self.diagnostics.show_call(call)
         self.diagnostics_action.setChecked(True)
 
-    def open_corner(self, segment_id: str, lap: object = None) -> None:
-        """Show one part of the track, on ``lap`` when one is given."""
+    def open_corner(self, segment_id: str, lap: object = None, opener: str = "race") -> None:
+        """Show one part of the track, on ``lap`` when one is given.
+
+        The race it is about is the one the ``opener`` screen shows (its ``call_source()``:
+        ``session_id``, ``run_id``, ``sheet``, ``calls``), else the live one. Back returns there.
+        """
         show = getattr(self.screens.get("corner"), "open_corner", None)
-        if callable(show):
-            show(segment_id, lap)
-            self.show_screen("corner")
+        if not callable(show):
+            return
+        self._corner_from = opener
+        show(segment_id, lap, self._source(opener) or self._live_source())
+        self.show_screen("corner")
+
+    def _live_source(self) -> dict:
+        sheet = self.hub.sheet_data or {}
+        return {
+            "session_id": sheet.get("session_id"),
+            "run_id": sheet.get("run_id"),
+            "sheet": sheet,
+            "calls": self.hub.calls(),
+        }
+
+    def open_detail(self, section: str, lap: int | None = None) -> None:
+        """The detail of the race After the race shows: ``traces``, ``replay`` or ``video``."""
+        self.review.open_detail(section, lap)
+        self.show_screen("detail")
 
     # ---- more ----------------------------------------------------------
     def _app_section(self, server_note: str) -> None:

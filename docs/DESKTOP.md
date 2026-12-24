@@ -129,7 +129,8 @@ The window has a one-line header (track, car, lap) with a tab per screen, a Nigh
 button that is remembered, and a **More** menu for what the race doesn't need: AI
 controls, the radio window, every call of the session, and Diagnostics.
 `MainWindow.add_screen(key, widget, tab=...)` adds a screen or replaces one; a screen
-emits `call_opened(Call)` or `corner_opened(segment_id, lap)` to open another.
+emits `call_opened(Call)` or `corner_opened(segment_id, lap)` to open another, and says
+which race it shows with `call_source()`; without that it is the one on air.
 
 The new screens are built around the **race sheet**: every lap across the top; down the
 side the pace, fuel and the stop, the places that cost time or had an off, and the car.
@@ -148,6 +149,24 @@ A cell says what a lap lost there, a dot that the pit wall spoke.
   `theme/qss.py` belong to the older dark screens described next, which `old_look` keeps
   dark inside the new window until each is replaced.
 
+**After the race** (`views/after_view.py`, words in `model/after.py`): where did the time go
+and what do I work on. The result in one line, the lost time as one bar, the three most
+expensive places, whether the pit wall helped, and the whole race on the race sheet.
+Everything else is one step away: "Another race" (choose, import, run the pit wall over it
+again), the written debrief folded away at the bottom, and links to the detail screen.
+
+**One corner** (`views/corner_view.py`, `model/corner.py`): what did I do there. It shows any
+corner or run of the race sheet on any lap. `rtv.coaching.corner_study`
+(`GET /sessions/{id}/corner-study`) names the cause from the traces and Layer 1's own brake,
+throttle and slowest points: braked twice, too slow, too early, late on the throttle, a lift,
+or where the time went when there is no single mistake. The onboard video, when there is
+one, plays through the corner in step with the chart.
+
+**Detail** (`views/review_view.py`, no tab): one section at a time, two laps compared, the
+replay with its radio, or the onboard video with its visual notes. Still in the older dark
+look. The run summary, the agent audit and the pit wall at the replay cursor are Diagnostics
+sections. `views/race_choice.py` is the race both screens show.
+
 The **Cockpit** (`views/cockpit_view.py`): one thing in big text, to read while driving. F11
 or "Full screen" hides the header, Esc brings it back. With something to do it is that
 instruction on blue ("Box this lap"); otherwise the last lap and how far off your best it
@@ -159,7 +178,7 @@ the Race screen, and comes from the race state alone, so it works with the agent
 
 ## Screens and call strips (December 2026 redesign)
 
-Three older screens, each answering one question, and a drawer:
+Two older screens, each answering one question, and a drawer:
 
 - **Race** (`views/live_view.py`): what matters right now. A header (lap, position,
   time left, last and best lap, flag); the **next action** from the race plan's rules
@@ -175,18 +194,6 @@ Three older screens, each answering one question, and a drawer:
   window.
 - **Pitwall** (`views/pitwall_view.py`): why did they say that. Every call of the
   session as a call strip, filterable by agent.
-- **Debrief** (`views/review_view.py`): what do I work on. A board leads: the result
-  (start and finish place, best and typical lap, the stop, incidents and offs), three
-  things to work on, lap times as seconds off your best (a dot for a lap with an off;
-  click a lap to compare it), the corner table of that lap against your best, and how
-  the pitwall did (calls on air, late, fixed, your questions). The board is
-  `GET /sessions/{id}/debrief/board` (`rtv.debrief.board`): the server picks the three
-  things by fixed rules from the debrief's inputs (most offs at a corner of the session
-  map; the corner that lost most time in the Layer-1 comparison; a steadier or quicker
-  later stint), with no model call. Lap traces and track map, sectors and driver inputs,
-  the replay with the radio, the written debrief and the onboard video fold away below
-  it, one row each. The run summary, the agent audit and the pitwall at the replay
-  cursor are Diagnostics sections.
 - **Diagnostics** (`views/diagnostics.py`, `Ctrl+D`): models, tools, timings, ids and
   connection details, out of the way of the race. `window.diagnostics.add_section(key,
   title, widget)` adds or replaces a section; `show_call(call)` opens one call.
@@ -219,12 +226,14 @@ src/rtv/desktop/
     radio.py           driver threading ("after your message", 45 s)
     vision.py          onboard video sync, visual-note rows, camera lane (docs/VISION.md)
     plan.py            race plan card, revisions, plan lane (stage 08)
-    debrief.py         the Debrief board (header, cards, bars, pitwall card, corner
-                       table) and the written debrief: sections, lap/corner links
+    debrief.py         the written debrief (sections, lap/corner links) and the web
+                       Debrief board's helpers
     calls.py           ← js/shared/call-model.js: journal -> call strips (2026-12 redesign)
     now.py             the one thing to do now: safety, then the stop (Race and Cockpit)
     cockpit.py         the Cockpit: headline, line under it, three facts
     sheet.py           ← js/shared/sheet-model.js: the race sheet
+    after.py           After the race in words: result, bar, what to work on, verdicts
+    corner.py          One corner: headline, axis, strip of laps, the video's state
     shell.py           the window's header line
     race.py            the Race screen: next action, cards, watch list, pitwall column
   client/            Api (QtNetwork REST) and JsonSocket (QtWebSockets, backoff)
@@ -232,7 +241,8 @@ src/rtv/desktop/
                      qss.py for the older dark screens
   widgets/           data-free panels and QPainter drawings
   views/             Hub (sockets, polls, radio, live calls), LiveView (Race),
-                     PitwallView, ReviewView (Debrief), CockpitView, DiagnosticsDrawer,
+                     PitwallView, AfterView, CornerView, ReviewView (detail),
+                     RaceChoice, CockpitView, DiagnosticsDrawer,
                      RadioWindow, MainWindow
   tts.py             QTextToSpeech speaker driven by the audio rules
   voice.py           push-to-talk: key / wheel-button watcher, mic, faster-whisper

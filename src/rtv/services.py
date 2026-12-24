@@ -8,6 +8,7 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
+from rtv.coaching.corner_study import CornerStudyService
 from rtv.coaching.features import CoachingService
 from rtv.coaching.race_sheet import RaceSheetService
 from rtv.config import Settings
@@ -144,6 +145,8 @@ class AppServices:
     #: Time lost per corner and lap over a whole race, plus the race per lap from the
     #: journal (``GET /sessions/{id}/race-sheet``). Always present.
     race_sheet: RaceSheetService | None = None
+    #: What happened in one corner on one lap (``GET /sessions/{id}/corner-study``).
+    corner_study: CornerStudyService | None = None
 
     def close(self) -> None:
         try:
@@ -451,6 +454,7 @@ def build_services(settings: Settings) -> AppServices:
         on_state=on_state,
     )
     imports = ImportJobManager(db, writer, settings)
+    race_sheet = RaceSheetService(repo, coaching)
     return AppServices(
         settings=settings,
         db=db,
@@ -469,7 +473,8 @@ def build_services(settings: Settings) -> AppServices:
         vision=vision,
         on_session_end=hooks,
         debrief=debrief,
-        race_sheet=RaceSheetService(repo, coaching),
+        race_sheet=race_sheet,
+        corner_study=CornerStudyService(repo, coaching, race_sheet),
         segments=segments,
     )
 

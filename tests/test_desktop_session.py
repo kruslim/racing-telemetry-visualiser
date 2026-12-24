@@ -80,14 +80,13 @@ def test_review_runs_are_labelled_with_their_session_type():
     assert run_label(old) == "replay · ? · agents off · incomplete"
 
 
-def test_the_status_strip_and_run_picker_show_it():
+def test_the_status_strip_shows_it():
     pytest.importorskip("PySide6.QtWidgets")
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication, QLabel
 
     app = QApplication.instance() or QApplication([])
     from rtv.desktop.widgets.live import StatusStrip
-    from rtv.desktop.widgets.review import SessionBar
 
     strip = StatusStrip()
     strip.set_lifecycle(
@@ -99,19 +98,8 @@ def test_the_status_strip_and_run_picker_show_it():
     shown = [lab.text() for lab in strip.findChildren(QLabel)]
     assert "RACE · GREEN" in shown and "STANDBY" in shown
     assert any("race roster" in s for s in shown)
-    bar = SessionBar()
-    bar.set_runs(
-        [
-            {"run_id": "a", "source": "live", "session_type": "practice", "session_num": 0},
-            {"run_id": "b", "source": "live", "session_type": "race", "session_num": 2},
-        ],
-        "b",
-    )
-    assert bar.runs.itemText(0).startswith("Practice · live")
-    assert bar.runs.currentText().startswith("Race · live")
     from PySide6.QtCore import QCoreApplication, QEvent
 
-    for widget in (strip, bar):
-        widget.deleteLater()
+    strip.deleteLater()
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     assert app is not None
