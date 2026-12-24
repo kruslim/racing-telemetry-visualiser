@@ -34,7 +34,6 @@ def main(argv: list[str] | None = None) -> int:
     paths.prepare_environment(args.data_dir)
 
     from PySide6.QtCore import Qt
-    from PySide6.QtGui import QFont
     from PySide6.QtWidgets import QApplication, QMessageBox
 
     QApplication.setHighDpiScaleFactorRoundingPolicy(
@@ -48,16 +47,10 @@ def main(argv: list[str] | None = None) -> int:
     from PySide6.QtGui import QIcon
 
     app.setWindowIcon(QIcon(str(Path(__file__).with_name("rtv.png"))))
-    from .theme import tokens
-    from .theme.qss import stylesheet
+    from .theme.look import look
     from .widgets.common import reduced_motion_default
 
-    font = QFont()
-    font.setFamilies(tokens.SANS_FAMILIES)
-    font.setPixelSize(tokens.SIZE_BODY)
-    app.setFont(font)
-    app.setStyle("Fusion")
-    app.setStyleSheet(stylesheet())
+    look().start(app)
 
     embedded = None
     if args.server:
