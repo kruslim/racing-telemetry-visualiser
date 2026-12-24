@@ -316,6 +316,15 @@ class TyreState(BaseModel):
     pressure_change_since_stint_start: dict[str, float] = Field(default_factory=dict)
     temp_change_vs_previous_lap: dict[str, float] = Field(default_factory=dict)
     pressure_change_vs_previous_lap: dict[str, float] = Field(default_factory=dict)
+    #: iRacing refreshes the carcass temperatures only in the pits for some cars. False
+    #: when ``temps`` has stood still while the car was driving, so it is an old reading
+    #: and says nothing about now; the temperature trend and changes are then left empty.
+    #: None until the car has driven long enough to tell.
+    temps_live: bool | None = None
+    #: The lap an old reading was taken on; None when it predates this session.
+    temps_read_lap: int | None = None
+    #: The same in words, for the agents that read this section. None while live.
+    temps_note: str | None = None
 
 
 class CarHealthState(BaseModel):

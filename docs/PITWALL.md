@@ -779,7 +779,7 @@ One object, versioned by `version` (monotonic per update) and stamped with
 | `standings` | `cars[]`, `player_idx`, `gap_basis`, `lap_length_m`, `reference_lap_time` | `CarIdx*` per-car-index arrays |
 | `player` | `lap`, `position`, `lap_dist_pct`, `speed`, `last/best_lap_time`, `on_pit_road`, `track_surface`, `incidents`, `stint`, `laps_on_tyres`, `stint_start_lap` | player scalars |
 | `fuel` | `level`, `level_pct`, `capacity`, `per_lap`, `per_lap_std`, `samples`, `laps_remaining`, `laps_to_finish`, `fuel_to_finish`, `margin_l`, `margin_laps`, `pit_window_earliest_lap`, `pit_window_latest_lap`, `window_open` | `FuelLevel`, `FuelLevelPct` |
-| `tyres` | `temps{}`, `pressures{}`, `temp_trend{}`, `pressure_trend{}`, `stint_laps` | `{LF,RF,LR,RR}tempCM` / `pressure`, or flattened `TyrePressure_0..3` |
+| `tyres` | `temps{}`, `pressures{}`, `temp_trend{}`, `pressure_trend{}`, `stint_laps`, `temps_live`, `temps_read_lap`, `temps_note` | `{LF,RF,LR,RR}tempCM` / `pressure`, or flattened `TyrePressure_0..3` |
 | `car_health` | `oil_temp`, `water_temp`, `oil_pressure`, `fuel_pressure`, `voltage`, `tow_time`, `engine_running`, `engine_warnings[]` | health scalars + `EngineWarnings` + `RPM` |
 | `conditions` | `air_temp`, `track_temp`, `humidity`, `wind_*`, `track_wetness`, `air_temp_trend`, `track_temp_trend` | weather scalars |
 | `capabilities` | one bool per group + `missing[]` | probed once per catalog bind |
@@ -791,6 +791,13 @@ One object, versioned by `version` (monotonic per update) and stamped with
 
 ### Grounding rules worth knowing
 
+- **Old tyre temperatures.** The sim may refresh `{C}tempCM` only in the pits: in both
+  real races replayed so far it never moved on track. When the readings stand still for
+  8 s of driving (`tyre_temp_hold_s`), `temps_live` is False: the temperature trend and
+  changes stay empty, no temperature alarm fires, and `temps_note` / `temps_read_lap` say
+  when the reading was taken. Agents judge the tyres on pressures then and never call
+  the temperatures steady. `None` means the car has not driven long enough to tell: no
+  temperature alarm fires then either.
 - **Gaps.** `gap_basis` names how lap-distance deltas became seconds:
   `"lap_time_pct"` (Δpct × a known lap time — preferred, stable) or
   `"lap_length_speed"` (Δpct × track length ÷ instantaneous speed). With neither

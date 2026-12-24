@@ -437,8 +437,18 @@ def tyre_trend(state: RaceState) -> dict[str, Any]:
             "pressures": axle_split(tyres.pressures, "kpa"),
         },
     }
+    if tyres.temps_live is False:
+        # An old reading: keep it with its date, drop what would describe it as current.
+        out["temps_note"] = tyres.temps_note
+        out["temps_read_lap"] = tyres.temps_read_lap
+        out["axles"].pop("temps")
+        out["since_stint_start"].pop("temp_change_c")
+        out["vs_previous_lap"].pop("temp_change_c")
+        out.pop("temp_trend_c_per_lap")
     if not state.capabilities.tyres:
         out["unavailable"] = "This session's catalog has no tyre channels."
+    elif tyres.temps_live is False and not tyres.pressures:
+        out["unavailable"] = "No live tyre data, so no trend."
     elif not tyres.temp_trend and not tyres.pressure_trend:
         out["unavailable"] = "Fewer than two completed stint laps, so no trend yet."
     return out

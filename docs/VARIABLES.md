@@ -146,7 +146,7 @@ present only on cars with that feature.
 
 | Name | Type | Unit | Description |
 |------|------|------|-------------|
-| {C}tempCL / {C}tempCM / {C}tempCR | f | C | Carcass temp inner/middle/outer (live) |
+| {C}tempCL / {C}tempCM / {C}tempCR | f | C | Carcass temp inner/middle/outer (refreshed only in the pits in the `.ibt` races checked) |
 | {C}tempL / {C}tempM / {C}tempR | f | C | Last-measured tread temps L/M/R |
 | {C}wearL / {C}wearM / {C}wearR | f | % | Tread remaining L/M/R |
 | {C}pressure | f | kPa | Tyre pressure |

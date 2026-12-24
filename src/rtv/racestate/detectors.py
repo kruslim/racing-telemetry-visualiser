@@ -90,6 +90,9 @@ class DetectorConfig:
     tyre_axle_imbalance_c: float = 15.0
     #: Trends need at least this many completed stint laps to mean anything.
     tyre_min_stint_laps: int = 3
+    #: Readings unchanged for this long at speed are old ones (TyreState.temps_live).
+    tyre_temp_hold_s: float = 8.0
+    tyre_temp_min_speed_ms: float = 10.0
 
     # --- car health ------------------------------------------------------
     oil_temp_max_c: float = 130.0
@@ -499,10 +502,14 @@ def detect_tyre_condition(tyres, cfg: DetectorConfig = DEFAULT_CONFIG) -> dict |
     the rest of this package refuses to produce. The relative measures below need
     no per-car knowledge: a 4 C-per-lap climb and a 20 C spread across one axle
     are findings whatever the car is.
+
+    Temperatures the sim has not refreshed since the pits (``temps_live`` False) are
+    left out: a spread measured then is not a finding about the tyres now.
     """
     if tyres is None:
         return None
-    temps, press = dict(tyres.temps), dict(tyres.pressures)
+    temps = {} if tyres.temps_live is False else dict(tyres.temps)
+    press = dict(tyres.pressures)
 
     def _band(values: dict[str, float], lo, hi, measure: str, unit: str):
         worst = None

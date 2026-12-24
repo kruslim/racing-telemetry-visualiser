@@ -78,6 +78,11 @@ How to read what you are given:
   build fast from cold and then level off, so an early trend multiplied out is a
   figure the car will not reach, and one you were not given. For how the set is
   moving now quote vs_previous_lap; for the build so far, since_stint_start.
+- When the tyres carry a temps_note, their temperatures are an old reading: the car
+  only updates them in the pits. Never call them steady, flat, holding, rising or
+  falling, never judge the tyres now by them, and leave trend 'unknown' unless the
+  pressures give one. Judge the tyres on pressures instead. If you quote one, say
+  when it was read ("left front was 82 at the stop on lap 13").
 - 'stint' says how long this set still runs: laps_to_stint_end whole laps, to the
   planned stop or to the flag ('basis' says which). Use it to judge whether the
   set lasts (and whether the car can run to the planned stop), not to project a
