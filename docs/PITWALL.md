@@ -333,17 +333,35 @@ notation, a fraction as a percentage); structured payload fields are exact. Also
 spec's deterministic `policy`. The coach (`AgentSpec.prose_check`) is also held to the
 Layer-1 prose check whenever a `get_corner_detail` result held a corner (A2). On failure: one
 repair turn naming the figures, then a grounded refusal at `info` priority with the blocked
-text kept in `detail_text`. Length alone costs a repair turn only past the limit plus
-`word_slack(limit)` (`limit // 5`: 30 words, 16 for the spotter); a call within the slack
-airs whole and stays `grounded`. `detail_text` is asked for in two or three sentences
-under `DETAIL_WORD_TARGET` (50) words. Both cut air-time lateness: on kimi-k3 a call costs
-about 5 s plus 12 ms per output token, the replays' detail ran to 100-170 words, and 11 of
-24 repairs (each a second call of 10 s or more) were for length alone, 8 of them at 26
-words. Lateness is measured on the session clock, so a 2x replay doubles every model
-second: the Phillip Island F4 replay's 11 of 28 late calls are about 5 at 1x, and Spa
-final's 15 about 4.
+text kept in `detail_text`.
 
-**Radio** (`pitwall/radio.py`). One channel, ordered by `(priority, sequence)`. A newer
+What keeps a call off the late list (a repair turn is a second model call, 10 s or more):
+
+- **Bad screen text is dropped, not repaired.** When the only untraceable figures or
+  contradictions are in `detail_text` or `rationale`, the sentences that hold them go and the call airs
+  (`validate` record with `trimmed`, the original in the first record's `output_full`).
+  A fault in the spoken words, the payload or the policy still gets the repair turn.
+- **Length.** A call within `word_slack(limit)` (`limit // 5`: 30 words, 16 for the
+  spotter) airs whole. Past it, `fit_spoken` ends it at the last whole sentence that fits;
+  only a single over-long sentence is sent back.
+- **Short detail.** `detail_text` is asked for in two or three sentences under
+  `DETAIL_WORD_TARGET` (50) words: output tokens are most of a call's time on kimi-k3.
+- **Stalled calls are sent twice.** Kimi answers in 6-15 s but now and then stalls (57 s
+  and 38 s on the same Phillip Island question; the same requests sent again took 10 s).
+  Past `RTV_PITWALL_HEDGE_AFTER_S` (15) the runtime sends the request again and takes the
+  first usable answer (`llm_call_end` has `hedged` and `hedge_winner`). Both count
+  against the call budget. The SDK's own two silent retries are off for the pitwall, and
+  a call is given up after `RTV_PITWALL_CALL_TIMEOUT_S` (60).
+- **The driver is not queued behind routine work.** A question that reaches an agent in
+  the middle of a run is answered beside that run, and takes no in-flight slot (on Spa one
+  waited 34 s for the strategist's routine plan update).
+- **Fresh snapshot.** A run reads the race state once it has an in-flight slot, not before.
+
+Ages run on the session clock, so a 2x replay doubles every model second.
+`scripts/compare_runs.py` therefore also counts the calls that would be late at 1x.
+
+**Radio** (`pitwall/radio.py`). One channel, ordered by priority, then answers
+to the driver, then the call that goes stale soonest, then sequence. A newer
 non-critical message with the same `(agent, subject)` supersedes a queued one; a critical
 message is never superseded. Subjects of different agents that answer one decision share a
 group (`pitwall/decisions.py`, appendix B3: `pit_stop` = the strategist's calls plus the
@@ -798,7 +816,7 @@ except for flag changes which render as `flag_change:<phase>`.
 | `stint_lap_milestone` | info | every N green laps on the current set | `stint`, `laps_on_tyres`, `every`, `lap_time` |
 | `rival_pitted` | advisory | a nearby car's `CarIdxOnPitRoad` goes false→true | `car_idx`, `position`, `gap_to_player` |
 | `blue_flag` | advisory | a car ≥0.7 laps up is closing within 2.5 s | `car_idx`, `gap`, `laps_ahead` |
-| `recurring_issue` | advisory | *N* of the same issue at the same corner inside *W* laps | `issue`, `corner`, `occurrences`, `announcement`, `laps[]`, `worst_slip` |
+| `recurring_issue` | advisory | *N* of the same issue at the same corner inside *W* laps | `issue`, `corner`, `occurrences`, `laps[]`, `worst_slip` |
 | `tyre_out_of_band` | advisory | a tyre measure leaves its band (see stage 3) | `measure`, `corner`, `value`, `threshold` |
 | `car_health_warning` | critical / advisory | an engine warning bit, a tow, or oil/water over the limit | `measure`, `warnings[]`, `value`, `threshold` |
 | `traffic_close` | advisory | a car is inside the gap threshold *and* closing | `car_idx`, `gap`, `side`, `closing_rate_s_per_s` |
@@ -1643,7 +1661,7 @@ so flattening them into a fixed schema would either drop fields or invent them.
 
 | Trigger | Predicate | Cooldown |
 |---|---|---|
-| `recurring_issue` | issue in {lockup, wheelspin, offtrack}, repeat only (`announcement` ≥ 2) | 45 s |
+| `recurring_issue` | issue in {lockup, wheelspin, offtrack}, the coach's tip did not cure it, and the car can be changed at a stop still to come (`told_by`, `car_fix_at_stop`) | 45 s |
 | `tyre_out_of_band` | — | 60 s |
 | `car_health_warning` | — | 30 s |
 | `pit_entry` | only when tyre data exists | 0 s |
@@ -1685,8 +1703,8 @@ mentioned is refused.
 
 | Trigger | Predicate | Cooldown |
 |---|---|---|
-| `recurring_issue` | issue in {lockup, wheelspin, offtrack}, first call only (`announcement` 1) | 120 s |
-| `offtrack` | under green only | 90 s |
+| `recurring_issue` | issue in {lockup, wheelspin, offtrack}, and nobody has told the driver yet (`told_by` empty) | 120 s |
+| `offtrack` | under green only, and no tip yet for an off at this corner (`told_by` empty) | 90 s |
 | `stint_lap_milestone` | under green, at least 2 laps on the set | 180 s |
 
 Tools: `get_corner_detail`, `get_recent_detector_events`, `get_stint_history`,
@@ -1696,18 +1714,40 @@ Tools: `get_corner_detail`, `get_recent_detector_events`, `get_stint_history`,
 `tyre_management`, `none`}, `corner`, `cue`, `from_telemetry`, `confidence`,
 `rationale`.
 
-The coach and the engineer **split** the `recurring_issue` trigger by
-announcement, one voice per announcement. `CornerRecurrence` numbers each call
-about one issue at one corner in the payload's `announcement` (1 for the first; the
-next comes only after another full threshold of fresh repeats). The first is a
-technique cue, so it is the coach's; if the pattern carries on after that cue, the
-repeat is a car question (brake bias, diff, tyres) and goes to the engineer, whose
-prompt says the coach already gave the cue and not to repeat it. An event with no
-`announcement` (an older journal) reads as the first. Until December 2026 both took
-every announcement: in the Phillip Island F4 test they gave the same "T2 Honda
-lockup, brake earlier" cue nine times between them, often on the same lap. Never
-coaching under a caution is a separate judgement: the driver has other things to
-think about.
+The driver hears **one tip per repeated mistake**, decided by what they were told rather
+than by how often the detector reported it. `rtv.pitwall.advice.AdviceLedger` holds, for
+each issue at each corner, the calls made about it. A call the radio expired or replaced
+before it aired does not count as told. The orchestrator uses it in four places:
+
+1. **Routing.** A `recurring_issue` is stamped with `told_by` and `car_fix_at_stop` before
+   the triggers are matched. Untold, it is the coach's. Told by the coach and still
+   happening, it is the engineer's once, and only when the race plan has a stop to come
+   and the setup is readable: the call is then the change to the car. Otherwise nobody is
+   woken (skip reason `already_told`) and the Watch card carries it.
+2. **Lost reports.** When the agent that owns a report was on cooldown, was displaced from
+   its inbox, failed or was refused, the detector is asked to report the pattern again at
+   its next repeat (`RaceStateEngine.reopen_recurrence`). With agents on, the event log
+   can therefore hold more `recurring_issue` events than with them off.
+3. **Context.** The coach and the engineer see `already_told` and `not_told_yet` in the
+   event payload.
+4. **The channel.** On a `recurring_issue` or a `stint_lap_milestone`, a call that repeats
+   a told tip, an engineer call with no `setup_note`, and a `none` answer are dropped with
+   the reason shown. Answers to the driver, offs and warnings are never held back.
+
+A single off follows the same rule. The first at a corner gets a tip, the third within the
+window gets the `recurring_issue` call, and the offs between and after are not called.
+
+Tips are remembered for the stint. A mistake that stops for longer than the detector's
+window and then returns is untold again. The checks read structured fields only (`theme`,
+`finding`, `corner`), so a tip slipped into the prose of another call is only discouraged
+by the prompt.
+
+Why: in the Phillip Island F4 test both agents took every report and gave the same Honda
+corner lockup tip nine times. A first fix split the reports by number (first to the coach,
+later ones to the engineer). That still aired it four times, because the engineer had no
+stop to change the car at and could only repeat the tip, and it lost the first call on two
+of three patterns to the coach's cooldown. Never coaching under a caution is a separate
+judgement: the driver has other things to think about.
 
 ---
 
@@ -1829,9 +1869,8 @@ Each is a conservative choice made autonomously, per `CLAUDE.md`.
    `measure: "tow"`, so a real damage channel can be added later without a new
    event type.
 6. **The coach shares `recurring_issue` with the engineer** rather than getting
-   triggers of its own. *(Superseded Dec 2026: they now split it by the payload's
-   `announcement`, the coach the first call and the engineer a repeat; see "The
-   agents in detail".)* Two agents on one event costs two calls, which is a real
+   triggers of its own. *(Superseded Dec 2026: the driver gets one tip per
+   repeated mistake; see "The agents in detail".)* Two agents on one event costs two calls, which is a real
    cost; but "your brake bias is wrong" and "brake ten metres earlier" are
    different sentences, and collapsing them would have meant one agent owning both
    the car and the driver. The 120 s vs 45 s cooldown split is how the cost is
@@ -2659,6 +2698,8 @@ a breaker. Everything else is reported for the caller to weigh.
 | `RTV_PITWALL_AGENT_FAILURE_LIMIT` | `3` | Consecutive failures before an agent is taken off the air. `0` disables the breaker. |
 | `RTV_PITWALL_MAX_CALLS_PER_SESSION` | `400` | Hard ceiling on billable model calls in one session. `0` = unlimited. |
 | `RTV_PITWALL_RETRY_BACKOFF_S` | `0.5` | Pause before the single retry of a failed model call. |
+| `RTV_PITWALL_HEDGE_AFTER_S` | `15` | Seconds before a model call that has not answered is sent a second time. 0 = never. |
+| `RTV_PITWALL_CALL_TIMEOUT_S` | `60` | Seconds before a model call is given up as failed. |
 | `RTV_PITWALL_DIRECTOR_SCRIPT` | *(empty)* | Path to a `ScenarioScript` JSON. Loaded and **validated** at boot, then bound to `NoopDirector` — which injects nothing. |
 
 ---

@@ -3,7 +3,9 @@
 Several agents will be producing messages at once. A driver has one pair of ears,
 so the pitwall has one channel, and that channel needs discipline:
 
-* **Priority then time.** Critical pre-empts whatever is queued behind it.
+* **Priority, then who cannot wait.** Critical pre-empts whatever is queued behind
+  it. Within a priority the driver's answer goes first (they asked and are
+  listening), then the call that goes stale soonest, then the oldest.
 * **Supersede.** Two advisories about the same subject (two pit-window updates,
   two fuel calls) are not two messages -- the newer one replaces the older one
   while it is still queued. Saying a stale pit lap out loud is worse than silence.
@@ -30,6 +32,7 @@ so the pitwall has one channel, and that channel needs discipline:
 from __future__ import annotations
 
 import asyncio
+import math
 import threading
 from collections import deque
 from collections.abc import Callable, Iterator
@@ -448,6 +451,17 @@ class RadioFeed:
             computed_at_session_time=message.computed_at_session_time,
         )
 
+    def withhold(self, message: RadioMessage, reason: str) -> None:
+        """Keep a finished call off the channel: shown as dropped, with why, never queued."""
+        with self._lock:
+            self._seq += 1
+            message.seq = self._seq
+        state = self._air_state()
+        message.air_session_time = (
+            state.session_time if state is not None else message.session_time
+        )
+        self.expire(message, reason)
+
     def expire(self, message: RadioMessage, reason: str, *, age: float | None = None) -> None:
         """Drop a call that is no longer true, and tell every consumer it was dropped.
 
@@ -618,5 +632,14 @@ def _who(message: RadioMessage) -> str:
     return f"{message.agent}'s"
 
 
-def _order_key(message: RadioMessage) -> tuple[int, int]:
-    return (PRIORITY_RANK[message.priority], message.seq)
+def _order_key(message: RadioMessage) -> tuple[int, bool, float, int]:
+    """Priority, answers to the driver, the soonest to go stale, then arrival order."""
+    stale_at = math.inf
+    if message.computed_at_session_time is not None and message.max_age_s is not None:
+        stale_at = message.computed_at_session_time + message.max_age_s
+    return (
+        PRIORITY_RANK[message.priority],
+        message.in_reply_to is None,
+        stale_at,
+        message.seq,
+    )

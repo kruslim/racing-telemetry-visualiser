@@ -35,6 +35,7 @@ agent's state slice as ``injected``.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -44,6 +45,7 @@ from rtv.director.engine import DirectorEngine, NoopDirector
 from rtv.logging import get_logger
 from rtv.pitwall import agent_input, validity
 from rtv.pitwall.activity import ActivityLog, safe_trace
+from rtv.pitwall.advice import TRACKED, AdviceLedger, told_by
 from rtv.pitwall.callers import DeterministicCaller, build_callers
 from rtv.pitwall.framework import (
     ANSWER_MAX_AGE_S,
@@ -112,6 +114,7 @@ class PitwallOrchestrator:
         failure_limit: int = DEFAULT_FAILURE_LIMIT,
         max_calls_per_session: int = DEFAULT_MAX_CALLS,
         retry_backoff_s: float | None = None,
+        hedge_after_s: float | None = None,
         activity: ActivityLog | None = None,
         vision_radio: bool = False,
         autonomous: bool = False,
@@ -146,6 +149,8 @@ class PitwallOrchestrator:
         runtime_kwargs: dict[str, Any] = {}
         if retry_backoff_s is not None:
             runtime_kwargs["retry_backoff_s"] = retry_backoff_s
+        if hedge_after_s is not None:
+            runtime_kwargs["hedge_after_s"] = hedge_after_s
         self.runtimes: dict[str, AgentRuntime] = {
             spec.name: AgentRuntime(
                 spec,
@@ -167,6 +172,10 @@ class PitwallOrchestrator:
         self._sem: asyncio.Semaphore | None = None
         self._inbox: dict[str, asyncio.Queue] = {}
         self._tasks: list[asyncio.Task] = []
+        #: Agents whose worker is in the middle of a run, and the answers to driver
+        #: questions running beside one (:meth:`_answer_now`).
+        self._busy: set[str] = set()
+        self._answers: set[asyncio.Task] = set()
         self._sub = None
         self.dispatched = 0
         self.skipped_busy = 0
@@ -193,6 +202,8 @@ class PitwallOrchestrator:
         #: Each agent's newest model call per subject, newest subject last (D1).
         self._own_calls: dict[str, dict[str, RadioMessage]] = {}
         self._own_lock = threading.Lock()
+        #: Which repeated mistakes the driver has been told about (one tip each).
+        self.advice = AdviceLedger(int(self.tool_config.get("corner_buckets") or 20))
         self._budget_announced = False
         #: Whether a live ``visual_observation`` may wake an agent. Off by
         #: default: a camera note arrives 25-40 s after the moment and is
@@ -270,14 +281,17 @@ class PitwallOrchestrator:
         )
 
     async def stop(self) -> None:
-        for task in self._tasks:
+        tasks = [*self._tasks, *self._answers]
+        for task in tasks:
             task.cancel()
-        for task in self._tasks:
+        for task in tasks:
             try:
                 await task
             except (asyncio.CancelledError, Exception):  # noqa: B014 - shutdown is best effort
                 pass
         self._tasks.clear()
+        self._answers.clear()
+        self._busy.clear()
         self._inbox.clear()
         if self._sub is not None:
             self._sub.close()
@@ -323,15 +337,34 @@ class PitwallOrchestrator:
         queue = self._inbox[name]
         while True:
             event = await queue.get()
+            self._busy.add(name)
             try:
-                message = await self._run_agent(name, event)
-            except asyncio.CancelledError:
-                raise
-            except Exception:  # pragma: no cover - runtime already logs its own
-                log.exception("Agent worker %s failed", name)
-                continue
-            if message is not None:
-                self.publish(message)
+                await self._run_and_publish(name, event)
+            finally:
+                self._busy.discard(name)
+
+    async def _run_and_publish(self, name: str, event: RaceEvent) -> None:
+        try:
+            message = await self._run_agent(name, event)
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # pragma: no cover - runtime already logs its own
+            log.exception("Agent worker %s failed", name)
+            return
+        if message is not None:
+            self._air(message, event)
+
+    def _answer_now(self, name: str, event: RaceEvent) -> None:
+        """Answer the driver beside the run the agent is busy with, not after it.
+
+        On the Spa replay the driver waited 34 s for the strategist to finish a
+        routine plan update before their question was even looked at.
+        """
+        task = asyncio.create_task(
+            self._run_and_publish(name, event), name=f"pitwall-answer-{name}"
+        )
+        self._answers.add(task)
+        task.add_done_callback(self._answers.discard)
 
     # ---- the race director (see rtv.director; scripted only in evals) -------
     def poll_director(self, state: RaceState | None = None) -> list[RaceEvent]:
@@ -568,6 +601,8 @@ class PitwallOrchestrator:
                     }
                 }
             )
+        if event.event_type in TRACKED:
+            event = self.advice.stamp(event, state, self._setup())
         if self._standby_reason is not None:
             # Autonomy holds the model-backed agents only; templates cost nothing.
             self._trace_dispatch(event, [], {}, "standby", templated)
@@ -598,8 +633,16 @@ class PitwallOrchestrator:
             accepted.append(name)
             self.dispatched += 1
             queue = self._inbox.get(name)
-            if queue is not None:
+            if name in self._busy and is_question(event):
+                self._answer_now(name, event)
+            elif queue is not None:
                 self._offer(name, queue, event)
+        if event.event_type in TRACKED and not accepted:
+            if skipped.get("coach") == "cooldown" or skipped.get("vehicle_engineer") == "cooldown":
+                self._unheard(event)
+            else:
+                for name in told_by(event):
+                    skipped.setdefault(name, "already_told")
         self._trace_dispatch(event, accepted, skipped, None, templated)
         if question and not accepted:
             owner = event.payload.get("owner")
@@ -665,6 +708,33 @@ class PitwallOrchestrator:
             **extra,
         )
 
+    def _setup(self) -> Mapping[str, Any]:
+        """The car setup the engineer's tool would show, or ``{}``."""
+        snapshot = getattr(self.engine, "setup_snapshot", None)
+        return snapshot() if snapshot is not None else {}
+
+    def _unheard(self, event: RaceEvent) -> None:
+        """A repeated mistake nobody told the driver about: ask for it again next time.
+
+        Otherwise the detector counts it as reported and stays quiet for another full
+        threshold of repeats.
+        """
+        if event.event_type is not EventType.RECURRING_ISSUE:
+            return
+        reopen = getattr(self.engine, "reopen_recurrence", None)
+        if reopen is not None:
+            reopen(str(event.payload.get("issue")), str(event.payload.get("corner")))
+
+    def _air(self, message: RadioMessage, event: RaceEvent) -> None:
+        """Publish an agent's call, unless it repeats a tip the driver already has."""
+        state = self.engine.snapshot()
+        reason = self.advice.withhold(message, event, state)
+        if reason is not None:
+            self.feed.withhold(message, reason)
+            return
+        self.publish(message)
+        self.advice.record(message, event, state)
+
     def _offer(self, name: str, queue: asyncio.Queue, event: RaceEvent) -> None:
         """Latest-wins hand-off, except that a queued critical event holds its slot."""
         try:
@@ -679,6 +749,7 @@ class PitwallOrchestrator:
         if waiting is not None and _holds_slot(waiting, event):
             queue.put_nowait(waiting)  # a critical event or a question is never displaced
             self.skipped_busy += 1
+            self._unheard(event)
             log.debug("%s busy on a critical event; dropped %s", name, event.key)
             safe_trace(
                 self.activity, "inbox_superseded", agent=name, event_key=event.key,
@@ -687,6 +758,7 @@ class PitwallOrchestrator:
             return
         if waiting is not None:
             self.skipped_busy += 1
+            self._unheard(waiting)
             log.debug("%s superseded queued %s with %s", name, waiting.key, event.key)
             safe_trace(
                 self.activity, "inbox_superseded", agent=name, event_key=event.key,
@@ -696,28 +768,27 @@ class PitwallOrchestrator:
 
     async def _run_agent(self, name: str, event: RaceEvent) -> RadioMessage | None:
         runtime = self.runtimes[name]
-        state = self.engine.snapshot()
-        events = self.engine.bus.history(EVENT_CONTEXT)
-        history = self.feed.history(RADIO_CONTEXT)
-        # Its last call another agent's call kept off the air, shown once.
-        superseded = self.feed.take_superseded(name)
-        # Its own last call per subject, minus the one that note already covers.
-        skip = {n.get("message_id") for n in superseded}
-        previous = [p for p in self.previous_calls(name) if p["message_id"] not in skip]
-        # The director's scripted conditions (eval rehearsals; empty in the app).
-        injected = self.injected_overlay(state)
-        sem = self._sem
-        if sem is None:  # inline use (tests, smoke) without start()
+        # Inline use (tests, smoke) runs without start(), so without a semaphore. A
+        # question takes no slot: the driver is waiting, and there is one of them.
+        slot = None if is_question(event) else self._sem
+        async with slot or contextlib.nullcontext():
+            # Read inside the slot: a run that waited for one starts from the race as
+            # it is now, not as it was when the event was queued.
+            state = self.engine.snapshot()
+            events = self.engine.bus.history(EVENT_CONTEXT)
+            history = self.feed.history(RADIO_CONTEXT)
+            # Its last call another agent's call kept off the air, shown once.
+            superseded = self.feed.take_superseded(name)
+            # Its own last call per subject, minus the one that note already covers.
+            skip = {n.get("message_id") for n in superseded}
+            previous = [p for p in self.previous_calls(name) if p["message_id"] not in skip]
+            # The director's scripted conditions (eval rehearsals; empty in the app).
+            injected = self.injected_overlay(state)
+            event = self.advice.context(name, event, state)
             message = await runtime.invoke(
                 event, state, events=events, radio_history=history, superseded=superseded,
                 previous_calls=previous, injected=injected,
             )
-        else:
-            async with sem:
-                message = await runtime.invoke(
-                    event, state, events=events, radio_history=history,
-                    superseded=superseded, previous_calls=previous, injected=injected,
-                )
         self._record_outcome(name, message is not None)
         if message is not None:
             validity.stamp(
@@ -739,6 +810,8 @@ class PitwallOrchestrator:
             self._reply_unanswered(event, "no_answer")
         if message is not None:
             self._remember_call(message)
+        if message is None or message.refused:
+            self._unheard(event)
         return message
 
     # ---- each agent's own earlier calls (task D1) ---------------------------
@@ -928,7 +1001,7 @@ class PitwallOrchestrator:
         for name in self.dispatch(event, state):
             message = await self._run_agent(name, event)
             if message is not None:
-                self.publish(message)
+                self._air(message, event)
                 messages.append(message)
         return messages
 
@@ -960,7 +1033,7 @@ class PitwallOrchestrator:
                 continue
             message = await self._run_agent(name, event)
             if message is not None:
-                self.publish(message)
+                self._air(message, event)
                 messages.append(message)
         return messages
 
@@ -985,6 +1058,7 @@ class PitwallOrchestrator:
             return
         payload = event.payload or {}
         if kind is EventType.SESSION_START:
+            self.advice.reset()
             self.session_type = payload.get("session_type")
             if self.autonomous:
                 self._set_standby("waiting for the green flag", event, armed_roster=None)
@@ -1161,6 +1235,7 @@ class PitwallOrchestrator:
             caller.reset()
         with self._own_lock:
             self._own_calls.clear()
+        self.advice.reset()
         self.feed.clear()
 
     def healthy(self) -> bool:
