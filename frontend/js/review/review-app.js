@@ -1,17 +1,17 @@
 /**
- * The post-race review, two screens of the December 2026 redesign (as in RTV Desktop):
+ * The post-race review (as in RTV Desktop):
  *
- *   Debrief (?screen=debrief)  what do I work on? The board (/debrief/board: result,
- *                              three things to work on, lap bars), the corner table of
- *                              one lap pair and how the pitwall did; lap traces, replay
- *                              and the race summary fold away underneath.
- *   Pitwall (?screen=pitwall)  why did they say that? The recorded journal folded into
- *                              call strips (shared/call-model.js), the funnel, every
- *                              call across the race and a topic filter.
+ *   ?screen=after    where the time went, what to work on, did the pit wall help, and the
+ *                    race sheet of the whole race (shared/after-model.js, sheet-model.js)
+ *   ?screen=corner   one part of the track, one lap against the best (`segment`, `lap`)
+ *   ?screen=loop     how one call was made (`call`)
+ *   ?screen=calls    every call of the run as strips, with a topic filter
+ *   ?screen=detail   two laps compared, the replay with the radio, the summary
  *
  * The flow graph, agent runs and the agent audit live in the Diagnostics drawer.
  *
- *   /sessions, /laps, /summary          ─► session bar + race summary
+ *   /race-sheet, /corner-study          ─► the race sheet, one corner
+ *   /sessions, /laps, /summary          ─► the menu of races + race summary
  *   /pitwall-runs, /pitwall-log         ─► timeline, flow graph, runs, radio, audit
  *   /pitwall-log/state?t=               ─► the car at the cursor
  *   /compare, /coaching/delta, /trackmap ─► lap traces + map
@@ -23,7 +23,7 @@
  * the live view cannot disagree about what happened.
  *
  * Grouping lives in review-model.js (tested under node); this file is wiring.
- * State lives in the URL (session, run, main, ref, t), never in storage.
+ * State lives in the URL (screen, session, run, main, ref, t), never in storage.
  *
  * Static mode (`?static=<folder>/`, the GitHub Pages export): the same requests are
  * answered from the JSON files scripts/export_session.py wrote (static-data.js maps
@@ -36,21 +36,23 @@ import { Timeline, clock as tlClock } from '../shared/timeline.js';
 import { RunsPanel } from '../live/runs-panel.js';
 import { NA, cornerTitle, humanise, isNum, lapTime, num, signed } from '../pitwall/format.js';
 import { clear, el, setText } from '../pitwall/dom.js';
+import { tempsAge } from '../pitwall/view-model.js';
 import { TraceStack, TrackMap } from './charts.js';
 import { mergeCompare, stateAt, staticBase, staticPlan } from './static-data.js';
 import { build as buildCalls } from '../shared/call-model.js';
 import { filterCalls, cards as funnelCards } from '../shared/pitwall-model.js';
-import { boardHeader, cornerHead, cornerRows, focusCards, lapBars, pitwallStats } from './debrief-model.js';
 import {
-  renderBoardHeader,
-  renderCorners,
-  renderFocus,
-  renderFunnel,
-  renderLanes,
-  renderLapBars,
-  renderStats,
-  renderStrips,
-  renderTopics,
+  headline, helped, lapToOpen, raceLabel, where, workOn,
+} from '../shared/after-model.js';
+import { build as buildSheet, rounds, segmentName } from '../shared/sheet-model.js';
+import { recorded } from '../shared/shell-model.js';
+import { renderHelped, renderWhere, renderWork } from '../views/after.js';
+import { button, wireMenu, wireNight } from '../views/page.js';
+import { RaceSheet, RowStory } from '../views/race-sheet.js';
+import { CornerScreen, LoopScreen } from '../views/screens.js';
+import { cornerHead, cornerRows } from './debrief-model.js';
+import {
+  renderCorners, renderFunnel, renderLanes, renderStrips, renderTopics,
 } from './screens.js';
 import {
   airBadge,
@@ -85,9 +87,30 @@ const TRACE_CHANNELS = [
 const params = new URLSearchParams(window.location.search);
 /** The exported-session folder in static mode, else null (talk to the API). */
 const STATIC = staticBase(params.get('static'));
-const SCREENS = ['debrief', 'pitwall'];
+const SCREENS = ['after', 'corner', 'loop', 'calls', 'detail'];
+/** Names of screens in older links. */
+const OLD_SCREENS = { debrief: 'after', pitwall: 'calls' };
+/** The folds of the detail screen that a link can open. */
+const SECTIONS = { traces: 'more-laps', replay: 'more-replay', summary: 'more-summary' };
+
+/** What the URL says about the screen, apart from which race it shows. */
+function screenOf(query) {
+  const asked = query.get('screen');
+  const screen = OLD_SCREENS[asked] || asked;
+  return {
+    screen: SCREENS.includes(screen) ? screen : 'after',
+    segment: query.get('segment'),
+    lap: query.has('lap') ? Number(query.get('lap')) : null,
+    call: query.get('call'),
+    section: query.get('section'),
+  };
+}
+
 const view = {
-  screen: SCREENS.includes(params.get('screen')) ? params.get('screen') : 'debrief',
+  ...screenOf(params),
+  data: null, // GET /sessions/{id}/race-sheet
+  summary: null,
+  cell: null, // {row, lap} last chosen on the sheet
   topic: params.get('topic') || 'all',
   calls: [],
   board: null,
@@ -103,7 +126,7 @@ const view = {
   t: params.has('t') ? Number(params.get('t')) : null,
   playing: false,
   hasAgents: false,
-  main: params.has('main') ? Number(params.get('main')) : params.has('lap') ? Number(params.get('lap')) : null,
+  main: params.has('main') ? Number(params.get('main')) : null,
   ref: params.has('ref') ? Number(params.get('ref')) : null,
   findings: null,
   mapPoints: [],
@@ -187,21 +210,34 @@ function notice(text) {
   $('app-notice').hidden = !text;
 }
 
+/** The page's address as it stands; `over` overrides the screen. */
+function address(over = {}) {
+  const at = { ...view, ...over };
+  const next = new URLSearchParams();
+  if (STATIC) next.set('static', params.get('static'));
+  if (document.documentElement.classList.contains('night')) next.set('night', '1');
+  if (at.screen !== 'after') next.set('screen', at.screen);
+  if (at.screen === 'corner') {
+    if (at.segment) next.set('segment', at.segment);
+    if (isNum(at.lap)) next.set('lap', String(at.lap));
+  }
+  if (at.screen === 'loop' && at.call) next.set('call', at.call);
+  if (at.screen === 'calls' && at.topic !== 'all') next.set('topic', at.topic);
+  if (at.sessionId) next.set('session', at.sessionId);
+  if (at.runId) next.set('run', at.runId);
+  if (at.screen === 'detail') {
+    if (at.section) next.set('section', at.section);
+    if (isNum(at.main)) next.set('main', String(at.main));
+    if (isNum(at.ref)) next.set('ref', String(at.ref));
+    if (isNum(at.t)) next.set('t', at.t.toFixed(1));
+  }
+  return `${window.location.pathname}?${next}`;
+}
+
 let urlTimer = null;
 function saveUrl() {
   clearTimeout(urlTimer);
-  urlTimer = setTimeout(() => {
-    const next = new URLSearchParams();
-    if (STATIC) next.set('static', params.get('static'));
-    if (view.screen !== 'debrief') next.set('screen', view.screen);
-    if (view.topic !== 'all') next.set('topic', view.topic);
-    if (view.sessionId) next.set('session', view.sessionId);
-    if (view.runId) next.set('run', view.runId);
-    if (isNum(view.main)) next.set('main', String(view.main));
-    if (isNum(view.ref)) next.set('ref', String(view.ref));
-    if (isNum(view.t)) next.set('t', view.t.toFixed(1));
-    window.history.replaceState({}, '', `${window.location.pathname}?${next}`);
-  }, 300);
+  urlTimer = setTimeout(() => window.history.replaceState(window.history.state, '', address()), 300);
 }
 
 function row(cells, className) {
@@ -238,32 +274,14 @@ async function loadSessions(select) {
   } catch (_) {
     view.sessions = [];
   }
-  const box = $('session-select');
-  clear(box);
   if (!view.sessions.length) {
-    box.append(el('option', '', 'no sessions yet: import an .ibt or record one live'));
-    setText($('session-status'), '');
-    renderEmpty();
+    renderAfter();
     return;
-  }
-  for (const s of view.sessions) {
-    const when = (s.started_at || '').slice(0, 16).replace('T', ' ');
-    const label = [s.label, s.track_name || s.track_id, s.kind, when].filter(Boolean).join(' · ');
-    const option = el('option', '', label || s.session_id);
-    option.value = s.session_id;
-    box.append(option);
   }
   const wanted = select || view.sessionId;
   const pick = view.sessions.some((s) => s.session_id === wanted) ? wanted : view.sessions[0].session_id;
-  box.value = pick;
-  await selectSession(pick, { keepUrl: pick === view.sessionId });
-}
-
-function renderEmpty() {
-  clear(q('summary-grid'));
-  q('summary-grid').append(
-    el('div', 'muted', 'Nothing recorded yet. Import an iRacing .ibt file above, or drive with the live poller running.')
-  );
+  // A link without a session means the newest one, on the screen it asks for.
+  await selectSession(pick, { keepUrl: !view.sessionId || pick === view.sessionId });
 }
 
 async function selectSession(sessionId, { keepUrl = false } = {}) {
@@ -273,8 +291,10 @@ async function selectSession(sessionId, { keepUrl = false } = {}) {
     view.main = null;
     view.ref = null;
     view.t = null;
+    if (['corner', 'loop'].includes(view.screen)) view.screen = 'after';
   }
-  setText($('session-status'), 'loading…');
+  view.data = null;
+  renderAfter();
   try {
     view.laps = (await getJson(`/sessions/${sessionId}/laps`)).laps || [];
   } catch (_) {
@@ -282,7 +302,7 @@ async function selectSession(sessionId, { keepUrl = false } = {}) {
   }
   await loadRuns();
   setupLapPickers();
-  await Promise.all([loadRun(), loadLapAnalysis()]);
+  await loadRun();
   saveUrl();
 }
 
@@ -295,33 +315,16 @@ async function loadRuns() {
   }
   view.runs = body.runs || [];
   if (!view.runs.some((r) => r.run_id === view.runId)) view.runId = body.default_run || '';
-  const box = $('run-select');
-  clear(box);
-  if (!view.runs.length) {
-    box.append(el('option', '', 'none recorded'));
-    box.disabled = true;
-  } else {
-    box.disabled = false;
-    for (const run of [...view.runs].reverse()) {
-      const agents = run.has_agents ? `${run.counts.run_start || 0} agent runs` : 'no agents';
-      const option = el('option', '', `${run.source} · ${run.run_id.slice(0, 15)} · ${agents}`);
-      option.value = run.run_id;
-      box.append(option);
-    }
-    box.value = view.runId;
-  }
   const recording = body.recording && body.recording.session_id === view.sessionId;
-  setText(
-    $('session-status'),
-    recording
-      ? 'being recorded right now; reload when it ends'
-      : view.runs.length
-        ? `${view.laps.length} laps · ${view.runs.length} pitwall run${view.runs.length === 1 ? '' : 's'}`
-        : `${view.laps.length} laps · no pitwall run recorded yet`
-  );
+  setText($('session-status'), recording ? 'This race is being recorded right now. Reload when it ends.' : '');
 }
 
 async function loadRun() {
+  view.data = null;
+  view.summary = null;
+  view.cell = null;
+  view.board = null;
+  const sheet = loadSheet();
   const run = view.runs.find((r) => r.run_id === view.runId) || null;
   view.records = [];
   if (run) {
@@ -331,13 +334,14 @@ async function loadRun() {
       );
       view.records = body.records || [];
     } catch (error) {
-      notice(`could not read the pitwall log: ${error.message}`);
+      notice(`The record of the pit wall cannot be read: ${error.message}`);
     }
   }
   view.hasAgents = !!(run && run.has_agents);
   view.calls = buildCalls(view.records);
   view.openCall = null;
   renderPitwall();
+  await sheet;
   loadBoard();
   view.audit = auditRows(view.records);
   view.range = bounds(run, view.laps);
@@ -348,15 +352,16 @@ async function loadRun() {
   setText(
     q('replay-sub'),
     !run
-      ? 'no pitwall run recorded for this session: use "Record a run from the telemetry"'
+      ? 'the pit wall has not run over this race'
       : view.hasAgents
         ? `${run.source} run · ${run.counts.run_start || 0} agent runs · ${run.counts.radio || 0} radio calls`
         : `${run.source} run · race engine only (no agents were running, so no radio)`
   );
-  $('analyse').hidden = !!STATIC;
   renderAuditFilters();
   renderAudit();
+  showScreen();
   await loadSummary();
+  renderAfter();
   const start = view.range ? view.range[0] : 0;
   seek(isNum(view.t) && view.range && view.t >= view.range[0] && view.t <= view.range[1] ? view.t : start);
   drawMarkers();
@@ -372,6 +377,7 @@ async function loadSummary() {
   try {
     const run = view.runId ? `?run=${encodeURIComponent(view.runId)}` : '';
     s = await getJson(`/sessions/${view.sessionId}/summary${run}`);
+    view.summary = s;
   } catch (error) {
     grid.append(el('div', 'muted', `no summary: ${error.message}`));
     return;
@@ -553,9 +559,10 @@ async function loadState(t) {
   const ty = s.tyres || {};
   const flags = s.flags || {};
   clear(grid);
-  const cell = (k, v) => {
+  const cell = (k, v, sub) => {
     const c = el('div', 'state-cell');
     c.append(el('span', 'k', k), el('span', 'v', v));
+    if (sub) c.append(el('span', 'sub', sub));
     grid.append(c);
   };
   cell('lap', isNum(p.lap) ? `${p.lap}` : NA);
@@ -570,7 +577,8 @@ async function loadState(t) {
   const temps = ty.temps || {};
   cell(
     'tyre temps',
-    ['LF', 'RF', 'LR', 'RR'].map((k) => (isNum(temps[k]) ? temps[k].toFixed(0) : '–')).join(' ') || NA
+    ['LF', 'RF', 'LR', 'RR'].map((k) => (isNum(temps[k]) ? temps[k].toFixed(0) : '–')).join(' ') || NA,
+    tempsAge(ty)
   );
   cell('stint', isNum(p.stint) ? `${p.stint} · ${p.laps_on_tyres ?? 0} laps` : NA);
   cell('pit road', p.on_pit_road == null ? NA : p.on_pit_road ? 'yes' : 'no');
@@ -678,7 +686,6 @@ function renderLapTable() {
 
 async function loadLapAnalysis() {
   const { sessionId, main, ref } = view;
-  if (view.board) renderLapBars(q('lap-bars'), q('lap-axis'), lapBars(view.board), main, pickLap);
   setText(q('main-label'), isNum(main) ? `${main}` : NA);
   setText(q('ref-label'), isNum(ref) ? `${ref}` : NA);
   if (!sessionId || !isNum(main) || !isNum(ref)) {
@@ -822,84 +829,221 @@ function highlightCorner(corner, tr) {
     trackMap.setDot(pointAtPct(view.mapPoints, corner.distance / view.lapLength));
   }
   $('more-laps').open = true;
+  drawCanvases();
 }
 
 // --------------------------------------------------------------------------
-// the Debrief board and the Pitwall screen
+// after the race
 // --------------------------------------------------------------------------
+async function loadSheet() {
+  const { sessionId, runId } = view;
+  const run = runId ? `?run=${encodeURIComponent(runId)}` : '';
+  try {
+    const data = await getJson(`/sessions/${sessionId}/race-sheet${run}`);
+    if (view.sessionId === sessionId && view.runId === runId) view.data = data;
+  } catch (error) {
+    if (view.sessionId !== sessionId || view.runId !== runId) return;
+    view.data = {};
+    notice(`The race sheet is not available: ${error.message}`);
+  }
+}
+
+/** The board knows one thing the sheet does not: what already went well. */
 let boardSeq = 0;
 async function loadBoard() {
   const mine = ++boardSeq;
   view.board = null;
   if (view.runId) {
     try {
-      view.board = await getJson(
+      const board = await getJson(
         `/sessions/${view.sessionId}/debrief/board?run=${encodeURIComponent(view.runId)}`
       );
+      if (mine === boardSeq) view.board = board;
     } catch (_) {
-      view.board = null;
+      /* the page stands without it */
     }
   }
   if (mine !== boardSeq) return;
-  renderBoard();
-  // The board names the best lap: compare against it unless the URL chose a pair.
-  if (view.board && isNum(view.board.compare_lap) && isNum(view.board.reference_lap)
-    && !params.has('main') && !params.has('lap')) {
-    if (view.main !== view.board.compare_lap || view.ref !== view.board.reference_lap) {
-      view.main = view.board.compare_lap;
-      view.ref = view.board.reference_lap;
-      setupLapPickers();
-      loadLapAnalysis();
-      return;
-    }
-  }
-  // the corner title says "your best" once the board is known
-  if (view.findings) renderFindings(view.findings, []);
-}
-
-function renderBoard() {
-  const session = view.sessions.find((x) => x.session_id === view.sessionId) || {};
-  const track = session.track_name || session.track_id || null;
-  if (!view.board) {
-    renderBoardHeader(q('board-header'), null);
-    renderFocus(q('focus'), [], openRef);
-    renderLapBars(q('lap-bars'), q('lap-axis'), [], null, pickLap);
-  } else {
-    renderBoardHeader(q('board-header'), boardHeader(view.board, track));
-    renderFocus(q('focus'), focusCards(view.board, view.calls), openRef);
-    renderLapBars(q('lap-bars'), q('lap-axis'), lapBars(view.board), view.main, pickLap);
-  }
-  const stats = pitwallStats(view.calls, view.board);
-  if (!view.hasAgents) stats.hasCalls = false; // the engine ran alone: nothing to grade
-  renderStats(q('pitwall-stats'), q('pitwall-note'), stats);
-}
-
-/** A focus card's "Open lap N": that lap against the best, the corner highlighted. */
-function openRef(ref) {
-  if (isNum(ref.lap)) view.main = ref.lap;
-  if (view.board && isNum(view.board.reference_lap) && view.board.reference_lap !== view.main) {
+  renderAfter();
+  // It also names the pair of laps to compare first, unless the URL chose one.
+  if (view.board && !params.has('main') && isNum(view.board.compare_lap) && isNum(view.board.reference_lap)) {
+    view.main = view.board.compare_lap;
     view.ref = view.board.reference_lap;
+    setupLapPickers();
   }
-  setupLapPickers();
-  $('more-laps').open = true;
-  loadLapAnalysis().then(() => {
-    const corner = ((view.findings && view.findings.corners) || []).find((c) => c.label === ref.corner);
-    if (corner) {
-      const tr = [...q('corners').querySelectorAll('tr.clickable')]
-        .find((row) => row.dataset.corner === corner.label);
-      highlightCorner(corner, tr);
-    }
-    $('more-laps').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
+  loadLapAnalysis();
 }
 
-function pickLap(lap) {
-  if (!isNum(lap)) return;
+/** The calls of a run with agents; a run without them has nothing to grade. */
+const calls = () => (view.hasAgents ? view.calls : []);
+
+const story = new RowStory({ onCall: (id) => go({ screen: 'loop', call: id }) });
+const sheetView = new RaceSheet($('sheet'), {
+  onRow: (id, lap) => {
+    view.cell = lap ? { row: id, lap } : null;
+    renderStory();
+  },
+  onLap: (lap) => openLap(lap),
+});
+sheetView.attach(story, $('story'));
+const lookButton = button('', 'btn', () => {
+  const row = sheetView.row();
+  if (row) openCorner(row.id, view.cell?.lap);
+});
+story.foot.append(lookButton);
+
+function renderAfter() {
+  const [track, race] = recorded(view.data);
+  setText(q('track'), track);
+  setText(q('race'), race);
+  const known = view.sessions.length > 0;
+  $('another').textContent = known ? 'Another race' : 'Import a race';
+  $('another').hidden = !!STATIC && view.sessions.length < 2 && view.runs.length < 2;
+  const ready = Boolean(view.data?.segments);
+  q('parts').hidden = !ready;
+  if (!ready) {
+    setText(q('title'), known ? (view.data ? 'This race cannot be shown' : 'Reading the race') : 'No race to look at yet');
+    setText(q('facts'), known ? '' : 'Import an iRacing telemetry file (.ibt), or drive a race with RTV running, '
+      + 'and this page shows where the time went and what to work on.');
+    return;
+  }
+  const [title, facts] = headline(view.data, view.summary);
+  setText(q('title'), title);
+  setText(q('facts'), facts);
+  renderWhere(q('where'), where(view.data));
+  const cards = workOn(view.data, view.calls);
+  const keep = (view.board?.focus || []).find((f) => f.kind === 'keep_doing');
+  renderWork(q('work'), cards, keep, (id) => openCorner(id));
+  renderHelped(q('helped'), helped(view.data, calls()));
+  const first = !sheetView.sheet || sheetView.of !== `${view.sessionId} ${view.runId}`;
+  sheetView.setSheet(buildSheet(view.data, view.calls));
+  if (first) {
+    sheetView.of = `${view.sessionId} ${view.runId}`;
+    if (cards.length) sheetView.select(cards[0].id); // open on what cost most
+  }
+  renderStory();
+}
+
+function renderStory() {
+  const row = sheetView.row();
+  let laps = row ? rounds(view.data, view.calls, row.id) : [];
+  if (!view.runId) laps = laps.map((r) => ({ ...r, silent: '' })); // nobody was listening
+  story.setStory(row, laps);
+  const corner = row && ['corner', 'run'].includes(row.kind);
+  lookButton.hidden = !corner;
+  if (corner) {
+    const lap = view.cell?.lap || lapToOpen(view.data, view.calls, row.id);
+    lookButton.textContent = lap ? `Look at lap ${lap} there` : 'Look at it there';
+  }
+}
+
+function openCorner(segment, lap = null) {
+  go({ screen: 'corner', segment, lap: lap ?? lapToOpen(view.data, view.calls, segment) });
+}
+
+/** One lap against the best, on the detail screen. */
+function openLap(lap) {
   view.main = lap;
-  if (view.ref === lap && view.board && isNum(view.board.reference_lap)) view.ref = view.board.reference_lap;
   setupLapPickers();
   loadLapAnalysis();
-  renderBoard();
+  go({ screen: 'detail', section: 'traces' });
+}
+
+function raceMenu() {
+  const out = view.sessions.map((s) => ({
+    text: raceLabel(s),
+    checked: s.session_id === view.sessionId,
+    run: () => selectSession(s.session_id),
+  }));
+  if (view.runs.length > 1) {
+    out.push(null, { head: 'Runs of the pit wall over this race' });
+    for (const run of [...view.runs].reverse()) {
+      const n = (run.counts || {}).radio || 0;
+      const when = isNum(run.started_wall_ms)
+        ? new Date(run.started_wall_ms).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+        : 'Unknown time';
+      out.push({
+        text: `${when}, ${run.has_agents ? `${n} radio messages` : 'without the AI voices'}`,
+        checked: run.run_id === view.runId,
+        run: async () => {
+          view.runId = run.run_id;
+          await loadRun();
+          saveUrl();
+        },
+      });
+    }
+  }
+  if (STATIC) return out;
+  if (out.length) out.push(null);
+  out.push({ text: 'Import a race (.ibt)', run: () => $('ibt-file').click() });
+  if (view.sessionId) out.push({ text: 'Run the pit wall over this race again', run: () => analyse() });
+  return out;
+}
+
+// --------------------------------------------------------------------------
+// the screens
+// --------------------------------------------------------------------------
+/** What a call or a corner is shown from (views/screens.js). */
+const source = () => ({
+  sessionId: view.sessionId,
+  runId: view.runId || null,
+  sheet: view.data,
+  calls: view.calls,
+  lap: null,
+  records: view.records,
+});
+
+function goBack() {
+  if (window.history.state?.inside) window.history.back();
+  else go({ screen: 'after' }); // opened from a link: there is nothing to go back to
+}
+const back = () => button('Back', 'btn', goBack);
+
+const loopScreen = new LoopScreen($('screen-loop'), {
+  getJson,
+  tools: (call) => [
+    button('Every technical detail', 'btn plain', () => {
+      view.topic = 'all';
+      view.openCall = call.id;
+      renderPitwall();
+      go({ screen: 'calls' });
+      findStrip(call.id);
+    }),
+    back(),
+  ],
+});
+const cornerScreen = new CornerScreen($('screen-corner'), {
+  getJson,
+  tools: () => {
+    const other = button('Another corner', 'btn');
+    const holder = document.createDocumentFragment();
+    holder.append(other);
+    wireMenu(other, () => (view.data?.segments || []).map((s) => ({
+      text: segmentName(s),
+      checked: s.id === view.segment,
+      run: () => replaceCorner(s.id, null),
+    })));
+    return [holder, back()];
+  },
+  onLap: (segment, lap) => replaceCorner(segment, lap),
+});
+
+/** Another lap or corner takes the place of this one, so Back still leaves the screen. */
+function replaceCorner(segment, lap) {
+  view.segment = segment;
+  view.lap = lap ?? lapToOpen(view.data, view.calls, segment);
+  window.history.replaceState(window.history.state, '', address());
+  cornerScreen.show(source(), view.segment, view.lap);
+}
+
+/** Open a screen; the browser's own Back closes it again. */
+function go(to) {
+  clearTimeout(urlTimer);
+  window.history.replaceState(window.history.state, '', address());
+  Object.assign(view, { segment: null, lap: null, call: null, section: null }, to);
+  window.history.pushState({ inside: true }, '', address());
+  showScreen();
+  window.scrollTo(0, 0);
 }
 
 function renderPitwall() {
@@ -911,10 +1055,16 @@ function renderPitwall() {
     renderPitwall();
     saveUrl();
   });
-  renderStrips(q('strips'), filterCalls(view.calls, view.topic), view.openCall, (id) => {
-    view.openCall = view.openCall === id ? null : id;
-    renderPitwall();
-  });
+  renderStrips(
+    q('strips'),
+    filterCalls(view.calls, view.topic),
+    view.openCall,
+    (id) => {
+      view.openCall = view.openCall === id ? null : id;
+      renderPitwall();
+    },
+    (id) => go({ screen: 'loop', call: id })
+  );
 }
 
 function openCallStrip(id) {
@@ -923,22 +1073,44 @@ function openCallStrip(id) {
   view.openCall = id;
   renderPitwall();
   saveUrl();
-  const node = q('strips').querySelector(`[data-call="${id}"]`);
+  findStrip(id);
+}
+
+function findStrip(id) {
+  const node = q('strips').querySelector(`[data-call="${CSS.escape(id)}"]`);
   if (node) {
-    node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    node.scrollIntoView({ block: 'center' });
     node.classList.add('flash');
     setTimeout(() => node.classList.remove('flash'), 1200);
   }
 }
 
-function showScreen(screen) {
-  view.screen = SCREENS.includes(screen) ? screen : 'debrief';
-  for (const name of SCREENS) $(`screen-${name}`).hidden = name !== view.screen;
-  for (const a of document.querySelectorAll('nav.screens a[data-screen]')) {
-    if (a.dataset.screen === view.screen) a.setAttribute('aria-current', 'page');
-    else a.removeAttribute('aria-current');
+/** Show the screen `view` names; one that cannot be shown gives way to the first. */
+function showScreen() {
+  const call = view.call && view.calls.find((c) => c.id === view.call);
+  if (view.data && ((view.screen === 'loop' && !call)
+    || (view.screen === 'corner' && !view.data.segments?.some((s) => s.id === view.segment)))) {
+    view.screen = 'after';
   }
-  saveUrl();
+  for (const name of SCREENS) $(`screen-${name}`).hidden = name !== view.screen;
+  if (view.screen === 'after') $('tab-after').setAttribute('aria-current', 'page');
+  else $('tab-after').removeAttribute('aria-current');
+  if (!view.data) return;
+  if (view.screen === 'loop') loopScreen.show(call, source());
+  if (view.screen === 'corner') cornerScreen.show(source(), view.segment, view.lap);
+  if (view.screen === 'detail') {
+    const fold = $(SECTIONS[view.section] || SECTIONS.traces);
+    fold.open = true;
+    drawCanvases();
+    if (view.section && fold !== $('more-laps')) fold.scrollIntoView({ block: 'start' });
+  }
+}
+
+/** The canvases measure themselves, so they are drawn again once they are on screen. */
+function drawCanvases() {
+  traces.draw();
+  trackMap.draw();
+  timeline.invalidate();
 }
 
 function setDrawer(open) {
@@ -1012,9 +1184,7 @@ function renderAudit() {
     tr.onclick = () => {
       seek(r.t);
       setDrawer(false);
-      showScreen('debrief');
-      $('more-replay').open = true;
-      $('more-replay').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      go({ screen: 'detail', section: 'replay' });
     };
     table.append(tr);
   }
@@ -1032,7 +1202,7 @@ async function analyse() {
   }
   if (status && status.available && status.enabled !== false) {
     const go = window.confirm(
-      'The pitwall agents are switched on, so replaying this session will call Kimi and use your quota. Continue?'
+      'The AI voices are switched on, so running the pit wall again asks Kimi and uses your quota. Continue?'
     );
     if (!go) return;
   }
@@ -1044,14 +1214,13 @@ async function analyse() {
     });
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
-      notice(`could not start: ${body.detail || response.status}`);
+      notice(`The pit wall did not start: ${body.detail || response.status}`);
       return;
     }
   } catch (_) {
-    notice('could not reach the replay API');
+    notice('The server cannot be reached.');
     return;
   }
-  $('analyse').disabled = true;
   notice('');
   for (;;) {
     await new Promise((resolve) => setTimeout(resolve, 700));
@@ -1063,12 +1232,13 @@ async function analyse() {
     }
     setText(
       $('session-status'),
-      `recording a run… ${replay.frames}${replay.total ? ` / ${replay.total}` : ''} frames`
+      replay.total
+        ? `Running the pit wall over the race: ${Math.round((replay.frames / replay.total) * 100)}% done`
+        : 'Running the pit wall over the race'
     );
     if (!replay.running) break;
   }
   await new Promise((resolve) => setTimeout(resolve, 400)); // the run closes on the replay thread
-  $('analyse').disabled = false;
   view.runId = '';
   await loadRuns();
   await loadRun();
@@ -1076,7 +1246,7 @@ async function analyse() {
 
 async function importFile(file) {
   if (!file) return;
-  setText($('session-status'), `uploading ${file.name}…`);
+  setText($('session-status'), `Uploading ${file.name}`);
   let job;
   try {
     const response = await fetch(`${API}/import/upload?filename=${encodeURIComponent(file.name)}`, {
@@ -1087,7 +1257,8 @@ async function importFile(file) {
     job = await response.json();
     if (!response.ok) throw new Error(job.detail || response.status);
   } catch (error) {
-    notice(`upload failed: ${error.message}`);
+    setText($('session-status'), '');
+    notice(`The file was not uploaded: ${error.message}`);
     return;
   }
   for (;;) {
@@ -1098,9 +1269,10 @@ async function importFile(file) {
     } catch (_) {
       break;
     }
-    setText($('session-status'), `importing ${file.name}… ${Math.round((s.progress || 0) * 100)}%`);
+    setText($('session-status'), `Importing ${file.name}: ${Math.round((s.progress || 0) * 100)}% done`);
     if (s.status === 'error') {
-      notice(`import failed: ${s.error}`);
+      setText($('session-status'), '');
+      notice(`The file was not imported: ${s.error}`);
       return;
     }
     if (s.status === 'complete') {
@@ -1113,12 +1285,6 @@ async function importFile(file) {
 // --------------------------------------------------------------------------
 // boot
 // --------------------------------------------------------------------------
-$('session-select').onchange = (e) => selectSession(e.target.value);
-$('run-select').onchange = async (e) => {
-  view.runId = e.target.value;
-  await loadRun();
-  saveUrl();
-};
 $('main-lap').onchange = (e) => {
   view.main = Number(e.target.value);
   setupLapPickers();
@@ -1130,28 +1296,48 @@ $('ref-lap').onchange = (e) => {
   loadLapAnalysis();
 };
 $('play').onclick = () => setPlaying(!view.playing);
-$('analyse').onclick = () => analyse();
-$('ibt-file').onchange = (e) => importFile(e.target.files && e.target.files[0]);
+$('ibt-file').onchange = (e) => {
+  importFile(e.target.files && e.target.files[0]);
+  e.target.value = '';
+};
 if (STATIC) {
   // A published export: no server to record a run, import a file or serve the
   // other pages, so those controls go and the page says what it is showing.
   document.body.classList.add('static'); // review.css hides [data-server-only]
-  notice('A published export of a recorded session: the real telemetry and the pitwall run as recorded. Nothing here is re-run.');
+  q('about-export').hidden = false;
 }
 for (const id of ['audit-agent', 'audit-outcome', 'audit-sort']) $(id).onchange = () => renderAudit();
-for (const a of document.querySelectorAll('a[data-screen]')) {
-  a.onclick = (event) => {
-    event.preventDefault();
-    showScreen(a.dataset.screen);
-    window.scrollTo(0, 0);
-  };
+wireMenu($('another'), raceMenu);
+wireNight($('night'), () => {
+  drawCanvases();
+  saveUrl();
+});
+$('tab-after').addEventListener('click', (event) => {
+  event.preventDefault();
+  if (view.screen !== 'after') go({ screen: 'after' });
+});
+for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', goBack);
+for (const [text, to] of [
+  ['Compare two laps', { screen: 'detail', section: 'traces' }],
+  ['Replay it with the radio', { screen: 'detail', section: 'replay' }],
+  ['Race summary and stints', { screen: 'detail', section: 'summary' }],
+  ['Every call the pit wall made', { screen: 'calls' }],
+]) {
+  q('links').append(button(text, 'more-link', () => go(to)));
+}
+window.addEventListener('popstate', () => {
+  Object.assign(view, screenOf(new URLSearchParams(window.location.search)));
+  showScreen();
+});
+for (const fold of document.querySelectorAll('.more > details')) {
+  fold.addEventListener('toggle', () => { if (fold.open) drawCanvases(); });
 }
 $('diagnostics').onclick = () => setDrawer($('drawer').hidden);
 $('drawer-close').onclick = () => setDrawer(false);
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') setDrawer(false);
 });
-showScreen(view.screen);
+showScreen();
 
 loadSessions();
 

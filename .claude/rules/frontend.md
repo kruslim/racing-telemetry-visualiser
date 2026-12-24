@@ -11,8 +11,12 @@ paths:
   (`?static=<folder>/`, `js/review/static-data.js`), which reads a real session exported
   by `scripts/export_session.py` for GitHub Pages. Nothing falls back to simulated data.
 - Paths in `review/index.html` are relative so the page also works under the Pages subpath.
-- ES modules under `js/` with absolute `/css/`, `/js/` paths. `js/shared/` (timeline,
-  activity model, flow graph) is used by both the live view and the review.
+- ES modules under `js/` with absolute `/css/`, `/js/` paths. `js/shared/` (the
+  rules of each screen, timeline, activity model, flow graph) and `js/views/` (their drawing)
+  are used by both the live view and the review.
+- `css/design.css` is the design (day and `?night=1` colours, phone layout under 760 px);
+  new parts go there. `css/rtv.css` gives the older panels its colours. Pages must fit
+  a 320 px screen without sideways scrolling.
 - Pure modules have node suites (`node frontend/js/run-*-tests.mjs`) that pytest runs
   when `node` is on PATH. Keep grouping and maths in those pure modules; panels and
   `*-app.js` files only wire and draw.

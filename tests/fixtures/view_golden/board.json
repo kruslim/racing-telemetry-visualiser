@@ -1,0 +1,5669 @@
+{
+ "module": "board",
+ "cases": [
+  {
+   "name": "board recorded",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "recorded"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "stop",
+    "head": "Box this lap",
+    "sub": "Fuel only, 17.4 litres. Fuel for 2.1 laps, 6 to go. Rejoin traffic unknown, no gaps data.",
+    "air": "Strategist, next on the radio",
+    "act": true,
+    "call_id": "c1973"
+   }
+  },
+  {
+   "name": "board recorded, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "recorded"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "stop",
+    "head": "Box this lap",
+    "sub": "Take 17.3 litres of fuel. Fuel for 2.1 laps, 6 to go. Where you rejoin is unknown.",
+    "air": "From the race plan. Not said on the radio.",
+    "act": true,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts recorded",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "recorded"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "2.1 laps",
+     "note": "6 to go"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars recorded",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "recorded"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "No gaps in this recording, so where you rejoin is unknown."
+   }
+  },
+  {
+   "name": "board nothing",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "nothing"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "empty",
+    "head": "No race yet",
+    "sub": "Replay a race you have recorded, or go live from iRacing.",
+    "air": "",
+    "act": false,
+    "call_id": null
+   }
+  },
+  {
+   "name": "board nothing, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "nothing"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "empty",
+    "head": "No race yet",
+    "sub": "Replay a race you have recorded, or go live from iRacing.",
+    "air": "",
+    "act": false,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts nothing",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "nothing"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "Unknown",
+     "note": ""
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "Unknown",
+     "note": ""
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "None yet",
+     "note": ""
+    }
+   ]
+  },
+  {
+   "name": "cars nothing",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "nothing"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "No gaps in this session, so where you rejoin is unknown."
+   }
+  },
+  {
+   "name": "board before lap 1",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "before lap 1"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "quiet",
+    "head": "Nothing to do",
+    "sub": "Waiting for the first lap.",
+    "air": "Spotter, next on the radio",
+    "act": false,
+    "call_id": null
+   }
+  },
+  {
+   "name": "board before lap 1, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "before lap 1"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "quiet",
+    "head": "Nothing to do",
+    "sub": "Waiting for the first lap.",
+    "air": "Radio quiet, nothing waiting to be said",
+    "act": false,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts before lap 1",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "before lap 1"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "2.1 laps",
+     "note": "6 to go"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars before lap 1",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "before lap 1"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "No gaps in this recording, so where you rejoin is unknown."
+   }
+  },
+  {
+   "name": "board practice",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "practice"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "driving",
+    "head": "Speaker's Corner: brake earlier",
+    "sub": "You ran wide there last lap.",
+    "air": "Coach, said late, on the lap before",
+    "act": false,
+    "call_id": "c1879"
+   }
+  },
+  {
+   "name": "board practice, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "practice"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "quiet",
+    "head": "Nothing to do",
+    "sub": "There is no race plan outside a race.",
+    "air": "Radio quiet, nothing waiting to be said",
+    "act": false,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts practice",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "practice"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "2.1 laps",
+     "note": "6 to go"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars practice",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "practice"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "No gaps in this recording, so where you rejoin is unknown."
+   }
+  },
+  {
+   "name": "board stop ahead",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "stop ahead"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "driving",
+    "head": "Speaker's Corner: brake earlier",
+    "sub": "You ran wide there last lap.",
+    "air": "Coach, said late, on the lap before",
+    "act": false,
+    "call_id": "c1879"
+   }
+  },
+  {
+   "name": "board stop ahead, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "stop ahead"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "quiet",
+    "head": "Nothing to do",
+    "sub": "The plan stands: stop on lap 20, about 32 litres.",
+    "air": "Radio quiet, nothing waiting to be said",
+    "act": false,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts stop ahead",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "stop ahead"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "3.1 laps",
+     "note": "10 to go"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars stop ahead",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "stop ahead"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "No gaps in this recording, so where you rejoin is unknown."
+   }
+  },
+  {
+   "name": "board stop next lap",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "stop next lap"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "driving",
+    "head": "Speaker's Corner: brake earlier",
+    "sub": "You ran wide there last lap.",
+    "air": "Coach, said late, on the lap before",
+    "act": false,
+    "call_id": "c1879"
+   }
+  },
+  {
+   "name": "board stop next lap, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "stop next lap"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "quiet",
+    "head": "Nothing to do",
+    "sub": "The stop is next lap, about 17 litres.",
+    "air": "Radio quiet, nothing waiting to be said",
+    "act": false,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts stop next lap",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "stop next lap"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "3.1 laps",
+     "note": "10 to go"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars stop next lap",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "stop next lap"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "No gaps in this recording, so where you rejoin is unknown."
+   }
+  },
+  {
+   "name": "board stop moved",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "stop moved"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "driving",
+    "head": "Speaker's Corner: brake earlier",
+    "sub": "You ran wide there last lap.",
+    "air": "Coach, said late, on the lap before",
+    "act": false,
+    "call_id": "c1879"
+   }
+  },
+  {
+   "name": "board stop moved, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "stop moved"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "quiet",
+    "head": "Stop moved to lap 15",
+    "sub": "You are 6.3 laps of fuel short of the flag. Take about 28 litres.",
+    "air": "Radio quiet, nothing waiting to be said",
+    "act": false,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts stop moved",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "stop moved"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "3.1 laps",
+     "note": "10 to go"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars stop moved",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "stop moved"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "No gaps in this recording, so where you rejoin is unknown."
+   }
+  },
+  {
+   "name": "board first plan",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "first plan"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "driving",
+    "head": "Speaker's Corner: brake earlier",
+    "sub": "You ran wide there last lap.",
+    "air": "Coach, said late, on the lap before",
+    "act": false,
+    "call_id": "c1879"
+   }
+  },
+  {
+   "name": "board first plan, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "first plan"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "quiet",
+    "head": "Stop on lap 15",
+    "sub": "You are 6.3 laps of fuel short of the flag. Take about 28 litres, still settling.",
+    "air": "Radio quiet, nothing waiting to be said",
+    "act": false,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts first plan",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "first plan"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "3.1 laps",
+     "note": "10 to go"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars first plan",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "first plan"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "No gaps in this recording, so where you rejoin is unknown."
+   }
+  },
+  {
+   "name": "board will not last the lap",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "will not last the lap"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "stop",
+    "head": "Box this lap",
+    "sub": "Fuel only, 17.4 litres. Fuel for 0.6 laps, 10 to go. Rejoin traffic unknown, no gaps data.",
+    "air": "Strategist, next on the radio",
+    "act": true,
+    "call_id": "c1973"
+   }
+  },
+  {
+   "name": "board will not last the lap, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "will not last the lap"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "stop",
+    "head": "Box this lap",
+    "sub": "Take 31.5 litres of fuel. Fuel for 0.6 laps, 10 to go. Where you rejoin is unknown.",
+    "air": "From the race plan. Not said on the radio.",
+    "act": true,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts will not last the lap",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "will not last the lap"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "0.6 laps",
+     "note": "10 to go"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars will not last the lap",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "will not last the lap"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "No gaps in this recording, so where you rejoin is unknown."
+   }
+  },
+  {
+   "name": "board in the pits",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "in the pits"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "stop",
+    "head": "In the pit lane",
+    "sub": "Fuel only, 17.4 litres. Rejoin traffic unknown, no gaps data.",
+    "air": "Strategist, next on the radio",
+    "act": true,
+    "call_id": "c1973"
+   }
+  },
+  {
+   "name": "board in the pits, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "in the pits"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "stop",
+    "head": "In the pit lane",
+    "sub": "Take 17.3 litres of fuel.",
+    "air": "Radio quiet, nothing waiting to be said",
+    "act": true,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts in the pits",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "in the pits"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "2.1 laps",
+     "note": "6 to go"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars in the pits",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "in the pits"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "No gaps in this recording, so where you rejoin is unknown."
+   }
+  },
+  {
+   "name": "board in the pits, enough",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "in the pits, enough"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "stop",
+    "head": "In the pit lane",
+    "sub": "",
+    "air": "Radio quiet, nothing waiting to be said",
+    "act": true,
+    "call_id": null
+   }
+  },
+  {
+   "name": "board in the pits, enough, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "in the pits, enough"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "stop",
+    "head": "In the pit lane",
+    "sub": "",
+    "air": "Radio quiet, nothing waiting to be said",
+    "act": true,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts in the pits, enough",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "in the pits, enough"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "5.4 laps",
+     "note": "6 to go"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars in the pits, enough",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "in the pits, enough"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "No gaps in this recording, so where you rejoin is unknown."
+   }
+  },
+  {
+   "name": "board enough",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "enough"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "driving",
+    "head": "Speaker's Corner: brake earlier",
+    "sub": "You ran wide there last lap.",
+    "air": "Coach, said late, on the lap before",
+    "act": false,
+    "call_id": "c1879"
+   }
+  },
+  {
+   "name": "board enough, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "enough"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "quiet",
+    "head": "Nothing to do",
+    "sub": "6 laps to go and fuel for 5.4.",
+    "air": "Radio quiet, nothing waiting to be said",
+    "act": false,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts enough",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "enough"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "5.4 laps",
+     "note": "6 to go"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars enough",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "enough"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "No gaps in this recording, so where you rejoin is unknown."
+   }
+  },
+  {
+   "name": "board just stopped",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "just stopped"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "driving",
+    "head": "Speaker's Corner: brake earlier",
+    "sub": "You ran wide there last lap.",
+    "air": "Coach, said late, on the lap before",
+    "act": false,
+    "call_id": "c1879"
+   }
+  },
+  {
+   "name": "board just stopped, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "just stopped"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "quiet",
+    "head": "No more stops",
+    "sub": "22 litres on board, enough to finish.",
+    "air": "Radio quiet, nothing waiting to be said",
+    "act": false,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts just stopped",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "just stopped"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "5.4 laps",
+     "note": "6 to go"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars just stopped",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "just stopped"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "No gaps in this recording, so where you rejoin is unknown."
+   }
+  },
+  {
+   "name": "board short, no plan",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "short, no plan"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "driving",
+    "head": "Speaker's Corner: brake earlier",
+    "sub": "You ran wide there last lap.",
+    "air": "Coach, said late, on the lap before",
+    "act": false,
+    "call_id": "c1879"
+   }
+  },
+  {
+   "name": "board short, no plan, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "short, no plan"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "quiet",
+    "head": "Nothing to do",
+    "sub": "Fuel for 3.1 laps, 10 to go. No stop lap worked out yet.",
+    "air": "Radio quiet, nothing waiting to be said",
+    "act": false,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts short, no plan",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "short, no plan"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "3.1 laps",
+     "note": "10 to go"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars short, no plan",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "short, no plan"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "No gaps in this recording, so where you rejoin is unknown."
+   }
+  },
+  {
+   "name": "board last lap",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "last lap"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "driving",
+    "head": "Speaker's Corner: brake earlier",
+    "sub": "You ran wide there last lap.",
+    "air": "Coach, said late, on the lap before",
+    "act": false,
+    "call_id": "c1879"
+   }
+  },
+  {
+   "name": "board last lap, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "last lap"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "quiet",
+    "head": "Last lap",
+    "sub": "Fuel for 5.4 laps. Bring it home.",
+    "air": "Radio quiet, nothing waiting to be said",
+    "act": false,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts last lap",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "last lap"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "5.4 laps",
+     "note": "1 to go"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars last lap",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "last lap"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "No gaps in this recording, so where you rejoin is unknown."
+   }
+  },
+  {
+   "name": "board learning",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "learning"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "driving",
+    "head": "Speaker's Corner: brake earlier",
+    "sub": "You ran wide there last lap.",
+    "air": "Coach, said late, on the lap before",
+    "act": false,
+    "call_id": "c1879"
+   }
+  },
+  {
+   "name": "board learning, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "learning"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "quiet",
+    "head": "Nothing to do",
+    "sub": "The pit wall is learning your fuel use.",
+    "air": "Radio quiet, nothing waiting to be said",
+    "act": false,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts learning",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "learning"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "21.6 L",
+     "note": "learning your use per lap"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars learning",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "learning"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "No gaps in this recording, so where you rejoin is unknown."
+   }
+  },
+  {
+   "name": "board no fuel data",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "no fuel data"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "driving",
+    "head": "Speaker's Corner: brake earlier",
+    "sub": "You ran wide there last lap.",
+    "air": "Coach, said late, on the lap before",
+    "act": false,
+    "call_id": "c1879"
+   }
+  },
+  {
+   "name": "board no fuel data, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "no fuel data"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "quiet",
+    "head": "Nothing to do",
+    "sub": "There is no fuel data in this session.",
+    "air": "Radio quiet, nothing waiting to be said",
+    "act": false,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts no fuel data",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "no fuel data"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "Unknown",
+     "note": "6 to go"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars no fuel data",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "no fuel data"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "No gaps in this recording, so where you rejoin is unknown."
+   }
+  },
+  {
+   "name": "board over",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "over"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "quiet",
+    "head": "Race over",
+    "sub": "You finished P4. After the race shows where the time went.",
+    "air": "Spotter, next on the radio",
+    "act": false,
+    "call_id": null
+   }
+  },
+  {
+   "name": "board over, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "over"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "quiet",
+    "head": "Race over",
+    "sub": "You finished P4. After the race shows where the time went.",
+    "air": "Radio quiet, nothing waiting to be said",
+    "act": false,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts over",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "over"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "2.1 laps",
+     "note": ""
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars over",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "over"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "No gaps in this recording, so where you rejoin is unknown."
+   }
+  },
+  {
+   "name": "board stale",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "stale"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "driving",
+    "head": "Speaker's Corner: brake earlier",
+    "sub": "You ran wide there last lap.",
+    "air": "Coach, said late, on the lap before",
+    "act": false,
+    "call_id": "c1879"
+   }
+  },
+  {
+   "name": "board stale, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "stale"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "quiet",
+    "head": "Nothing to do",
+    "sub": "The stop is in 0 laps, about 17 litres.",
+    "air": "Radio quiet, nothing waiting to be said",
+    "act": false,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts stale",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "stale"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "2.1 laps",
+     "note": "6 to go"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars stale",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "stale"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "No gaps in this recording, so where you rejoin is unknown."
+   }
+  },
+  {
+   "name": "board yellow",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "yellow"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "safety",
+    "head": "Yellow flag",
+    "sub": "No overtaking until it clears. Then: box this lap.",
+    "air": "Spotter, next on the radio",
+    "act": true,
+    "call_id": null
+   }
+  },
+  {
+   "name": "board yellow, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "yellow"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "safety",
+    "head": "Yellow flag",
+    "sub": "No overtaking until it clears. Then: box this lap.",
+    "air": "Not said on the radio.",
+    "act": true,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts yellow",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "yellow"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "2.1 laps",
+     "note": "6 to go"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars yellow",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "yellow"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "No gaps in this recording, so where you rejoin is unknown."
+   }
+  },
+  {
+   "name": "board red, stop due",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "red, stop due"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "safety",
+    "head": "Red flag",
+    "sub": "Slow down, the race is stopped. Then: box this lap.",
+    "air": "Spotter, next on the radio",
+    "act": true,
+    "call_id": null
+   }
+  },
+  {
+   "name": "board red, stop due, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "red, stop due"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "safety",
+    "head": "Red flag",
+    "sub": "Slow down, the race is stopped. Then: box this lap.",
+    "air": "Not said on the radio.",
+    "act": true,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts red, stop due",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "red, stop due"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "2.1 laps",
+     "note": "6 to go"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars red, stop due",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "red, stop due"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "No gaps in this recording, so where you rejoin is unknown."
+   }
+  },
+  {
+   "name": "board engine stopped",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "engine stopped"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "safety",
+    "head": "Engine stopped",
+    "sub": "Restart it.",
+    "air": "Spotter, next on the radio",
+    "act": true,
+    "call_id": null
+   }
+  },
+  {
+   "name": "board engine stopped, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "engine stopped"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "safety",
+    "head": "Engine stopped",
+    "sub": "Restart it.",
+    "air": "Not said on the radio.",
+    "act": true,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts engine stopped",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "engine stopped"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "5.4 laps",
+     "note": "6 to go"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars engine stopped",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "engine stopped"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "No gaps in this recording, so where you rejoin is unknown."
+   }
+  },
+  {
+   "name": "board black flag",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "black flag"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "safety",
+    "head": "Black flag",
+    "sub": "Come in and serve the penalty.",
+    "air": "Spotter, next on the radio",
+    "act": true,
+    "call_id": null
+   }
+  },
+  {
+   "name": "board black flag, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "black flag"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "safety",
+    "head": "Black flag",
+    "sub": "Come in and serve the penalty.",
+    "air": "Not said on the radio.",
+    "act": true,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts black flag",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "black flag"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "5.4 laps",
+     "note": "6 to go"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars black flag",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "black flag"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "No gaps in this recording, so where you rejoin is unknown."
+   }
+  },
+  {
+   "name": "board cars",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "cars"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "driving",
+    "head": "Speaker's Corner: brake earlier",
+    "sub": "You ran wide there last lap.",
+    "air": "Coach, said late, on the lap before",
+    "act": false,
+    "call_id": "c1879"
+   }
+  },
+  {
+   "name": "board cars, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "cars"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "quiet",
+    "head": "Nothing to do",
+    "sub": "6 laps to go and fuel for 5.4.",
+    "air": "Radio quiet, nothing waiting to be said",
+    "act": false,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts cars",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "cars"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "5.4 laps",
+     "note": "6 to go"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars cars",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "cars"
+    }
+   ],
+   "expect": {
+    "known": true,
+    "ahead": {
+     "value": "4.2 s",
+     "note": "P3, 0.8 s quicker last lap",
+     "bad": false
+    },
+    "behind": {
+     "value": "0.7 s",
+     "note": "P5, 1.9 s slower last lap",
+     "bad": true
+    },
+    "text": "The car behind is close enough to attack."
+   }
+  },
+  {
+   "name": "board cars, one in the pits",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "cars, one in the pits"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "driving",
+    "head": "Speaker's Corner: brake earlier",
+    "sub": "You ran wide there last lap.",
+    "air": "Coach, said late, on the lap before",
+    "act": false,
+    "call_id": "c1879"
+   }
+  },
+  {
+   "name": "board cars, one in the pits, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "cars, one in the pits"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "quiet",
+    "head": "Nothing to do",
+    "sub": "6 laps to go and fuel for 5.4.",
+    "air": "Radio quiet, nothing waiting to be said",
+    "act": false,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts cars, one in the pits",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "cars, one in the pits"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "5.4 laps",
+     "note": "6 to go"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars cars, one in the pits",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "cars, one in the pits"
+    }
+   ],
+   "expect": {
+    "known": true,
+    "ahead": {
+     "value": "4.2 s",
+     "note": "P3, 0.8 s quicker last lap",
+     "bad": false
+    },
+    "behind": {
+     "value": "0.7 s",
+     "note": "P5, in the pits",
+     "bad": false
+    },
+    "text": "Nobody is close enough to attack."
+   }
+  },
+  {
+   "name": "board cars, no gaps yet",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "cars, no gaps yet"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    },
+    null
+   ],
+   "kwargs": {
+    "now": 1654.4
+   },
+   "expect": {
+    "kind": "driving",
+    "head": "Speaker's Corner: brake earlier",
+    "sub": "You ran wide there last lap.",
+    "air": "Coach, said late, on the lap before",
+    "act": false,
+    "call_id": "c1879"
+   }
+  },
+  {
+   "name": "board cars, no gaps yet, no calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "cars, no gaps yet"
+    },
+    []
+   ],
+   "expect": {
+    "kind": "quiet",
+    "head": "Nothing to do",
+    "sub": "6 laps to go and fuel for 5.4.",
+    "air": "Radio quiet, nothing waiting to be said",
+    "act": false,
+    "call_id": null
+   }
+  },
+  {
+   "name": "facts cars, no gaps yet",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "cars, no gaps yet"
+    }
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "P4",
+     "note": "P10 on lap 1"
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "5.4 laps",
+     "note": "6 to go"
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "2:21.0",
+     "note": "0.4 s off your best"
+    }
+   ]
+  },
+  {
+   "name": "cars cars, no gaps yet",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "cars, no gaps yet"
+    }
+   ],
+   "expect": {
+    "known": false,
+    "ahead": null,
+    "behind": null,
+    "text": "The gaps come once the cars are up to speed."
+   }
+  },
+  {
+   "name": "facts of nothing",
+   "module": "board",
+   "fn": "facts",
+   "args": [
+    null,
+    null
+   ],
+   "expect": [
+    {
+     "key": "position",
+     "title": "Position",
+     "value": "Unknown",
+     "note": ""
+    },
+    {
+     "key": "fuel",
+     "title": "Fuel left",
+     "value": "Unknown",
+     "note": ""
+    },
+    {
+     "key": "last",
+     "title": "Last lap",
+     "value": "None yet",
+     "note": ""
+    }
+   ]
+  },
+  {
+   "name": "cars with a rejoin",
+   "module": "board",
+   "fn": "cars",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "cars"
+    },
+    null,
+    9
+   ],
+   "expect": {
+    "known": true,
+    "ahead": {
+     "value": "4.2 s",
+     "note": "P3, 0.8 s quicker last lap",
+     "bad": false
+    },
+    "behind": {
+     "value": "0.7 s",
+     "note": "P5, 1.9 s slower last lap",
+     "bad": true
+    },
+    "text": "Stop now and you rejoin about P9."
+   }
+  },
+  {
+   "name": "board with held calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "enough"
+    },
+    {
+     "$calls": {
+      "$input": "held"
+     }
+    }
+   ],
+   "expect": {
+    "kind": "quiet",
+    "head": "Nothing to do",
+    "sub": "6 laps to go and fuel for 5.4.",
+    "air": "Strategist, waiting for the straight. You are braking.",
+    "act": false,
+    "call_id": null
+   }
+  },
+  {
+   "name": "workingLine held",
+   "module": "board",
+   "fn": "workingLine",
+   "args": [
+    {
+     "$calls": {
+      "$input": "held"
+     }
+    }
+   ],
+   "expect": "Strategist, waiting for the straight. You are braking."
+  },
+  {
+   "name": "about held c1",
+   "module": "board",
+   "fn": "about",
+   "args": [
+    {
+     "$call": {
+      "$input": "held"
+     },
+     "id": "c1"
+    }
+   ],
+   "expect": "fuel and the stop"
+  },
+  {
+   "name": "radioLine held c1 0",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "held"
+     },
+     "id": "c1"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "held"
+      },
+      "id": "c1"
+     },
+     "index": 0
+    },
+    [
+     2,
+     100.0
+    ]
+   ],
+   "expect": "Strategist, said on the lap before"
+  },
+  {
+   "name": "about held c4",
+   "module": "board",
+   "fn": "about",
+   "args": [
+    {
+     "$call": {
+      "$input": "held"
+     },
+     "id": "c4"
+    }
+   ],
+   "expect": "fuel and the stop"
+  },
+  {
+   "name": "radioLine held c4 0",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "held"
+     },
+     "id": "c4"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "held"
+      },
+      "id": "c4"
+     },
+     "index": 0
+    },
+    [
+     2,
+     100.0
+    ]
+   ],
+   "expect": "Strategist, waiting for the straight. You are braking."
+  },
+  {
+   "name": "board with waiting calls",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$input": "board_states",
+     "index": "enough"
+    },
+    {
+     "$calls": {
+      "$input": "waiting"
+     }
+    }
+   ],
+   "expect": {
+    "kind": "quiet",
+    "head": "Nothing to do",
+    "sub": "6 laps to go and fuel for 5.4.",
+    "air": "Strategist is working on a call about fuel and the stop. Not said yet.",
+    "act": false,
+    "call_id": null
+   }
+  },
+  {
+   "name": "workingLine waiting",
+   "module": "board",
+   "fn": "workingLine",
+   "args": [
+    {
+     "$calls": {
+      "$input": "waiting"
+     }
+    }
+   ],
+   "expect": "Strategist is working on a call about fuel and the stop. Not said yet."
+  },
+  {
+   "name": "about waiting c1",
+   "module": "board",
+   "fn": "about",
+   "args": [
+    {
+     "$call": {
+      "$input": "waiting"
+     },
+     "id": "c1"
+    }
+   ],
+   "expect": "the flag"
+  },
+  {
+   "name": "about waiting c3",
+   "module": "board",
+   "fn": "about",
+   "args": [
+    {
+     "$call": {
+      "$input": "waiting"
+     },
+     "id": "c3"
+    }
+   ],
+   "expect": "fuel and the stop"
+  },
+  {
+   "name": "about waiting c5",
+   "module": "board",
+   "fn": "about",
+   "args": [
+    {
+     "$call": {
+      "$input": "waiting"
+     },
+     "id": "c5"
+    }
+   ],
+   "expect": "what just happened"
+  },
+  {
+   "name": "radioLine c5 0",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c5"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c5"
+     },
+     "index": 0
+    },
+    [
+     0,
+     -7.816666665176555
+    ],
+    null
+   ],
+   "expect": "Engineer, said late, 56 seconds into the lap"
+  },
+  {
+   "name": "radioLine c5 0 on air",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c5"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c5"
+     },
+     "index": 0
+    },
+    [
+     0,
+     -7.816666665176555
+    ],
+    49.650000001488635
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "radioLine c5 0 speaking",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c5"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c5"
+     },
+     "index": 0
+    },
+    null,
+    null,
+    "6f1f481c6956eda4"
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "cue c5 0",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "Engine's stalled, oil pressure zero - temps are fine at 77. Restart it and watch oil pressure before the green."
+   ],
+   "expect": ""
+  },
+  {
+   "name": "radioLine c248 0",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c248"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c248"
+     },
+     "index": 0
+    },
+    [
+     2,
+     197.0833333348967
+    ],
+    null
+   ],
+   "expect": "Strategist, said 52 seconds into the lap"
+  },
+  {
+   "name": "radioLine c248 0 on air",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c248"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c248"
+     },
+     "index": 0
+    },
+    [
+     2,
+     197.0833333348967
+    ],
+    249.9333333349137
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "radioLine c248 0 speaking",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c248"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c248"
+     },
+     "index": 0
+    },
+    null,
+    null,
+    "4db293363d14ba86"
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "cue c248 0",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "We're short on fuel, one stop needed. Plan is lap 13, about 13 litres. Number may move, still learning fuel."
+   ],
+   "expect": ""
+  },
+  {
+   "name": "radioLine c261 0",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c261"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c261"
+     },
+     "index": 0
+    },
+    [
+     2,
+     198.81666666823142
+    ],
+    null
+   ],
+   "expect": "Said at once"
+  },
+  {
+   "name": "radioLine c261 0 on air",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c261"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c261"
+     },
+     "index": 0
+    },
+    [
+     2,
+     198.81666666823142
+    ],
+    230.31666666823142
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "radioLine c261 0 speaking",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c261"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c261"
+     },
+     "index": 0
+    },
+    null,
+    null,
+    "f35d41d6d6f2a284"
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "cue c261 0",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "12.9 laps of fuel. 3.1 laps short of the flag."
+   ],
+   "expect": ""
+  },
+  {
+   "name": "radioLine c410 0",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c410"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c410"
+     },
+     "index": 0
+    },
+    [
+     2,
+     337.21666666815105
+    ],
+    null
+   ],
+   "expect": "Coach, said late, 1:23 into the lap"
+  },
+  {
+   "name": "radioLine c410 0 on air",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c410"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c410"
+     },
+     "index": 0
+    },
+    [
+     2,
+     337.21666666815105
+    ],
+    421.4833333347697
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "radioLine c410 0 speaking",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c410"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c410"
+     },
+     "index": 0
+    },
+    null,
+    null,
+    "6faaf7bb44753ca7"
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "cue c410 0",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "You ran off at the last corner - brake a touch earlier there and get back on the power sooner on exit."
+   ],
+   "expect": "brake earlier"
+  },
+  {
+   "name": "radioLine c426 0",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c426"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c426"
+     },
+     "index": 0
+    },
+    [
+     3,
+     341.0500000014809
+    ],
+    null
+   ],
+   "expect": "Engineer, said late, 58 seconds into the lap"
+  },
+  {
+   "name": "radioLine c426 0 on air",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c426"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c426"
+     },
+     "index": 0
+    },
+    [
+     3,
+     341.0500000014809
+    ],
+    399.8666666681227
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "radioLine c426 0 speaking",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c426"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c426"
+     },
+     "index": 0
+    },
+    null,
+    null,
+    "1de283b26bd3c414"
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "cue c426 0",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "Pressures are building across all four, RF flagged at 4.2 kPa per lap - that's the cold build, temps are flat. No action, keep running."
+   ],
+   "expect": ""
+  },
+  {
+   "name": "radioLine c439 0",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c439"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c439"
+     },
+     "index": 0
+    },
+    [
+     3,
+     342.78333333481265
+    ],
+    null
+   ],
+   "expect": "Said at once"
+  },
+  {
+   "name": "radioLine c439 0 on air",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c439"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c439"
+     },
+     "index": 0
+    },
+    [
+     3,
+     342.78333333481265
+    ],
+    374.28333333481265
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "radioLine c439 0 speaking",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c439"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c439"
+     },
+     "index": 0
+    },
+    null,
+    null,
+    "52ba4485cbe4931c"
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "cue c439 0",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "No gap data behind in this session."
+   ],
+   "expect": ""
+  },
+  {
+   "name": "radioLine c585 0",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c585"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c585"
+     },
+     "index": 0
+    },
+    [
+     3,
+     470.31666666803
+    ],
+    null
+   ],
+   "expect": "Said at once"
+  },
+  {
+   "name": "radioLine c585 0 on air",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c585"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c585"
+     },
+     "index": 0
+    },
+    [
+     3,
+     470.31666666803
+    ],
+    501.81666666803
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "radioLine c585 0 speaking",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c585"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c585"
+     },
+     "index": 0
+    },
+    null,
+    null,
+    "02082afb1a987ad6"
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "cue c585 0",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "Yellow flag, careful."
+   ],
+   "expect": ""
+  },
+  {
+   "name": "radioLine c600 0",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c600"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c600"
+     },
+     "index": 0
+    },
+    [
+     3,
+     480.23333333468764
+    ],
+    null
+   ],
+   "expect": "Strategist, said 55 seconds into the lap"
+  },
+  {
+   "name": "radioLine c600 0 on air",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c600"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c600"
+     },
+     "index": 0
+    },
+    [
+     3,
+     480.23333333468764
+    ],
+    536.3166666679987
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "radioLine c600 0 speaking",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c600"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c600"
+     },
+     "index": 0
+    },
+    null,
+    null,
+    "fd7346d04cf4661f"
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "cue c600 0",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "Green flag. Plan stands: one stop, lap 13, about 15 litres. Fuel number still learning, may move."
+   ],
+   "expect": ""
+  },
+  {
+   "name": "radioLine c618 0",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c618"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c618"
+     },
+     "index": 0
+    },
+    [
+     4,
+     483.78333333468447
+    ],
+    null
+   ],
+   "expect": "Said at once"
+  },
+  {
+   "name": "radioLine c618 0 on air",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c618"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c618"
+     },
+     "index": 0
+    },
+    [
+     4,
+     483.78333333468447
+    ],
+    515.2833333346845
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "radioLine c618 0 speaking",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c618"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c618"
+     },
+     "index": 0
+    },
+    null,
+    null,
+    "9cbdfb2c05462a8a"
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "cue c618 0",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "Last lap 2:24.0."
+   ],
+   "expect": ""
+  },
+  {
+   "name": "radioLine c795 0",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c795"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c795"
+     },
+     "index": 0
+    },
+    [
+     5,
+     626.9500000012209
+    ],
+    null
+   ],
+   "expect": "Engineer, said 58 seconds into the lap"
+  },
+  {
+   "name": "radioLine c795 0 on air",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c795"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c795"
+     },
+     "index": 0
+    },
+    [
+     5,
+     626.9500000012209
+    ],
+    685.6166666678629
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "radioLine c795 0 speaking",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c795"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c795"
+     },
+     "index": 0
+    },
+    null,
+    null,
+    "67a8ceb34f50ea76"
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "cue c795 0",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "Tyres are fine. Temps flat at 55, pressures still building about 4 kPa a lap from cold. Keep running, nothing to manage."
+   ],
+   "expect": ""
+  },
+  {
+   "name": "radioLine c874 0",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c874"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c874"
+     },
+     "index": 0
+    },
+    [
+     5,
+     693.7000000011602
+    ],
+    null
+   ],
+   "expect": "Coach, said 51 seconds into the lap"
+  },
+  {
+   "name": "radioLine c874 0 on air",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c874"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c874"
+     },
+     "index": 0
+    },
+    [
+     5,
+     693.7000000011602
+    ],
+    746.1666666678078
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "radioLine c874 0 speaking",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c874"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c874"
+     },
+     "index": 0
+    },
+    null,
+    null,
+    "a8eb40d21f877591"
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "cue c874 0",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "That was Speaker's Corner - brake a touch earlier and carry the speed through. You were eight under your reference there."
+   ],
+   "expect": "brake earlier"
+  },
+  {
+   "name": "radioLine c1091 0",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1091"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1091"
+     },
+     "index": 0
+    },
+    [
+     6,
+     870.0333333343332
+    ],
+    null
+   ],
+   "expect": "Race control, said late, 36 seconds into the lap"
+  },
+  {
+   "name": "radioLine c1091 0 on air",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1091"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1091"
+     },
+     "index": 0
+    },
+    [
+     6,
+     870.0333333343332
+    ],
+    906.9666666676616
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "radioLine c1091 0 speaking",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1091"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1091"
+     },
+     "index": 0
+    },
+    null,
+    null,
+    "51ca3cad9abe4f57"
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "cue c1091 0",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "Track limits, 3 offs in 3 laps."
+   ],
+   "expect": ""
+  },
+  {
+   "name": "radioLine c1223 0",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1223"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1223"
+     },
+     "index": 0
+    },
+    [
+     7,
+     976.0000000009035
+    ],
+    null
+   ],
+   "expect": "Coach, said 52 seconds into the lap"
+  },
+  {
+   "name": "radioLine c1223 0 on air",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1223"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1223"
+     },
+     "index": 0
+    },
+    [
+     7,
+     976.0000000009035
+    ],
+    1028.6833333342177
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "radioLine c1223 0 speaking",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1223"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1223"
+     },
+     "index": 0
+    },
+    null,
+    null,
+    "fc3a0807d6c2c6c4"
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "cue c1223 0",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "Speaker's Corner again — three laps running wide. Brake earlier, carry more speed in, hold 139 at the apex."
+   ],
+   "expect": "brake earlier"
+  },
+  {
+   "name": "radioLine c1223 1",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1223"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1223"
+     },
+     "index": 1
+    },
+    [
+     7,
+     976.0000000009035
+    ],
+    null
+   ],
+   "expect": "Engineer, said late, 1:07 into the lap"
+  },
+  {
+   "name": "radioLine c1223 1 on air",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1223"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1223"
+     },
+     "index": 1
+    },
+    [
+     7,
+     976.0000000009035
+    ],
+    1043.9000000008705
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "radioLine c1223 1 speaking",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1223"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1223"
+     },
+     "index": 1
+    },
+    null,
+    null,
+    "4acd487d046a794c"
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "cue c1223 1",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "Car's clean at Speaker's Corner - tyres flat, no lock-up. Those three offs are entry speed, not the car. Keep it tidy."
+   ],
+   "expect": ""
+  },
+  {
+   "name": "radioLine c1331 0",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1331"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1331"
+     },
+     "index": 0
+    },
+    [
+     8,
+     1048.5000000008376
+    ],
+    null
+   ],
+   "expect": "Strategist, said 52 seconds into the lap"
+  },
+  {
+   "name": "radioLine c1331 0 on air",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1331"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1331"
+     },
+     "index": 0
+    },
+    [
+     8,
+     1048.5000000008376
+    ],
+    1101.5833333341513
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "radioLine c1331 0 speaking",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1331"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1331"
+     },
+     "index": 0
+    },
+    null,
+    null,
+    "0612afcbc758bbeb"
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "cue c1331 0",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "Plan stands: one stop, lap 12, 16.2 litres. Tyres flat, fuel on target. Keep it clean through Speaker's Corner."
+   ],
+   "expect": "keep it on the track"
+  },
+  {
+   "name": "radioLine c1331 1",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1331"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1331"
+     },
+     "index": 1
+    },
+    [
+     8,
+     1048.5000000008376
+    ],
+    null
+   ],
+   "expect": "Coach, said late, 1:07 into the lap"
+  },
+  {
+   "name": "radioLine c1331 1 on air",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1331"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1331"
+     },
+     "index": 1
+    },
+    [
+     8,
+     1048.5000000008376
+    ],
+    1116.7833333341375
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "radioLine c1331 1 speaking",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1331"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1331"
+     },
+     "index": 1
+    },
+    null,
+    null,
+    "0a43edd6d69b8212"
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "cue c1331 1",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "Speaker's Corner again — three laps running wide. Brake earlier, bleed the speed before turn-in, keep it on the track."
+   ],
+   "expect": "brake earlier"
+  },
+  {
+   "name": "radioLine c1346 0",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1346"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1346"
+     },
+     "index": 0
+    },
+    [
+     8,
+     1051.1833333341685
+    ],
+    null
+   ],
+   "expect": "Strategist, said late, 1:54 into the lap"
+  },
+  {
+   "name": "radioLine c1346 0 on air",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1346"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1346"
+     },
+     "index": 0
+    },
+    [
+     8,
+     1051.1833333341685
+    ],
+    1166.4666666674257
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "radioLine c1346 0 speaking",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1346"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1346"
+     },
+     "index": 0
+    },
+    null,
+    null,
+    "733af434a984344f"
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "cue c1346 0",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "One stop, lap 12, fuel only - 16.3 litres. That's four laps away. Rejoin traffic unknown, no gaps data. Keep the pace steady."
+   ],
+   "expect": ""
+  },
+  {
+   "name": "radioLine c1881 0",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1881"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1881"
+     },
+     "index": 0
+    },
+    [
+     11,
+     1542.7833333337214
+    ],
+    null
+   ],
+   "expect": "Said at once"
+  },
+  {
+   "name": "radioLine c1881 0 on air",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1881"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1881"
+     },
+     "index": 0
+    },
+    [
+     11,
+     1542.7833333337214
+    ],
+    1574.4833333337212
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "radioLine c1881 0 speaking",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1881"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1881"
+     },
+     "index": 0
+    },
+    null,
+    null,
+    "821180a1c91f0e14"
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "cue c1881 0",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "Incident, that's 1x."
+   ],
+   "expect": ""
+  },
+  {
+   "name": "radioLine c1973 0",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1973"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1973"
+     },
+     "index": 0
+    },
+    [
+     12,
+     1614.7500000003226
+    ],
+    null
+   ],
+   "expect": "Strategist, said late, 1:12 into the lap"
+  },
+  {
+   "name": "radioLine c1973 0 on air",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1973"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1973"
+     },
+     "index": 0
+    },
+    [
+     12,
+     1614.7500000003226
+    ],
+    1687.550000000285
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "radioLine c1973 0 speaking",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c1973"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c1973"
+     },
+     "index": 0
+    },
+    null,
+    null,
+    "68f7ff15c6ed56eb"
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "cue c1973 0",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "Box this lap, fuel only, 17.4 litres. Rejoin traffic unknown, no gaps data."
+   ],
+   "expect": ""
+  },
+  {
+   "name": "radioLine c2098 0",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c2098"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c2098"
+     },
+     "index": 0
+    },
+    [
+     12,
+     1701.1833333335774
+    ],
+    null
+   ],
+   "expect": "Strategist, said 1:00 into the lap"
+  },
+  {
+   "name": "radioLine c2098 0 on air",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c2098"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c2098"
+     },
+     "index": 0
+    },
+    [
+     12,
+     1701.1833333335774
+    ],
+    1762.116666666884
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "radioLine c2098 0 speaking",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c2098"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c2098"
+     },
+     "index": 0
+    },
+    null,
+    null,
+    "601e25382f12e588"
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "cue c2098 0",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "Box this lap, box this lap. Fuel only, 17.4 litres. Rejoin traffic unknown, no gap data."
+   ],
+   "expect": ""
+  },
+  {
+   "name": "radioLine c2150 0",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c2150"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c2150"
+     },
+     "index": 0
+    },
+    [
+     12,
+     1739.1833333335428
+    ],
+    null
+   ],
+   "expect": "Race control, said 35 seconds into the lap"
+  },
+  {
+   "name": "radioLine c2150 0 on air",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c2150"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c2150"
+     },
+     "index": 0
+    },
+    [
+     12,
+     1739.1833333335428
+    ],
+    1774.9166666668723
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "radioLine c2150 0 speaking",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c2150"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c2150"
+     },
+     "index": 0
+    },
+    null,
+    null,
+    "97ef71bd59e25235"
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "cue c2150 0",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "Track limits, 3 offs in 3 laps."
+   ],
+   "expect": ""
+  },
+  {
+   "name": "radioLine c2156 0",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c2156"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c2156"
+     },
+     "index": 0
+    },
+    [
+     12,
+     1740.133333333542
+    ],
+    null
+   ],
+   "expect": "Spotter, said late, 39 seconds into the lap"
+  },
+  {
+   "name": "radioLine c2156 0 on air",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c2156"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c2156"
+     },
+     "index": 0
+    },
+    [
+     12,
+     1740.133333333542
+    ],
+    1780.5166666668672
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "radioLine c2156 0 speaking",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c2156"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c2156"
+     },
+     "index": 0
+    },
+    null,
+    null,
+    "0339fc14ec18e147"
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "cue c2156 0",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "Incident, that's 2x."
+   ],
+   "expect": ""
+  },
+  {
+   "name": "radioLine c2185 0",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c2185"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c2185"
+     },
+     "index": 0
+    },
+    [
+     12,
+     1757.1166666668598
+    ],
+    null
+   ],
+   "expect": "Engineer, said late, 57 seconds into the lap"
+  },
+  {
+   "name": "radioLine c2185 0 on air",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c2185"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c2185"
+     },
+     "index": 0
+    },
+    [
+     12,
+     1757.1166666668598
+    ],
+    1815.1166666668357
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "radioLine c2185 0 speaking",
+   "module": "board",
+   "fn": "radioLine",
+   "args": [
+    {
+     "$call": {
+      "$input": "calls_journal"
+     },
+     "id": "c2185"
+    },
+    {
+     "$entry": {
+      "$call": {
+       "$input": "calls_journal"
+      },
+      "id": "c2185"
+     },
+     "index": 0
+    },
+    null,
+    null,
+    "ce3982e13c55898b"
+   ],
+   "expect": "On the radio now"
+  },
+  {
+   "name": "cue c2185 0",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "Car's healthy coming in - tyres flat at 55, pressures levelled, engine clean. Fuel only as called. Next set's good to push."
+   ],
+   "expect": ""
+  },
+  {
+   "name": "driving at the end of lap 3",
+   "module": "board",
+   "fn": "driving",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "player": {
+      "lap": 3,
+      "lap_dist_pct": 0.95
+     },
+     "capabilities": {
+      "session": true
+     },
+     "session_time": 512.3
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 512.3
+    }
+   ],
+   "expect": {
+    "head": "Chicane: brake earlier",
+    "sub": "You ran wide there last lap.",
+    "call_id": "c410",
+    "message_id": "6faaf7bb44753ca7"
+   }
+  },
+  {
+   "name": "board at the end of lap 3",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "player": {
+      "lap": 3,
+      "lap_dist_pct": 0.95
+     },
+     "capabilities": {
+      "session": true
+     },
+     "session_time": 512.3
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 512.3
+    }
+   ],
+   "expect": {
+    "kind": "driving",
+    "head": "Chicane: brake earlier",
+    "sub": "You ran wide there last lap.",
+    "air": "Coach, said late",
+    "act": false,
+    "call_id": "c410"
+   }
+  },
+  {
+   "name": "driving at the end of lap 8",
+   "module": "board",
+   "fn": "driving",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "player": {
+      "lap": 8,
+      "lap_dist_pct": 0.95
+     },
+     "capabilities": {
+      "session": true
+     },
+     "session_time": 1221.433
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1221.433
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "board at the end of lap 8",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "player": {
+      "lap": 8,
+      "lap_dist_pct": 0.95
+     },
+     "capabilities": {
+      "session": true
+     },
+     "session_time": 1221.433
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1221.433
+    }
+   ],
+   "expect": {
+    "kind": "quiet",
+    "head": "Nothing to do",
+    "sub": "You asked. Strategist: “One stop, lap 12, fuel only - 16.3 litres. That's four laps away. Rejoin traffic unknown, no gaps data. Keep the pace steady.”",
+    "air": "Strategist, said late",
+    "act": false,
+    "call_id": "c1346"
+   }
+  },
+  {
+   "name": "driving at the end of lap 11",
+   "module": "board",
+   "fn": "driving",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "player": {
+      "lap": 11,
+      "lap_dist_pct": 0.95
+     },
+     "capabilities": {
+      "session": true
+     },
+     "session_time": 1644.25
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1644.25
+    }
+   ],
+   "expect": {
+    "head": "Speaker's Corner: brake earlier",
+    "sub": "You ran wide there this lap.",
+    "call_id": "c1879",
+    "message_id": "1ee9cb58a30c081b"
+   }
+  },
+  {
+   "name": "board at the end of lap 11",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "player": {
+      "lap": 11,
+      "lap_dist_pct": 0.95
+     },
+     "capabilities": {
+      "session": true
+     },
+     "session_time": 1644.25
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1644.25
+    }
+   ],
+   "expect": {
+    "kind": "driving",
+    "head": "Speaker's Corner: brake earlier",
+    "sub": "You ran wide there this lap.",
+    "air": "Coach, said late",
+    "act": false,
+    "call_id": "c1879"
+   }
+  },
+  {
+   "name": "driving at the end of lap 14",
+   "module": "board",
+   "fn": "driving",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "player": {
+      "lap": 14,
+      "lap_dist_pct": 0.95
+     },
+     "capabilities": {
+      "session": true
+     },
+     "session_time": 2095.417
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 2095.417
+    }
+   ],
+   "expect": {
+    "head": "Run to Chicane: brake earlier",
+    "sub": "You ran wide there this lap.",
+    "call_id": "c2549",
+    "message_id": "f8bbee2daaa1a173"
+   }
+  },
+  {
+   "name": "board at the end of lap 14",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "player": {
+      "lap": 14,
+      "lap_dist_pct": 0.95
+     },
+     "capabilities": {
+      "session": true
+     },
+     "session_time": 2095.417
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 2095.417
+    }
+   ],
+   "expect": {
+    "kind": "driving",
+    "head": "Run to Chicane: brake earlier",
+    "sub": "You ran wide there this lap.",
+    "air": "Coach, next on the radio",
+    "act": false,
+    "call_id": "c2549"
+   }
+  },
+  {
+   "name": "driving at the end of lap 16",
+   "module": "board",
+   "fn": "driving",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "player": {
+      "lap": 16,
+      "lap_dist_pct": 0.95
+     },
+     "capabilities": {
+      "session": true
+     },
+     "session_time": 2379.417
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 2379.417
+    }
+   ],
+   "expect": {
+    "head": "Campus: brake earlier",
+    "sub": "You ran wide there this lap.",
+    "call_id": "c2835",
+    "message_id": "074031ab8cd7953e"
+   }
+  },
+  {
+   "name": "board at the end of lap 16",
+   "module": "board",
+   "fn": "board",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "player": {
+      "lap": 16,
+      "lap_dist_pct": 0.95
+     },
+     "capabilities": {
+      "session": true
+     },
+     "session_time": 2379.417
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 2379.417
+    }
+   ],
+   "expect": {
+    "kind": "driving",
+    "head": "Campus: brake earlier",
+    "sub": "You ran wide there this lap.",
+    "air": "Coach, next on the radio",
+    "act": false,
+    "call_id": "c2835"
+   }
+  },
+  {
+   "name": "cue Don't brake earlier, carry the speed.",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "Don't brake earlier, carry the speed."
+   ],
+   "expect": "carry more speed"
+  },
+  {
+   "name": "cue No need to brake earlier.",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "No need to brake earlier."
+   ],
+   "expect": ""
+  },
+  {
+   "name": "cue Get to full throttle sooner, then brake earlier.",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "Get to full throttle sooner, then brake earlier."
+   ],
+   "expect": "throttle sooner"
+  },
+  {
+   "name": "cue Tyres are fine.",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    "Tyres are fine."
+   ],
+   "expect": ""
+  },
+  {
+   "name": "cue None",
+   "module": "board",
+   "fn": "cue",
+   "args": [
+    null
+   ],
+   "expect": ""
+  },
+  {
+   "name": "intoLap 99.0",
+   "module": "board",
+   "fn": "intoLap",
+   "args": [
+    99.0,
+    [
+     2,
+     100.0
+    ]
+   ],
+   "expect": "0 seconds into the lap"
+  },
+  {
+   "name": "intoLap 100.0",
+   "module": "board",
+   "fn": "intoLap",
+   "args": [
+    100.0,
+    [
+     2,
+     100.0
+    ]
+   ],
+   "expect": "0 seconds into the lap"
+  },
+  {
+   "name": "intoLap 101.0",
+   "module": "board",
+   "fn": "intoLap",
+   "args": [
+    101.0,
+    [
+     2,
+     100.0
+    ]
+   ],
+   "expect": "1 second into the lap"
+  },
+  {
+   "name": "intoLap 159.6",
+   "module": "board",
+   "fn": "intoLap",
+   "args": [
+    159.6,
+    [
+     2,
+     100.0
+    ]
+   ],
+   "expect": "1:00 into the lap"
+  },
+  {
+   "name": "intoLap 182.4",
+   "module": "board",
+   "fn": "intoLap",
+   "args": [
+    182.4,
+    [
+     2,
+     100.0
+    ]
+   ],
+   "expect": "1:22 into the lap"
+  },
+  {
+   "name": "intoLap None",
+   "module": "board",
+   "fn": "intoLap",
+   "args": [
+    null,
+    [
+     2,
+     100.0
+    ]
+   ],
+   "expect": ""
+  },
+  {
+   "name": "shortTime 140.6123",
+   "module": "board",
+   "fn": "shortTime",
+   "args": [
+    140.6123
+   ],
+   "expect": "2:20.6"
+  },
+  {
+   "name": "shortTime 59.97",
+   "module": "board",
+   "fn": "shortTime",
+   "args": [
+    59.97
+   ],
+   "expect": "1:00.0"
+  },
+  {
+   "name": "shortTime 0",
+   "module": "board",
+   "fn": "shortTime",
+   "args": [
+    0
+   ],
+   "expect": ""
+  },
+  {
+   "name": "shortTime None",
+   "module": "board",
+   "fn": "shortTime",
+   "args": [
+    null
+   ],
+   "expect": ""
+  },
+  {
+   "name": "offNote None",
+   "module": "board",
+   "fn": "offNote",
+   "args": [
+    null
+   ],
+   "expect": ""
+  },
+  {
+   "name": "offNote {'available': True}",
+   "module": "board",
+   "fn": "offNote",
+   "args": [
+    {
+     "available": true
+    }
+   ],
+   "expect": ""
+  },
+  {
+   "name": "offNote {'available': False}",
+   "module": "board",
+   "fn": "offNote",
+   "args": [
+    {
+     "available": false
+    }
+   ],
+   "expect": "The AI voices are not running. Fixed calls and the race plan still work."
+  },
+  {
+   "name": "offNote {'available': True, 'enabled': False}",
+   "module": "board",
+   "fn": "offNote",
+   "args": [
+    {
+     "available": true,
+     "enabled": false
+    }
+   ],
+   "expect": "The AI voices are turned off. Fixed calls still come."
+  },
+  {
+   "name": "offNote {'available': True, 'budget_exhausted': True}",
+   "module": "board",
+   "fn": "offNote",
+   "args": [
+    {
+     "available": true,
+     "budget_exhausted": true
+    }
+   ],
+   "expect": "The AI budget for this session is used up. Fixed calls still come."
+  }
+ ]
+}

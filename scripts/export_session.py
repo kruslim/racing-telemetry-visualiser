@@ -14,6 +14,9 @@ client), so the static page shows exactly what the live API would:
     sessions/<id>/pitwall-log/<run>.json            /sessions/<id>/pitwall-log?run=
     sessions/<id>/pitwall-log/<run>-state.json      ...?run=&kinds=state (for the cursor)
     sessions/<id>/debrief-board/<run>.json          /sessions/<id>/debrief/board?run=
+    sessions/<id>/race-sheet/<run|none>.json        /sessions/<id>/race-sheet[?run=]
+    sessions/<id>/corner-study/<run|none>/<segment>-<lap>.json
+                                                    ...?segment=&lap=[&run=]
     sessions/<id>/trackmap/<lap>.json               /sessions/<id>/trackmap?lap=
     sessions/<id>/compare/<channel>/<lap>.json      /sessions/<id>/compare?name=&laps=<lap>
     sessions/<id>/lap-findings/<main>-<ref>.json    /coaching/lap-findings
@@ -127,6 +130,23 @@ class _Api:
         raise SystemExit(f"GET {path} -> {r.status_code}: {r.text[:300]}")
 
 
+def _put_sheet(api: _Api, put: Any, base: str, d: str, run: str | None) -> None:
+    """One run's race sheet, and the study of every part of the track on every lap."""
+    q = f"&run={quote(run)}" if run else ""
+    name = _seg(run or "none")
+    sheet = api.get(f"{base}/race-sheet?{q.lstrip('&')}")
+    put(f"{d}/race-sheet/{name}.json", sheet)
+    for segment in sheet["segments"]:
+        for lap in sheet["laps"]:
+            ident = quote(segment["id"])
+            study = api.get(
+                f"{base}/corner-study?segment={ident}&lap={lap['lap']}{q}", ok404=True
+            )
+            if study is not None:
+                put(f"{d}/corner-study/{name}/{_seg(segment['id'])}-{lap['lap']}.json", study)
+    print(f"  race sheet and corners of {run or 'the session'} done", flush=True)
+
+
 def export(data_dir: Path, session_id: str, out: Path) -> dict[str, Any]:
     """Write the static files for ``session_id`` from ``data_dir`` into ``out``."""
     os.environ["RTV_DATA_DIR"] = str(data_dir)
@@ -189,6 +209,8 @@ def export(data_dir: Path, session_id: str, out: Path) -> dict[str, Any]:
             board = api.get(f"{base}/debrief/board?run={q}", ok404=True)
             if board is not None:
                 put(f"{d}/debrief-board/{_seg(run)}.json", board)
+        for run in run_ids or [None]:
+            _put_sheet(api, put, base, d, run)
 
         timed = [lap["lap"] for lap in laps.get("laps", []) if (lap.get("lap_time") or 0) > 0]
         for lap in timed:

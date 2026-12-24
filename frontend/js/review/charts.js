@@ -116,8 +116,8 @@ export class TraceStack {
     const len = this.data.lapLength || 1;
     const sx = (m) => PAD_L + (m / len) * plotW;
     const colours = {
-      main: cssVar('--accent', '#2f81f7'),
-      ref: cssVar('--advisory', '#d29922'),
+      main: cssVar('--bad', '#c2410c'),
+      ref: cssVar('--ink', '#14201e'),
       label: cssVar('--muted', '#8b949e'),
       line: cssVar('--line', '#262d38'),
       ink: cssVar('--ink', '#e6edf3'),

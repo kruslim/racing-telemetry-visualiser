@@ -108,20 +108,20 @@ def reading(study: dict, index: int) -> str:
     x = study["x_m"][index]
     corner = (study.get("segment") or {}).get("kind") == "corner"
     if corner:
-        at = f"{abs(x):.0f} m {'before' if x < 0 else 'after'} the slowest point"
+        at = f"{num(abs(x), 0)} m {'before' if x < 0 else 'after'} the slowest point"
     else:
-        at = f"{abs(x):.0f} m {'before the run' if x < 0 else 'into the run'}"
+        at = f"{num(abs(x), 0)} m {'before the run' if x < 0 else 'into the run'}"
     parts = [at]
     same = study["lap"] == study["best_lap"]
     for key, lap in (("lap", study["lap"]), ("best", study["best_lap"])):
         if key == "best" and same:
             continue
         t = study["traces"][key]
-        text = f"lap {lap}: {t['speed'][index]:.0f} km/h"
+        text = f"lap {lap}: {num(t['speed'][index], 0)} km/h"
         if t.get("brake"):
-            text += f", brake {t['brake'][index]:.0f}%"
+            text += f", brake {num(t['brake'][index], 0)}%"
         if t.get("throttle"):
-            text += f", throttle {t['throttle'][index]:.0f}%"
+            text += f", throttle {num(t['throttle'][index], 0)}%"
         parts.append(text)
     return "   ".join(p[0].upper() + p[1:] for p in parts)
 

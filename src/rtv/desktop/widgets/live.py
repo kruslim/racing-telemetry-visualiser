@@ -379,6 +379,7 @@ class StrategyPanel(Panel):
             tg.addWidget(box, i // 2, i % 2)
         self.body.addLayout(tg)
         self.tyre_note = label("", "muted")
+        self.tyre_note.setWordWrap(True)
         self.body.addWidget(self.tyre_note)
 
     def set_recommendation(self, rec: dict | None) -> None:
@@ -472,8 +473,9 @@ class StrategyPanel(Panel):
             arrow_p = trend_arrow(corner["pressure_trend"], vm.TYRE_PRESSURE_DEADBAND)
             temp_l.setText(f"{num(corner['temp'], 1, ' °C')} {arrow_t}".strip())
             pres_l.setText(f"{num(corner['pressure'], 1, ' kPa')} {arrow_p}".strip())
-        self.tyre_note.setText("" if tyres["available"] else "no tyre channels")
-        self.tyre_note.setVisible(not tyres["available"])
+        note = tyres["temps_age"] if tyres["available"] else "no tyre channels"
+        self.tyre_note.setText(note)
+        self.tyre_note.setVisible(bool(note))
 
 
 class TowerPanel(Panel):

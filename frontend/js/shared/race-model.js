@@ -21,6 +21,7 @@
 import {
   NA, clock, cornerTitle, cornerWords, humanise, integer, isNum, lapTime, num, signed,
 } from '../pitwall/format.js';
+import { tempsAge } from '../pitwall/view-model.js';
 import { sentence, toolLabel } from './call-model.js';
 
 export const AGENTS = ['strategist', 'vehicle_engineer', 'spotter', 'coach', 'race_control'];
@@ -309,14 +310,18 @@ export function tyreCard(state) {
   const onSet = isNum(onTyres) ? ` ${laps(onTyres)} on this set.` : '';
   const trend = Object.values(d(tyres.pressure_trend)).filter(isNum);
   const rising = trend.length ? Math.max(...trend) : null;
+  const pressure = isNum(rising) && rising > PRESSURE_TREND_KPA
+    ? ` Pressures rising ${num(rising, 1)} kPa a lap.` : '';
+  // An old reading says nothing about the tyres now, so it gets no verdict.
+  const old = tempsAge(tyres);
+  if (old) return card('TYRES', 'Old reading', 'muted', value, `${old}${onSet}${pressure}`);
   if (spread > TYRE_SPREAD_C) {
     const by = d(tyres.temps);
     let hot = null;
     for (const [k, v] of Object.entries(by)) if (isNum(v) && (hot === null || v > by[hot])) hot = k;
     return card('TYRES', 'Uneven', 'warn', value, `${hot} runs ${integer(spread)} °C hotter than the coolest.${onSet}`);
   }
-  let detail = `All four within ${integer(Math.max(spread, 1))} °C.${onSet}`;
-  if (isNum(rising) && rising > PRESSURE_TREND_KPA) detail += ` Pressures rising ${num(rising, 1)} kPa a lap.`;
+  const detail = `All four within ${integer(Math.max(spread, 1))} °C.${onSet}${pressure}`;
   return card('TYRES', 'Even', 'good', value, detail);
 }
 

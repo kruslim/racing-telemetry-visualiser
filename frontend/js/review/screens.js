@@ -1,9 +1,9 @@
 /**
- * The review's two screens as DOM, from the pure models: the Debrief board ("what do I
- * work on?") and the Pitwall ("why did they say that?"). Drawing only: the rules live
- * in debrief-model.js, pitwall-model.js and call-model.js (all pinned by the shared
- * view golden file); this module turns their output into elements. Text from agents
- * and session files goes in through textContent.
+ * The review's older parts as DOM, from the pure models: every call the pit wall made
+ * ("why did they say that?") and the corner table of one lap pair. Drawing only: the rules
+ * live in debrief-model.js, pitwall-model.js and call-model.js (all pinned by the shared
+ * view golden file); this module turns their output into elements. Text from agents and
+ * session files goes in through textContent.
  */
 
 import { clock, humanise } from '../pitwall/format.js';
@@ -18,100 +18,15 @@ function svg(tag, attrs = {}) {
   return node;
 }
 const AGENT_COLOUR = {
-  strategist: '#c3aeff',
-  vehicle_engineer: '#6cb6ff',
-  spotter: '#ff9ec4',
-  coach: '#5fd9a0',
-  race_control: '#f2c14e',
-  you: '#e8edf3',
+  strategist: 'var(--strategist)',
+  vehicle_engineer: 'var(--vehicle_engineer)',
+  spotter: 'var(--spotter)',
+  coach: 'var(--coach)',
+  race_control: 'var(--race_control)',
+  you: 'var(--ink)',
 };
 
-// --- Debrief -------------------------------------------------------------------------
-
-function figure(label, value, { small = '', cls = '', big = false } = {}) {
-  const box = el('div', 'figure');
-  const v = el('div', `v ${big ? 'big' : ''} ${cls}`.trim(), value);
-  if (small) v.append(el('small', '', small));
-  box.append(el('div', 'kicker', label), v);
-  return box;
-}
-
-/** The result row of the board (boardHeader()). */
-export function renderBoardHeader(host, header) {
-  clear(host);
-  if (!header) return;
-  host.append(
-    figure('Result', header.result, { big: true }),
-    figure('Best lap', header.best, { small: header.bestLap, cls: 'tone-best' }),
-    figure('Typical lap', header.typical),
-    figure('Stop', header.stop, { small: header.stopFuel }),
-    figure('Incidents', header.incidents, { small: header.offs, cls: 'tone-warn' }),
-  );
-  const where = el('div', 'where');
-  where.append(el('div', '', header.laps), el('div', '', header.where));
-  host.append(where);
-}
-
-/** The three things to work on (focusCards()); `onOpen(ref)` opens a lap or corner. */
-export function renderFocus(host, cards, onOpen) {
-  clear(host);
-  if (!cards.length) {
-    host.append(el('div', 'card muted', 'Nothing to pick yet: the board needs a recorded run with timed laps.'));
-    return;
-  }
-  for (const c of cards) {
-    const card = el('section', 'card focus');
-    const top = el('div', 'top');
-    top.append(el('span', `kicker tone-${c.tone}`, c.rank), el('span', 'meta', c.meta));
-    const foot = el('div', 'foot', c.foot);
-    if (c.ref) {
-      const open = el('button', 'link-btn', `${c.ref.text} →`);
-      open.type = 'button';
-      open.onclick = () => onOpen(c.ref);
-      foot.append(open);
-    }
-    card.append(top, el('div', 'title', c.title), el('div', 'body', c.body), foot);
-    host.append(card);
-  }
-}
-
-/** One bar per lap (lapBars()); the selected lap is outlined, `onPick(lap)` compares it. */
-export function renderLapBars(barsHost, axisHost, bars, selected, onPick) {
-  clear(barsHost);
-  clear(axisHost);
-  const max = Math.max(1, ...bars.map((b) => (b.delta == null ? 0 : b.delta)));
-  for (const b of bars) {
-    const button = el('button', 'lap-bar');
-    button.type = 'button';
-    if (b.tag === 'best') button.classList.add('best');
-    if (!b.clean && b.tag !== 'best') button.classList.add('unclean');
-    if (b.lap === selected) button.classList.add('selected');
-    button.title = `Lap ${b.lap}: ${b.time}${b.incident ? ' · incident' : b.off ? ' · off track' : ''}`;
-    const bar = el('div', 'bar');
-    const share = b.delta == null ? 0.04 : Math.max(0.015, b.delta / max);
-    bar.style.height = `${Math.round(share * 85)}%`;
-    button.append(el('span', 'lbl', b.text), bar);
-    button.onclick = () => onPick(b.lap);
-    barsHost.append(button);
-    axisHost.append(el('span', b.off ? 'off' : '', String(b.lap)));
-  }
-}
-
-/** "How the pitwall did" (pitwallStats()). */
-export function renderStats(host, noteHost, stats) {
-  clear(host);
-  if (!stats.hasCalls) {
-    host.append(el('div', 'muted', 'No agents ran in this run, so there were no calls.'));
-    setText(noteHost, stats.stop || '');
-    return;
-  }
-  for (const [, value, text, tone] of stats.tiles) {
-    const tile = el('div', 'stat-tile');
-    tile.append(el('div', `v ${tone === 'warn' ? 'tone-warn' : ''}`.trim(), value), el('div', 'text', text));
-    host.append(tile);
-  }
-  setText(noteHost, stats.stop || '');
-}
+// --- one lap pair, corner by corner ---------------------------------------------------
 
 /** The corner table (cornerRows()); `onPick(row, tr)` highlights a corner. */
 export function renderCorners(table, rows, onPick) {
@@ -175,7 +90,7 @@ export function renderLanes(host, calls, topic, onPick) {
     const y = 14 + i * rowH;
     const label = svg('text', { x: 0, y: y + 4, class: 'lane-label', fill: AGENT_COLOUR[key] });
     label.textContent = title;
-    root.append(label, svg('line', { x1: left, x2: width - 8, y1: y, y2: y, stroke: '#1e2632' }));
+    root.append(label, svg('line', { x1: left, x2: width - 8, y1: y, y2: y, stroke: 'var(--line)' }));
   });
   const every = Math.max(1, Math.ceil(marks.length / 12));
   marks.forEach(([lap, t], i) => {
@@ -193,8 +108,8 @@ export function renderLanes(host, calls, topic, onPick) {
       cx: x(p.t),
       cy: y,
       r: 5.5,
-      fill: hollow ? '#0b0e13' : colour,
-      stroke: p.status === 'dropped' ? '#ffb4a8' : colour,
+      fill: hollow ? 'var(--sheet)' : colour,
+      stroke: p.status === 'dropped' ? 'var(--bad)' : colour,
       'stroke-width': 2,
     });
     if (keep && !keep.includes(p.lane)) dot.classList.add('dim');
@@ -246,7 +161,7 @@ function stepNode(s) {
   return node;
 }
 
-function detailNode(call) {
+function detailNode(call, onHow) {
   const box = el('div', 'strip-detail');
   if (!call.runs.length) {
     box.append(el('div', '', call.route === 'instant'
@@ -269,11 +184,18 @@ function detailNode(call) {
   for (const line of call.radio) {
     if (line.reason) box.append(el('div', 'muted', `${humanise(line.agent || 'pitwall')}: ${line.reason}`));
   }
+  const how = el('button', 'more-link', 'See how this call was made');
+  how.type = 'button';
+  how.onclick = (event) => {
+    event.stopPropagation();
+    onHow(call.id);
+  };
+  box.append(how);
   return box;
 }
 
 /** One strip per call (strip()); a click opens its runs and checks underneath. */
-export function renderStrips(host, calls, openId, onToggle) {
+export function renderStrips(host, calls, openId, onToggle, onHow) {
   clear(host);
   if (!calls.length) {
     host.append(el('div', 'empty', 'No calls in this filter.'));
@@ -282,12 +204,16 @@ export function renderStrips(host, calls, openId, onToggle) {
   for (const call of calls.slice(0, 300)) {
     const row = el('div', 'strip');
     row.dataset.call = call.id;
+    row.tabIndex = 0;
+    row.onkeydown = (event) => {
+      if (event.key === 'Enter' && event.target === row) onToggle(call.id);
+    };
     const when = el('div', 'when', clock(call.sessionTime));
     if (call.lap != null) when.append(el('small', '', `lap ${call.lap}`));
     row.append(when);
     for (const s of strip(call)) row.append(stepNode(s));
     row.onclick = () => onToggle(call.id);
-    if (call.id === openId) row.append(detailNode(call));
+    if (call.id === openId) row.append(detailNode(call, onHow));
     host.append(row);
   }
   if (calls.length > 300) host.append(el('div', 'empty', `${calls.length - 300} older calls not shown: pick a filter.`));

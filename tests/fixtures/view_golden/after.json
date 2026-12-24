@@ -1,0 +1,943 @@
+{
+ "module": "after",
+ "cases": [
+  {
+   "name": "headline",
+   "module": "after",
+   "fn": "headline",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "start_position": 10,
+     "finish_position": 5,
+     "incidents": 9,
+     "fuel_used_l": 67.3
+    }
+   ],
+   "expect": [
+    "P10 to P5, with 15 seconds left in the corners",
+    "Best lap 2:20.618 on lap 6, typical lap 2:21.014, 9 incident points, 67 litres of fuel used."
+   ]
+  },
+  {
+   "name": "headline without a summary",
+   "module": "after",
+   "fn": "headline",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    null
+   ],
+   "expect": [
+    "P10 to P5, with 15 seconds left in the corners",
+    "Best lap 2:20.618 on lap 6, typical lap 2:21.014."
+   ]
+  },
+  {
+   "name": "headline, same place",
+   "module": "after",
+   "fn": "headline",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "start_position": 5,
+     "finish_position": 5,
+     "incidents": 0
+    }
+   ],
+   "expect": [
+    "Started and finished P5, with 15 seconds left in the corners",
+    "Best lap 2:20.618 on lap 6, typical lap 2:21.014, no incident points."
+   ]
+  },
+  {
+   "name": "headline, one point",
+   "module": "after",
+   "fn": "headline",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "incidents": 1
+    }
+   ],
+   "expect": [
+    "P10 to P5, with 15 seconds left in the corners",
+    "Best lap 2:20.618 on lap 6, typical lap 2:21.014, 1 incident point."
+   ]
+  },
+  {
+   "name": "headline so far",
+   "module": "after",
+   "fn": "headline",
+   "args": [
+    {
+     "$input": "sheet_live"
+    },
+    null
+   ],
+   "expect": [
+    "P10 to P5 so far, with 11 seconds left in the corners",
+    "Best lap 2:20.618 on lap 6, typical lap 2:21.883."
+   ]
+  },
+  {
+   "name": "headline of nothing",
+   "module": "after",
+   "fn": "headline",
+   "args": [
+    null,
+    null
+   ],
+   "expect": [
+    "No clean lap yet",
+    "There is no clean lap to compare the others with."
+   ]
+  },
+  {
+   "name": "helped",
+   "module": "after",
+   "fn": "helped",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "id": "fuel",
+      "name": "Fuel and stop",
+      "told": 9,
+      "told_text": "9 times",
+      "what": "You stopped on lap 12 and finished with fuel for 1.3 more laps",
+      "verdict": "Worked",
+      "tone": "good"
+     },
+     {
+      "id": "T7",
+      "name": "Campus",
+      "told": 2,
+      "told_text": "Twice",
+      "what": "2.0 s was gone before the first call, on lap 6",
+      "verdict": "Missed",
+      "tone": "bad"
+     },
+     {
+      "id": "to-T8",
+      "name": "Run to Chicane",
+      "told": 2,
+      "told_text": "Twice",
+      "what": "1.2 s was gone before the first call, on lap 12",
+      "verdict": "Missed",
+      "tone": "bad"
+     },
+     {
+      "id": "T8",
+      "name": "Chicane",
+      "told": 2,
+      "told_text": "Twice",
+      "what": "No problem on the 9 laps after the last call",
+      "verdict": "Worked",
+      "tone": "good"
+     },
+     {
+      "id": "T4",
+      "name": "Speaker's Corner",
+      "told": 9,
+      "told_text": "9 times",
+      "what": "Went wrong on 5 more laps. It cost no time, only 1 incident point",
+      "verdict": "Too much talk",
+      "tone": "bad"
+     },
+     {
+      "id": null,
+      "name": "3 more places",
+      "told": 0,
+      "told_text": "Never",
+      "what": "Nobody said a word about Run to Les Combes (3.4 s), Bruxelles (2.9 s) and Les Combes (1.6 s)",
+      "verdict": "Missed",
+      "tone": "bad"
+     }
+    ],
+    "note": "39 calls on the radio, 15 of them late. The fact check stopped 4 wrong drafts from being said."
+   }
+  },
+  {
+   "name": "helped, no pit wall",
+   "module": "after",
+   "fn": "helped",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    []
+   ],
+   "expect": {
+    "rows": [],
+    "note": "The pit wall was not on for this race."
+   }
+  },
+  {
+   "name": "helped, two stops",
+   "module": "after",
+   "fn": "helped",
+   "args": [
+    {
+     "$input": "sheet_two_stops"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    }
+   ],
+   "expect": {
+    "rows": [
+     {
+      "id": "fuel",
+      "name": "Fuel and stop",
+      "told": 9,
+      "told_text": "9 times",
+      "what": "You stopped on lap 4",
+      "verdict": "Too early to tell",
+      "tone": "muted"
+     },
+     {
+      "id": "T1",
+      "name": "Before Hairpin",
+      "told": 8,
+      "told_text": "8 times",
+      "what": "1.3 s was gone before the first call, on lap 7",
+      "verdict": "Missed",
+      "tone": "bad"
+     },
+     {
+      "id": "T2",
+      "name": "Hairpin",
+      "told": 2,
+      "told_text": "Twice",
+      "what": "1.2 s was gone before the first call, on lap 9",
+      "verdict": "Missed",
+      "tone": "bad"
+     },
+     {
+      "id": "to-line",
+      "name": "Run to the line",
+      "told": 3,
+      "told_text": "3 times",
+      "what": "No problem on the 2 laps after the last call",
+      "verdict": "Worked",
+      "tone": "good"
+     }
+    ],
+    "note": "39 calls on the radio, 15 of them late. The fact check stopped 4 wrong drafts from being said."
+   }
+  },
+  {
+   "name": "where spa",
+   "module": "after",
+   "fn": "where",
+   "args": [
+    {
+     "$input": "race_sheet"
+    }
+   ],
+   "expect": {
+    "title": "Where 52 seconds went",
+    "text": "Compared with driving all 17 laps at your best, 2:20.618. Orange is time you can win back.",
+    "parts": [
+     {
+      "id": "stop",
+      "name": "Pit stop",
+      "seconds": 29.02000000000001,
+      "value": "29.0",
+      "tone": "stop"
+     },
+     {
+      "id": "start",
+      "name": "Lap 1",
+      "seconds": 8.594999999999999,
+      "value": "8.6",
+      "tone": "start"
+     },
+     {
+      "id": "T7",
+      "name": "Campus",
+      "seconds": 3.7999999999999954,
+      "value": "3.8",
+      "tone": "bad"
+     },
+     {
+      "id": "to-T2",
+      "name": "Run to Les Combes",
+      "seconds": 3.3720000000000105,
+      "value": "3.4",
+      "tone": "bad"
+     },
+     {
+      "id": "T3",
+      "name": "Bruxelles",
+      "seconds": 2.879999999999992,
+      "value": "2.9",
+      "tone": "bad"
+     },
+     {
+      "id": "rest",
+      "name": "The rest",
+      "seconds": 4.59600000000011,
+      "value": "4.6",
+      "tone": "bad"
+     }
+    ]
+   }
+  },
+  {
+   "name": "workOn spa",
+   "module": "after",
+   "fn": "workOn",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "T7",
+     "name": "Campus",
+     "cost": "3.8 s",
+     "text": "Two laps cost nearly all of it: 2 and 8. You also ran wide 4 times and took 1 incident point."
+    },
+    {
+     "id": "to-T2",
+     "name": "Run to Les Combes",
+     "cost": "3.4 s",
+     "text": "1.6 of it on lap 16. Most other laps lose about 0.2."
+    },
+    {
+     "id": "T3",
+     "name": "Bruxelles",
+     "cost": "2.9 s",
+     "text": "0.6 of it on lap 4. Most other laps lose about 0.2."
+    }
+   ]
+  },
+  {
+   "name": "workOn spa, six",
+   "module": "after",
+   "fn": "workOn",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    },
+    6
+   ],
+   "expect": [
+    {
+     "id": "T7",
+     "name": "Campus",
+     "cost": "3.8 s",
+     "text": "Two laps cost nearly all of it: 2 and 8. You also ran wide 4 times and took 1 incident point."
+    },
+    {
+     "id": "to-T2",
+     "name": "Run to Les Combes",
+     "cost": "3.4 s",
+     "text": "1.6 of it on lap 16. Most other laps lose about 0.2."
+    },
+    {
+     "id": "T3",
+     "name": "Bruxelles",
+     "cost": "2.9 s",
+     "text": "0.6 of it on lap 4. Most other laps lose about 0.2."
+    },
+    {
+     "id": "T2",
+     "name": "Les Combes",
+     "cost": "1.6 s",
+     "text": "0.6 of it on lap 16."
+    },
+    {
+     "id": "to-T8",
+     "name": "Run to Chicane",
+     "cost": "1.2 s",
+     "text": "0.5 of it on lap 2. You also ran wide twice and took 2 incident points."
+    },
+    {
+     "id": "T8",
+     "name": "Chicane",
+     "cost": "1.1 s",
+     "text": "Laps 3, 4 and 5 cost 1.5 s. You won some of it back on other laps. You also ran wide once."
+    }
+   ]
+  },
+  {
+   "name": "finished spa",
+   "module": "after",
+   "fn": "finished",
+   "args": [
+    {
+     "$input": "race_sheet"
+    }
+   ],
+   "expect": true
+  },
+  {
+   "name": "where live",
+   "module": "after",
+   "fn": "where",
+   "args": [
+    {
+     "$input": "sheet_live"
+    }
+   ],
+   "expect": {
+    "title": "Where 19 seconds went",
+    "text": "Compared with driving all 8 laps at your best, 2:20.618. Orange is time you can win back.",
+    "parts": [
+     {
+      "id": "start",
+      "name": "Lap 1",
+      "seconds": 8.594999999999999,
+      "value": "8.6",
+      "tone": "start"
+     },
+     {
+      "id": "T7",
+      "name": "Campus",
+      "seconds": 3.933,
+      "value": "3.9",
+      "tone": "bad"
+     },
+     {
+      "id": "T3",
+      "name": "Bruxelles",
+      "seconds": 1.8439999999999976,
+      "value": "1.8",
+      "tone": "bad"
+     },
+     {
+      "id": "T8",
+      "name": "Chicane",
+      "seconds": 1.804000000000002,
+      "value": "1.8",
+      "tone": "bad"
+     },
+     {
+      "id": "rest",
+      "name": "The rest",
+      "seconds": 2.9410000000000487,
+      "value": "2.9",
+      "tone": "bad"
+     }
+    ]
+   }
+  },
+  {
+   "name": "workOn live",
+   "module": "after",
+   "fn": "workOn",
+   "args": [
+    {
+     "$input": "sheet_live"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "T7",
+     "name": "Campus",
+     "cost": "3.9 s",
+     "text": "Two laps cost nearly all of it: 2 and 8. You also ran wide 4 times and took 1 incident point."
+    },
+    {
+     "id": "T3",
+     "name": "Bruxelles",
+     "cost": "1.8 s",
+     "text": "0.6 of it on lap 4. Most other laps lose about 0.3."
+    },
+    {
+     "id": "T8",
+     "name": "Chicane",
+     "cost": "1.8 s",
+     "text": "Three laps cost nearly all of it: 3, 4 and 5. You also ran wide once."
+    }
+   ]
+  },
+  {
+   "name": "workOn live, six",
+   "module": "after",
+   "fn": "workOn",
+   "args": [
+    {
+     "$input": "sheet_live"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    },
+    6
+   ],
+   "expect": [
+    {
+     "id": "T7",
+     "name": "Campus",
+     "cost": "3.9 s",
+     "text": "Two laps cost nearly all of it: 2 and 8. You also ran wide 4 times and took 1 incident point."
+    },
+    {
+     "id": "T3",
+     "name": "Bruxelles",
+     "cost": "1.8 s",
+     "text": "0.6 of it on lap 4. Most other laps lose about 0.3."
+    },
+    {
+     "id": "T8",
+     "name": "Chicane",
+     "cost": "1.8 s",
+     "text": "Three laps cost nearly all of it: 3, 4 and 5. You also ran wide once."
+    },
+    {
+     "id": "to-T8",
+     "name": "Run to Chicane",
+     "cost": "1.0 s",
+     "text": "0.5 of it on lap 2. You also ran wide twice and took 2 incident points."
+    },
+    {
+     "id": "T2",
+     "name": "Les Combes",
+     "cost": "1.0 s",
+     "text": "No big mistake, but about 0.2 lost nearly every lap. This one is practice, not errors."
+    },
+    {
+     "id": "to-T2",
+     "name": "Run to Les Combes",
+     "cost": "0.9 s",
+     "text": "No big mistake, but about 0.2 lost nearly every lap. This one is practice, not errors."
+    }
+   ]
+  },
+  {
+   "name": "finished live",
+   "module": "after",
+   "fn": "finished",
+   "args": [
+    {
+     "$input": "sheet_live"
+    }
+   ],
+   "expect": false
+  },
+  {
+   "name": "where two stops",
+   "module": "after",
+   "fn": "where",
+   "args": [
+    {
+     "$input": "sheet_two_stops"
+    }
+   ],
+   "expect": {
+    "title": "Where 81 seconds went",
+    "text": "Compared with driving all 9 laps at your best, 1:30.000. Orange is time you can win back.",
+    "parts": [
+     {
+      "id": "stop",
+      "name": "Pit stop",
+      "seconds": 27.0,
+      "value": "27.0",
+      "tone": "stop"
+     },
+     {
+      "id": "start",
+      "name": "Lap 1",
+      "seconds": 8.0,
+      "value": "8.0",
+      "tone": "start"
+     },
+     {
+      "id": "caution",
+      "name": "Caution laps",
+      "seconds": 40.0,
+      "value": "40.0",
+      "tone": "start"
+     },
+     {
+      "id": "T1",
+      "name": "Before Hairpin",
+      "seconds": 3.8000000000000007,
+      "value": "3.8",
+      "tone": "bad"
+     },
+     {
+      "id": "T2",
+      "name": "Hairpin",
+      "seconds": 1.0999999999999979,
+      "value": "1.1",
+      "tone": "bad"
+     },
+     {
+      "id": "to-line",
+      "name": "Run to the line",
+      "seconds": 0.3000000000000007,
+      "value": "0.3",
+      "tone": "bad"
+     },
+     {
+      "id": "rest",
+      "name": "The rest",
+      "seconds": 1.0999999999999943,
+      "value": "1.1",
+      "tone": "bad"
+     }
+    ]
+   }
+  },
+  {
+   "name": "workOn two stops",
+   "module": "after",
+   "fn": "workOn",
+   "args": [
+    {
+     "$input": "sheet_two_stops"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    }
+   ],
+   "expect": [
+    {
+     "id": "T1",
+     "name": "Before Hairpin",
+     "cost": "3.8 s",
+     "text": "Three laps cost nearly all of it: 3, 6 and 9. You also ran wide 6 times and took 1 incident point."
+    },
+    {
+     "id": "T2",
+     "name": "Hairpin",
+     "cost": "1.1 s",
+     "text": "One lap cost nearly all of it: lap 3. The others were fine. You also ran wide 4 times and took 1 incident point."
+    },
+    {
+     "id": "to-line",
+     "name": "Run to the line",
+     "cost": "0.3 s",
+     "text": "No big mistake. It went a little at a time. You also ran wide 3 times and took 2 incident points."
+    }
+   ]
+  },
+  {
+   "name": "workOn two stops, six",
+   "module": "after",
+   "fn": "workOn",
+   "args": [
+    {
+     "$input": "sheet_two_stops"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    },
+    6
+   ],
+   "expect": [
+    {
+     "id": "T1",
+     "name": "Before Hairpin",
+     "cost": "3.8 s",
+     "text": "Three laps cost nearly all of it: 3, 6 and 9. You also ran wide 6 times and took 1 incident point."
+    },
+    {
+     "id": "T2",
+     "name": "Hairpin",
+     "cost": "1.1 s",
+     "text": "One lap cost nearly all of it: lap 3. The others were fine. You also ran wide 4 times and took 1 incident point."
+    },
+    {
+     "id": "to-line",
+     "name": "Run to the line",
+     "cost": "0.3 s",
+     "text": "No big mistake. It went a little at a time. You also ran wide 3 times and took 2 incident points."
+    }
+   ]
+  },
+  {
+   "name": "finished two stops",
+   "module": "after",
+   "fn": "finished",
+   "args": [
+    {
+     "$input": "sheet_two_stops"
+    }
+   ],
+   "expect": false
+  },
+  {
+   "name": "where nothing",
+   "module": "after",
+   "fn": "where",
+   "args": [
+    null
+   ],
+   "expect": null
+  },
+  {
+   "name": "workOn nothing",
+   "module": "after",
+   "fn": "workOn",
+   "args": [
+    null,
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    }
+   ],
+   "expect": []
+  },
+  {
+   "name": "workOn nothing, six",
+   "module": "after",
+   "fn": "workOn",
+   "args": [
+    null,
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    },
+    6
+   ],
+   "expect": []
+  },
+  {
+   "name": "finished nothing",
+   "module": "after",
+   "fn": "finished",
+   "args": [
+    null
+   ],
+   "expect": true
+  },
+  {
+   "name": "lapToOpen T1",
+   "module": "after",
+   "fn": "lapToOpen",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    },
+    "T1"
+   ],
+   "expect": 11
+  },
+  {
+   "name": "lapToOpen to-T2",
+   "module": "after",
+   "fn": "lapToOpen",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    },
+    "to-T2"
+   ],
+   "expect": 16
+  },
+  {
+   "name": "lapToOpen T2",
+   "module": "after",
+   "fn": "lapToOpen",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    },
+    "T2"
+   ],
+   "expect": 16
+  },
+  {
+   "name": "lapToOpen T3",
+   "module": "after",
+   "fn": "lapToOpen",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    },
+    "T3"
+   ],
+   "expect": 4
+  },
+  {
+   "name": "lapToOpen T4",
+   "module": "after",
+   "fn": "lapToOpen",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    },
+    "T4"
+   ],
+   "expect": 13
+  },
+  {
+   "name": "lapToOpen T5",
+   "module": "after",
+   "fn": "lapToOpen",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    },
+    "T5"
+   ],
+   "expect": 16
+  },
+  {
+   "name": "lapToOpen T6",
+   "module": "after",
+   "fn": "lapToOpen",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    },
+    "T6"
+   ],
+   "expect": 2
+  },
+  {
+   "name": "lapToOpen T7",
+   "module": "after",
+   "fn": "lapToOpen",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    },
+    "T7"
+   ],
+   "expect": 8
+  },
+  {
+   "name": "lapToOpen to-T8",
+   "module": "after",
+   "fn": "lapToOpen",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    },
+    "to-T8"
+   ],
+   "expect": 2
+  },
+  {
+   "name": "lapToOpen T8",
+   "module": "after",
+   "fn": "lapToOpen",
+   "args": [
+    {
+     "$input": "race_sheet"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     }
+    },
+    "T8"
+   ],
+   "expect": 3
+  },
+  {
+   "name": "raceLabel {'track_name': 'Spa', 'started_at': '2026-11-01T18:54:32+00:00'}",
+   "module": "after",
+   "fn": "raceLabel",
+   "args": [
+    {
+     "track_name": "Spa",
+     "started_at": "2026-11-01T18:54:32+00:00"
+    }
+   ],
+   "expect": "Spa, 2026-11-01 18:54"
+  },
+  {
+   "name": "raceLabel None",
+   "module": "after",
+   "fn": "raceLabel",
+   "args": [
+    null
+   ],
+   "expect": "Unknown track"
+  }
+ ]
+}

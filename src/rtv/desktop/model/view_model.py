@@ -260,6 +260,18 @@ def margin_band(margin_laps: Any) -> str:
     return "green"
 
 
+def temps_age(tyres: dict | None) -> str:
+    """How old the tyre temperatures are, when the car is not refreshing them; "" while
+    they are current. Many cars only send new ones in the pits (``TyreState.temps_live``)."""
+    tyres = _d(tyres)
+    if tyres.get("temps_live") is not False:
+        return ""
+    lap = tyres.get("temps_read_lap")
+    if is_num(lap):
+        return f"Temperatures are from the pits on lap {lap}."
+    return "Temperatures are from before this session."
+
+
 def tyre_view(state: dict | None) -> dict:
     state = _d(state)
     caps = _d(state.get("capabilities"))
@@ -281,6 +293,7 @@ def tyre_view(state: dict | None) -> dict:
     return {
         "available": bool(caps.get("tyres")),
         "stint_laps": tyres.get("stint_laps") or 0,
+        "temps_age": temps_age(tyres),
         "corners": corners,
         "imbalance": {
             "front": _axle_spread(temps.get("LF"), temps.get("RF")),

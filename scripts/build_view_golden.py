@@ -159,6 +159,10 @@ RACE_NOW = 1654.4
 BOARD = ROOT / "tests" / "fixtures" / "journals" / "spa-final-board.json"
 # GET /race-sheet of the same run, as the server answered it.
 SHEET = ROOT / "tests" / "fixtures" / "journals" / "spa-final-sheet.json"
+# Whole journal records of two of its calls: the drafts and what the agent looked up.
+TWO_CALLS = ROOT / "tests" / "fixtures" / "journals" / "spa-final-two-calls.jsonl"
+# GET /corner-study answers of that race, every fourth point, without the map.
+STUDIES = ROOT / "tests" / "fixtures" / "race"
 
 
 def _waiting_records() -> list[dict]:
@@ -321,6 +325,10 @@ def _inputs() -> dict:
         "sheet_two_stops": _two_stop_sheet(),
         "sheet_events": _sheet_events(),
         "race_state": race_state,
+        "board_states": _board_states(race_state),
+        "two_calls": [json.loads(r) for r in TWO_CALLS.read_text("utf-8").splitlines() if r],
+        "studies": {p.stem.removeprefix("spa-final-corner-"): json.loads(p.read_text("utf-8"))
+                    for p in sorted(STUDIES.glob("spa-final-corner-*.json"))},
         "race_states": _race_variants(race_state),
         "race_events": [
             r["data"]
@@ -355,6 +363,11 @@ def _race_variants(state: dict) -> dict:
         "no_stop": bent(plan={"version": 2, "stop_count": {"value": 0},
                               "pace_target_s": {"value": 141.2}}),
         "no_session": bent(capabilities={}),
+        "old_temps": bent(tyres__temps_live=False, tyres__temps_read_lap=13),
+        "old_temps_before": bent(
+            tyres__temps_live=False,
+            tyres__temps={"LF": 70.0, "RF": 80.0, "LR": 72.0, "RR": 71.0},
+        ),
         "uneven": bent(tyres__temps={"LF": 70.0, "RF": 80.0, "LR": 72.0, "RR": 71.0}),
         "warning": bent(car_health__engine_warnings=["oil_pressure"]),
         "short": bent(fuel__margin_laps=0.4),
@@ -379,8 +392,8 @@ def _live_feeds(journal: list[dict]) -> dict:
     return {"activity": acts, "events": events, "radio": radio}
 
 
-def _ref(name: str) -> dict:
-    return {"$input": name}
+def _ref(name: str, **at: object) -> dict:
+    return {"$input": name, **at}
 
 
 def _cases(inputs: dict) -> dict[str, list[dict]]:
@@ -665,7 +678,296 @@ def _cases(inputs: dict) -> dict[str, list[dict]]:
         "debrief": _debrief_cases(case),
         "race": _race_cases(case),
         "sheet": _sheet_cases(inputs, case),
+        "now": _now_cases(case),
+        "board": _board_cases(inputs, case),
+        "loop": _loop_cases(inputs, case),
+        "after": _after_cases(inputs, case),
+        "corner": _corner_cases(inputs, case),
+        "shell": _shell_cases(case),
     }
+
+
+def _board_states(state: dict) -> dict[str, dict]:
+    """The recorded state on lap 12, and changes to it that race never had; test data only."""
+
+    def but(base: dict | None = None, **parts: dict) -> dict:
+        out = copy.deepcopy(base or state)
+        for name, values in parts.items():
+            if isinstance(values, dict):
+                out.setdefault(name, {})
+                out[name] = {**(out[name] or {}), **values}
+            else:
+                out[name] = values
+        return out
+
+    def plan(**values: object) -> dict:
+        return {**(state.get("plan") or {}), "revisions": [],
+                **{k: {"value": v} for k, v in values.items()}}
+
+    settled = {"laps_remaining": 5.4, "laps_to_finish": 5.2, "margin_laps": 0.2, "level": 21.6,
+               "samples": 8}
+    short = {"laps_remaining": 3.1, "laps_to_finish": 9.4, "margin_laps": -6.3, "level": 12.4}
+    ahead = but(plan=plan(next_stop_lap=20, stop_count=1, fuel_to_add_l=31.5), fuel=short)
+    no_stop = but(plan=plan(next_stop_lap=None, stop_count=0), fuel=settled)
+    cars = [
+        {"idx": 1, "position": 3, "last_lap_time": 140.2},
+        {"idx": 0, "position": 4, "is_player": True, "gap_ahead": 4.2, "gap_behind": 0.7},
+        {"idx": 2, "position": 5, "last_lap_time": 142.9},
+    ]
+    field = but(no_stop, capabilities={"standings": True},
+                standings={"gap_basis": "est_time", "cars": cars}, player={"last_lap_time": 141.0})
+    pitted = copy.deepcopy(field)
+    pitted["standings"]["cars"][2]["on_pit_road"] = True
+    return {
+        "recorded": state,
+        "nothing": {},
+        "before lap 1": but(player={"lap": 0}),
+        "practice": but(lifecycle={"session_type": "practice"}, plan=None),
+        "stop ahead": ahead,
+        "stop next lap": but(ahead, plan=plan(next_stop_lap=13, stop_count=1)),
+        "stop moved": but(ahead, plan={**plan(next_stop_lap=15, stop_count=1, fuel_to_add_l=28.2),
+                                       "revisions": [{"lap": 12, "accepted": True, "changes": {
+                                           "next_stop_lap": {"from": 13, "to": 15}}}]}),
+        "first plan": but(ahead, fuel={"samples": 2}, plan={
+            **plan(next_stop_lap=15, stop_count=1, fuel_to_add_l=28.2),
+            "revisions": [{"lap": 12, "changes": {"next_stop_lap": {"from": None, "to": 15}}}]}),
+        "will not last the lap": but(ahead, fuel={"laps_remaining": 0.6}),
+        "in the pits": but(player={"on_pit_road": True}),
+        "in the pits, enough": but(no_stop, player={"on_pit_road": True}),
+        "enough": no_stop,
+        "just stopped": but(no_stop, player={"stint_start_lap": state["player"]["lap"]},
+                            plan={**no_stop["plan"], "stops_done": 1}),
+        "short, no plan": but(no_stop, fuel=short),
+        "last lap": but(no_stop, fuel={"laps_to_finish": 0.8}),
+        "learning": but(no_stop, fuel={"laps_remaining": None, "laps_to_finish": None}),
+        "no fuel data": but(no_stop, fuel={"laps_remaining": None, "level": None},
+                            capabilities={"fuel": False}),
+        "over": but(lifecycle={"player_finished": True}),
+        "stale": but(stale=True),
+        "yellow": but(flags={"phase": "yellow", "since_session_time": 1650.0}),
+        "red, stop due": but(flags={"phase": "red"}),
+        "engine stopped": but(no_stop, car_health={"engine_warnings": ["engine_stalled"]}),
+        "black flag": but(no_stop, race_control={"penalty": ["furled", "black"]}),
+        "cars": field,
+        "cars, one in the pits": pitted,
+        "cars, no gaps yet": but(field, standings={"gap_basis": None}),
+    }
+
+
+def _now_cases(case) -> list[dict]:
+    """The one thing to do now (model/now.py, shared/now-model.js)."""
+    out = []
+    for name in _board_states({"player": {"lap": 12}}):
+        state = _ref("board_states", index=name)
+        out.append(case("now", f"instruction {name}", "instruction", state,
+                        {"$calls": _ref("calls_journal"), "up_to": RACE_NOW}))
+        out.append(case("now", f"lapsToStop {name}", "lapsToStop", state))
+    out.append(case("now", "instruction without calls", "instruction", _ref("race_state"), None))
+    for side in ("car_left", "two_cars_right", "off"):
+        event = {"seq": 1, "session_time": 1650.0, "kind": "race_event",
+                 "event_key": "car_alongside",
+                 "data": {"event_type": "car_alongside", "lap": 12, "payload": {"side": side}}}
+        for now in (1652.0, 1671.0):
+            out.append(case("now", f"{side} at {now}", "instruction", _ref("race_state"),
+                            {"$calls": [event]}, now))
+    for text in (
+        "Box this lap, fuel only, 17.4 litres. Rejoin traffic unknown.",
+        "Box, box, box this lap! Take fuel.",
+        "Box now.",
+        "Box next lap.",
+        "Boxing day",
+        "Box this lap, we are taking fuel and tyres because the front left has gone away badly.",
+        "",
+    ):
+        out.append(case("now", f"stopWords {text[:30]!r} {len(text)}", "stopWords", text))
+    return out
+
+
+def _board_cases(inputs: dict, case) -> list[dict]:
+    """The top of the Race screen (model/board.py, shared/board-model.js)."""
+    from rtv.desktop.model import calls
+
+    spa = _ref("race_sheet")
+    out = []
+    for name in inputs["board_states"]:
+        state = _ref("board_states", index=name)
+        now = {"$calls": _ref("calls_journal"), "up_to": RACE_NOW}
+        out.append(case("board", f"board {name}", "board", spa, state, now, None, now=RACE_NOW))
+        out.append(case("board", f"board {name}, no calls", "board", spa, state, []))
+        out.append(case("board", f"facts {name}", "facts", spa, state))
+        out.append(case("board", f"cars {name}", "cars", state))
+    out.append(case("board", "facts of nothing", "facts", None, None))
+    out.append(case("board", "cars with a rejoin", "cars", _ref("board_states", index="cars"),
+                    None, 9))
+    calm = _ref("board_states", index="enough")
+    for kind in ("held", "waiting"):
+        records = {"$calls": _ref(kind)}
+        out.append(case("board", f"board with {kind} calls", "board", spa, calm, records))
+        out.append(case("board", f"workingLine {kind}", "workingLine", records))
+        for call in calls.build(inputs[kind]):
+            one = {"$call": _ref(kind), "id": call.id}
+            out.append(case("board", f"about {kind} {call.id}", "about", one))
+            for i in range(len(call.radio)):
+                entry = {"$entry": one, "index": i}
+                out.append(case("board", f"radioLine {kind} {call.id} {i}", "radioLine", one,
+                                entry, [2, 100.0]))
+    seen = set()
+    for call in calls.build(inputs["calls_journal"]):
+        one = {"$call": _ref("calls_journal"), "id": call.id}
+        for i, r in enumerate(call.radio):
+            if (r["agent"], r["status"], call.event_type) in seen:
+                continue
+            seen.add((r["agent"], r["status"], call.event_type))
+            entry = {"$entry": one, "index": i}
+            start = [call.lap, (call.session_time or 0) - 30.5]
+            for label, at in (("", None), (" on air", (r["air_time"] or 0) + 1)):
+                out.append(case("board", f"radioLine {call.id} {i}{label}", "radioLine", one,
+                                entry, start, at))
+            out.append(case("board", f"radioLine {call.id} {i} speaking", "radioLine", one, entry,
+                            None, None, r["message_id"]))
+            out.append(case("board", f"cue {call.id} {i}", "cue", r["text"]))
+    race = inputs["race_sheet"]["laps"]
+    for lap in (3, 8, 11, 14, 16):
+        end = next(r["start_s"] for r in race if r["lap"] == lap + 1) - 1
+        state = {"player": {"lap": lap, "lap_dist_pct": 0.95}, "capabilities": {"session": True},
+                 "session_time": end}
+        now = {"$calls": _ref("calls_journal"), "up_to": end}
+        out.append(case("board", f"driving at the end of lap {lap}", "driving", spa, state, now))
+        out.append(case("board", f"board at the end of lap {lap}", "board", spa, state, now))
+    for text in ("Don't brake earlier, carry the speed.", "No need to brake earlier.",
+                 "Get to full throttle sooner, then brake earlier.", "Tyres are fine.", None):
+        out.append(case("board", f"cue {text}", "cue", text))
+    for t in (99.0, 100.0, 101.0, 159.6, 182.4, None):
+        out.append(case("board", f"intoLap {t}", "intoLap", t, [2, 100.0]))
+    for t in (140.6123, 59.97, 0, None):
+        out.append(case("board", f"shortTime {t}", "shortTime", t))
+    for status in (None, {"available": True}, {"available": False},
+                   {"available": True, "enabled": False},
+                   {"available": True, "budget_exhausted": True}):
+        out.append(case("board", f"offNote {status}", "offNote", status))
+    return out
+
+
+def _loop_cases(inputs: dict, case) -> list[dict]:
+    """How a call was made (model/loop.py, shared/loop-model.js)."""
+    from rtv.desktop.model import calls
+
+    spa = _ref("race_sheet")
+    all_calls = {"$calls": _ref("calls_journal")}
+    whole = {(r["session_time"], r["event_key"]) for r in inputs["two_calls"]
+             if r["kind"] == "race_event"}
+    out, seen = [], set()
+    for call in calls.build(inputs["calls_journal"]):
+        one = {"$call": _ref("calls_journal"), "id": call.id}
+        full = (call.session_time, call.event_key) in whole
+        if full:
+            out.append(case("loop", f"build {call.id} with its records", "build", spa, all_calls,
+                            one, _ref("two_calls")))
+        key = (call.event_type, call.route, call.fact_check, len(call.radio))
+        if key in seen and not full:
+            continue
+        seen.add(key)
+        out.append(case("loop", f"build {call.id} ({call.event_type})", "build", spa, all_calls,
+                        one, _ref("calls_journal")))
+        out.append(case("loop", f"build {call.id} live", "build", spa,
+                        {**all_calls, "up_to": (call.session_time or 0) + 40}, one, None,
+                        call.lap))
+    for kind in ("held", "waiting"):
+        for call in calls.build(inputs[kind]):
+            out.append(case("loop", f"build {kind} {call.id}", "build", spa,
+                            {"$calls": _ref(kind)}, {"$call": _ref(kind), "id": call.id},
+                            _ref(kind), 2))
+    for text in (
+        "fuel.laps_remaining is 2.1, see get_fuel_projection and T7 Speaker's Corner.",
+        "margin_laps fell below the fuel_to_add_l figure", "Plain words.", None,
+    ):
+        out.append(case("loop", f"plain {text}", "plain", text))
+    for text in (
+        "14 (lap number) (no lap in the data matches)", "27.0 km/h (no speed figure matches)",
+        "17.4 (that is a figure from the radio)",
+        "the text names 'Campus', which is not the corner of this event", "contradiction", None,
+    ):
+        out.append(case("loop", f"reason {text}", "reason", text))
+    for tool, result in (
+        ("get_fuel_projection", {"level_l": 8.4, "per_lap_l": 3.975}),
+        ("get_fuel_projection", None),
+        ("simulate_pit_outcome", {"stop_lap": 12, "fuel_to_add_l": 17.44, "effective_loss_s": 25.2,
+                                  "rejoin_position": 9}),
+        ("get_car_health", {"oil_temp": 101.4, "water_temp": 88.6, "engine_warnings": ["x"]}),
+        ("get_car_health", {"oil_temp": 101.4, "engine_warnings": []}),
+        ("get_tyre_trend", {"temps_c": {"LF": 80.2, "RF": 91.7}, "pressures_kpa": {"LF": 180}}),
+        ("get_corner_detail", {"live": {"count": 2}, "telemetry": {"corner": {"diagnostics": [
+            {"text": "Good", "good": True},
+            {"text": "Min speed -8 km/h vs reference (71 vs 79)", "good": False}]}}}),
+        ("get_recent_detector_events", {"returned": 6}),
+        ("get_standings_around_player", {"cars": []}),
+        ("get_something_new", {"a": 1}),
+    ):
+        out.append(case("loop", f"lookedUp {tool} {json.dumps(result)[:40]}", "lookedUp", tool,
+                        result))
+    return out
+
+
+def _after_cases(inputs: dict, case) -> list[dict]:
+    """After the race (model/after.py, shared/after-model.js)."""
+    spa, live, made_up = _ref("race_sheet"), _ref("sheet_live"), _ref("sheet_two_stops")
+    final = {"$calls": _ref("calls_journal")}
+    summary = {"start_position": 10, "finish_position": 5, "incidents": 9, "fuel_used_l": 67.3}
+    out = [
+        case("after", "headline", "headline", spa, summary),
+        case("after", "headline without a summary", "headline", spa, None),
+        case("after", "headline, same place", "headline", spa,
+             {"start_position": 5, "finish_position": 5, "incidents": 0}),
+        case("after", "headline, one point", "headline", spa, {"incidents": 1}),
+        case("after", "headline so far", "headline", live, None),
+        case("after", "headline of nothing", "headline", None, None),
+        case("after", "helped", "helped", spa, final),
+        case("after", "helped, no pit wall", "helped", spa, []),
+        case("after", "helped, two stops", "helped", made_up, final),
+    ]
+    for name, data in (("spa", spa), ("live", live), ("two stops", made_up), ("nothing", None)):
+        out.append(case("after", f"where {name}", "where", data))
+        out.append(case("after", f"workOn {name}", "workOn", data, final))
+        out.append(case("after", f"workOn {name}, six", "workOn", data, final, 6))
+        out.append(case("after", f"finished {name}", "finished", data))
+    for segment in inputs["race_sheet"]["segments"]:
+        out.append(case("after", f"lapToOpen {segment['id']}", "lapToOpen", spa, final,
+                        segment["id"]))
+    for session in ({"track_name": "Spa", "started_at": "2026-11-01T18:54:32+00:00"}, None):
+        out.append(case("after", f"raceLabel {session}", "raceLabel", session))
+    return out
+
+
+def _corner_cases(inputs: dict, case) -> list[dict]:
+    """One corner (model/corner.py, shared/corner-model.js)."""
+    out = []
+    for name, study in inputs["studies"].items():
+        ref = _ref("studies", index=name)
+        off = {"cells": [{"lap": study["lap"], "tone": "off"}]}
+        for label, row in (("", None), (", ran wide", off)):
+            out.append(case("corner", f"words {name}{label}", "words", ref, row))
+            out.append(case("corner", f"lapBars {name}{label}", "lapBars", ref, row))
+        out.append(case("corner", f"ticks {name}", "ticks", ref))
+        out.append(case("corner", f"speedTicks {name}", "speedTicks", ref))
+        for i in range(0, len(study["x_m"]), max(1, len(study["x_m"]) // 6)):
+            out.append(case("corner", f"reading {name} {i}", "reading", ref, i))
+    out.append(case("corner", "ticks of nothing", "ticks", {}))
+    out.append(case("corner", "speedTicks of nothing", "speedTicks", {}))
+    return out
+
+
+def _shell_cases(case) -> list[dict]:
+    """The header (model/shell.py, shared/shell-model.js)."""
+    spa, live = _ref("race_sheet"), _ref("sheet_live")
+    out = [case("shell", "recorded", "recorded", spa),
+           case("shell", "recorded nothing", "recorded", None)]
+    for name in ("recorded", "nothing", "before lap 1", "practice", "over"):
+        state = _ref("board_states", index=name)
+        out.append(case("shell", f"shell header {name}", "header", state, spa))
+        out.append(case("shell", f"shell header {name}, live", "header", state, live))
+        out.append(case("shell", f"shell header {name}, no sheet", "header", state, None))
+        out.append(case("shell", f"currentLap {name}", "currentLap", state))
+    return out
 
 
 def _live_sheet(sheet: dict, lap: int) -> dict:
@@ -881,6 +1183,9 @@ def _race_cases(case) -> list[dict]:
         out.append(case("race", f"nextAction {name}", "nextAction", variant))
         out.append(case("race", f"header {name}", "header", variant))
         out.append(case("race", f"fuelCard {name}", "fuelCard", variant))
+    for name in ("old_temps", "old_temps_before"):
+        variant = {"$input": "race_states", "index": name}
+        out.append(case("race", f"tyreCard {name}", "tyreCard", variant))
     for name in ("uneven", "warning", "no_session"):
         variant = {"$input": "race_states", "index": name}
         out.append(case("race", f"tyreCard {name}", "tyreCard", variant))

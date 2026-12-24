@@ -3,88 +3,81 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RTV &mdash; Debrief and Pitwall</title>
+<title>RTV &mdash; After the race</title>
 <link rel="stylesheet" href="../css/pitwall.css">
 <link rel="stylesheet" href="../css/app.css">
 <link rel="stylesheet" href="../css/live.css">
 <link rel="stylesheet" href="../css/review.css">
 <link rel="stylesheet" href="../css/rtv.css">
+<link rel="stylesheet" href="../css/design.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88'>&#127937;</text></svg>">
 </head>
 <body class="review rtv">
 
-<header class="topbar">
-  <span class="brand">RTV</span>
-  <nav class="screens" aria-label="Screens">
-    <a href="/" data-server-only>Race</a>
-    <a href="?screen=pitwall" data-screen="pitwall">Pitwall</a>
-    <a href="?screen=debrief" data-screen="debrief" aria-current="page">Debrief</a>
+<header class="bar">
+  <div class="names">
+    <div class="track" data-role="track">RTV</div>
+    <div class="race" data-role="race"></div>
+  </div>
+  <nav class="tabs" aria-label="Screens" data-server-only>
+    <a href="/" data-page="race">Race</a>
+    <a href="?" id="tab-after" aria-current="page">After the race</a>
   </nav>
-  <span class="spacer"></span>
-  <div class="tools" id="session-bar">
-    <select id="session-select" aria-label="recorded session"><option value="">loading&hellip;</option></select>
-    <select id="run-select" aria-label="recorded pitwall run"></select>
-    <button id="analyse" class="btn quiet" data-server-only title="Replay the stored telemetry through the race-state engine to record a run">Record a run</button>
-    <label class="upload" data-server-only title="Import an iRacing .ibt telemetry file">
-      <input id="ibt-file" type="file" accept=".ibt">
-      <span class="button-like">Import .ibt</span>
-    </label>
-    <button id="diagnostics" class="btn quiet" aria-expanded="false" aria-controls="drawer">Diagnostics</button>
+  <div class="tools">
+    <button id="night" class="btn plain" type="button">Night</button>
   </div>
 </header>
+<p class="notice" id="app-notice" role="status" hidden></p>
 
-<p id="app-notice" hidden></p>
-
-<!-- DEBRIEF: what do I work on? --------------------------------------------- -->
-<main class="screen" id="screen-debrief">
-  <div class="figures" data-role="board-header"></div>
-  <span class="muted" id="session-status"></span>
-
-  <h2 class="section-title">Three things to work on</h2>
-  <div class="focus-grid" data-role="focus"></div>
-
-  <div class="debrief-grid">
-    <div class="debrief-left">
-      <section class="card">
-        <div class="card-head">
-          <h2>Lap times</h2>
-          <span class="meta">seconds off your best · <span class="tone-warn">●</span> went off track that lap · tap a lap to compare it</span>
-        </div>
-        <div class="lap-bars" data-role="lap-bars"></div>
-        <div class="lap-axis" data-role="lap-axis"></div>
-      </section>
-
-      <section class="card" id="panel-findings">
-        <div class="card-head">
-          <h2 data-role="corner-title">Corners</h2>
-          <span class="meta" data-role="corner-meta"></span>
-        </div>
-        <table class="t corners" data-role="corners"></table>
-        <p class="muted" data-role="findings-sub">From the lap comparison (rule-based, no AI). Click a corner to see it on the traces and the map.</p>
-      </section>
+<!-- AFTER THE RACE: where the time went and what to work on -->
+<main class="page" id="screen-after">
+  <div class="head">
+    <div class="words">
+      <h1 data-role="title">Reading the race</h1>
+      <p class="lead" data-role="facts"></p>
+      <p class="status" id="session-status" role="status"></p>
     </div>
-
-    <div class="debrief-right">
-      <section class="card">
-        <div class="card-head">
-          <h2>How the pitwall did</h2>
-          <a class="link-btn" href="?screen=pitwall" data-screen="pitwall">Every call &rarr;</a>
-        </div>
-        <div class="stat-tiles" data-role="pitwall-stats"></div>
-        <div class="stat-note" data-role="pitwall-note"></div>
-      </section>
+    <div class="buttons">
+      <button id="another" class="btn" type="button">Another race</button>
+      <input id="ibt-file" type="file" accept=".ibt" hidden>
     </div>
   </div>
+  <div class="page-parts" data-role="parts" hidden>
+    <section class="part" data-role="where"></section>
+    <section class="part" data-role="work"></section>
+    <section class="part" data-role="helped"></section>
+    <section class="part">
+      <h2>The whole race</h2>
+      <div class="whole">
+        <section id="sheet" aria-label="Race sheet"></section>
+        <aside class="side"><div class="story-host" id="story"></div></aside>
+      </div>
+    </section>
+    <section class="part">
+      <h2>More about this race</h2>
+      <div class="links" data-role="links"></div>
+      <p class="quiet small" data-role="about-export" hidden>A published copy of a recorded race: the real telemetry, and the pit wall as it was recorded. Nothing here is run again.</p>
+    </section>
+  </div>
+</main>
 
+<!-- opened from the race sheet or a call -->
+<main class="page corner" id="screen-corner" hidden></main>
+<main class="page loop" id="screen-loop" hidden></main>
+
+<!-- MORE DETAIL: two laps compared, the replay with the radio, the summary -->
+<main class="page" id="screen-detail" hidden>
+  <div class="head">
+    <div class="words"><h1>More about this race</h1></div>
+    <div class="buttons"><button class="btn" type="button" data-back>Back</button></div>
+  </div>
   <div class="more">
     <details id="more-laps">
-      <summary>Lap traces and track map <span class="muted" data-role="laps-sub"></span></summary>
+      <summary>Two laps against each other <span class="muted" data-role="laps-sub"></span></summary>
       <div class="body" id="panel-laps">
         <div class="lap-pick">
-          <label class="k" for="main-lap">lap</label>
-          <select id="main-lap" aria-label="lap under review"></select>
-          <label class="k" for="ref-lap">against</label>
-          <select id="ref-lap" aria-label="reference lap"></select>
+          <label>Lap <select id="main-lap" aria-label="lap under review"></select></label>
+          <label>against <select id="ref-lap" aria-label="reference lap"></select></label>
           <span class="legend"><i class="swatch main"></i>lap <span data-role="main-label"></span>
             <i class="swatch ref"></i>reference <span data-role="ref-label"></span></span>
         </div>
@@ -96,6 +89,17 @@
             <div class="sub">Dots: where the detectors flagged an off-track, incident or lock-up over the whole race.</div>
           </div>
         </div>
+      </div>
+    </details>
+    <details id="more-corners">
+      <summary>Corner by corner</summary>
+      <div class="body" id="panel-findings">
+        <div class="card-head">
+          <h2 data-role="corner-title">Corners</h2>
+          <span class="meta" data-role="corner-meta"></span>
+        </div>
+        <div class="scrolls"><table class="t corners" data-role="corners"></table></div>
+        <p class="muted" data-role="findings-sub">From the lap comparison, by fixed rules. Tap a corner to see it on the traces and the map.</p>
       </div>
     </details>
     <details id="more-inputs">
@@ -149,23 +153,30 @@
       <summary>Race summary and stints <span class="muted" data-role="summary-sub"></span></summary>
       <div class="body" id="panel-summary">
         <div class="summary-grid" data-role="summary-grid"></div>
-        <table class="data stints" data-role="stints"></table>
+        <div class="scrolls"><table class="data stints" data-role="stints"></table></div>
         <ul class="notes" data-role="summary-notes"></ul>
       </div>
     </details>
   </div>
 </main>
 
-<!-- PITWALL: why did they say that? ----------------------------------------- -->
-<main class="screen" id="screen-pitwall" hidden>
-  <h1 class="screen-title">How the pitwall worked this race<span class="meta">Every call, from what triggered it to what you heard</span></h1>
+<!-- EVERY CALL: from what triggered it to what was heard -->
+<main class="page" id="screen-calls" hidden>
+  <div class="head">
+    <div class="words"><h1>Every call the pit wall made</h1>
+      <p class="lead">From what triggered it to what you heard.</p></div>
+    <div class="buttons">
+      <button id="diagnostics" class="btn plain" type="button" aria-expanded="false" aria-controls="drawer">Diagnostics</button>
+      <button class="btn" type="button" data-back>Back</button>
+    </div>
+  </div>
   <div class="funnel" data-role="funnel"></div>
   <section class="card lanes-card">
     <div class="card-head">
       <span class="kicker">Every call across the race</span>
-      <span class="meta">filled = on time · hollow = late · click a dot to find its call</span>
+      <span class="meta">filled = on time · hollow = late · tap a dot to find its call</span>
     </div>
-    <div data-role="lanes"></div>
+    <div class="scrolls" data-role="lanes"></div>
   </section>
   <div class="pitwall-grid">
     <div class="topics">
@@ -178,19 +189,19 @@
     </div>
     <div>
       <div class="strips" data-role="strips"></div>
-      <p class="muted">Click a strip to open its details: each agent's run, what it looked up, and the fact check.</p>
+      <p class="muted">Tap a call to see how each agent worked on it, what it looked up, and the fact check.</p>
     </div>
   </div>
 </main>
 
-<!-- DIAGNOSTICS: how it is built, for the curious --------------------------- -->
+<!-- DIAGNOSTICS: how it is built, for the curious -->
 <aside class="drawer" id="drawer" hidden aria-label="Diagnostics">
   <div class="drawer-head">
     <div>
       <h2>Diagnostics</h2>
-      <p>How the pitwall is wired, every agent run and the raw lap comparison. Not needed to race.</p>
+      <p>How the pit wall is wired, every agent run and the raw lap comparison. Not needed to race.</p>
     </div>
-    <button class="btn quiet" id="drawer-close">Close</button>
+    <button class="btn" id="drawer-close">Close</button>
   </div>
   <section>
     <h3>Architecture at the replay cursor <span class="sub" data-role="flow-sub"></span></h3>

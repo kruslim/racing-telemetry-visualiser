@@ -62,6 +62,14 @@ export function staticPlan(path) {
     const run = p.get('run');
     return run ? { file: `${dir}/debrief-board/${seg(run)}.json` } : null;
   }
+  if (tail === 'race-sheet') return { file: `${dir}/race-sheet/${seg(p.get('run') || 'none')}.json` };
+  if (tail === 'corner-study') {
+    const segment = p.get('segment');
+    const lap = p.get('lap');
+    if (!segment || !lap) return null;
+    const run = seg(p.get('run') || 'none');
+    return { file: `${dir}/corner-study/${run}/${seg(segment)}-${seg(lap)}.json` };
+  }
   if (tail === 'pitwall-log/state') {
     const run = p.get('run');
     const t = Number(p.get('t'));

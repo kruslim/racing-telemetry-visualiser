@@ -197,6 +197,14 @@ test('static plan: the file layout scripts/export_session.py writes', () => {
     file: `sessions/${S}/debrief-board/${R}.json`,
   });
   eq(staticPlan(`/sessions/${S}/debrief/board`), null);
+  eq(staticPlan(`/sessions/${S}/race-sheet?run=${R}`), {
+    file: `sessions/${S}/race-sheet/${R}.json`,
+  });
+  eq(staticPlan(`/sessions/${S}/race-sheet`), { file: `sessions/${S}/race-sheet/none.json` });
+  eq(staticPlan(`/sessions/${S}/corner-study?segment=to-T8&lap=12&run=${R}`), {
+    file: `sessions/${S}/corner-study/${R}/to-T8-12.json`,
+  });
+  eq(staticPlan(`/sessions/${S}/corner-study?segment=T7`), null);
   eq(staticPlan(`/sessions/${S}/trackmap?lap=6&max_points=1500`), { file: `sessions/${S}/trackmap/6.json` });
   eq(staticPlan(`/sessions/${S}/compare?name=Speed&laps=9,6&grid=1000`), {
     compare: { name: 'Speed', laps: ['9', '6'], files: [`sessions/${S}/compare/Speed/9.json`, `sessions/${S}/compare/Speed/6.json`] },

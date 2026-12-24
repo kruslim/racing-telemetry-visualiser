@@ -240,6 +240,18 @@ export function marginBand(marginLaps) {
   return 'green';
 }
 
+/**
+ * How old the tyre temperatures are, when the car is not refreshing them; '' while they
+ * are current. Many cars only send new ones in the pits (`TyreState.temps_live`).
+ */
+export function tempsAge(tyres) {
+  const t = tyres || {};
+  if (t.temps_live !== false) return '';
+  return isNum(t.temps_read_lap)
+    ? `Temperatures are from the pits on lap ${t.temps_read_lap}.`
+    : 'Temperatures are from before this session.';
+}
+
 export function tyreView(state) {
   const caps = (state && state.capabilities) || {};
   const tyres = (state && state.tyres) || {};
@@ -259,6 +271,7 @@ export function tyreView(state) {
   return {
     available: !!caps.tyres,
     stintLaps: tyres.stint_laps || 0,
+    tempsAge: tempsAge(tyres),
     corners,
     // The axle spread the vehicle engineer watches, restated for the eye.
     imbalance: {
@@ -604,6 +617,7 @@ export default {
   statusView,
   strategyView,
   towerView,
+  tempsAge,
   tyreView,
   recommendationView,
   eventLine,

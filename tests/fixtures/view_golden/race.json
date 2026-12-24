@@ -1874,6 +1874,42 @@
    }
   },
   {
+   "name": "tyreCard old_temps",
+   "module": "race",
+   "fn": "tyreCard",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "old_temps"
+    }
+   ],
+   "expect": {
+    "title": "TYRES",
+    "status": "Old reading",
+    "tone": "muted",
+    "value": "55 °C · 186 kPa",
+    "detail": "Temperatures are from the pits on lap 13. 9 laps on this set. Pressures rising 1.9 kPa a lap."
+   }
+  },
+  {
+   "name": "tyreCard old_temps_before",
+   "module": "race",
+   "fn": "tyreCard",
+   "args": [
+    {
+     "$input": "race_states",
+     "index": "old_temps_before"
+    }
+   ],
+   "expect": {
+    "title": "TYRES",
+    "status": "Old reading",
+    "tone": "muted",
+    "value": "73 °C · 186 kPa",
+    "detail": "Temperatures are from before this session. 9 laps on this set. Pressures rising 1.9 kPa a lap."
+   }
+  },
+  {
    "name": "tyreCard uneven",
    "module": "race",
    "fn": "tyreCard",

@@ -28,11 +28,18 @@ import * as pitwall from './shared/pitwall-model.js';
 import * as debrief from './review/debrief-model.js';
 import * as race from './shared/race-model.js';
 import * as sheet from './shared/sheet-model.js';
+import * as now from './shared/now-model.js';
+import * as board from './shared/board-model.js';
+import * as loop from './shared/loop-model.js';
+import * as after from './shared/after-model.js';
+import * as corner from './shared/corner-model.js';
+import * as shell from './shared/shell-model.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const GOLDEN = resolve(HERE, '../../tests/fixtures/view_golden');
 const MODULES = {
   format, view_model: viewModel, activity, review, calls, pitwall, debrief, race, sheet,
+  now, board, loop, after, corner, shell,
 };
 
 const camel = (key) => key.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase());
@@ -60,6 +67,7 @@ function resolveArg(arg, inputs) {
     const built = calls.build(resolveArg(arg.$call, inputs), arg.up_to ?? null);
     return built.find((c) => c.id === arg.id);
   }
+  if ('$entry' in arg) return resolveArg(arg.$entry, inputs).radio[arg.index];
   if ('$trends' in arg) {
     const tracker = new viewModel.GapTrendTracker();
     for (const state of resolveArg(arg.$trends, inputs)) tracker.update(state);

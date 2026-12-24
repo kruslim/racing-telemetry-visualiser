@@ -374,8 +374,9 @@ is one thing to start, and builds to a single `RTV.exe`. It has the live pitwall
 the post-race review with lap analysis, the onboard video panel, and push-to-talk.
 
 **Web views** (`frontend/`, vanilla JS and canvas, no build step) serve the live view at `/`,
-the review at `/review/` and a radio page at `/radio.html` for a tablet. They are frozen to
-bug fixes; the web review stays because the Pages demo is built from it.
+the review at `/review/` and a radio page at `/radio.html` for a tablet. Both
+views use the same race sheet design as the desktop app and have a phone layout. They are
+frozen to bug fixes; the web review stays because the Pages demo is built from it.
 
 The view logic (formatting, the view model, the activity model, the review) exists in both
 JS and Python, so both are tested against one shared golden file of cases built from real

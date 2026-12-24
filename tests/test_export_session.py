@@ -100,6 +100,9 @@ def test_the_export_follows_the_static_layout(exported):
     assert sessions["sessions"][0]["source_path"] is None  # no local paths published
     assert json.loads((d / "pitwall-runs.json").read_text("utf-8"))["recording"] is None
 
+    sheet = json.loads((d / f"race-sheet/{RUN}.json").read_text("utf-8"))
+    assert sheet["segments"]  # the test session has no lap to study; the published one does
+
     laps = manifest["laps"]
     assert laps and manifest["pairs"] > 0
     for lap in laps:
@@ -110,6 +113,18 @@ def test_the_export_follows_the_static_layout(exported):
     main, ref = manifest["pair_laps"][:2]
     assert (d / "lap-findings" / f"{main}-{ref}.json").is_file()
     assert (d / "delta" / f"{main}-{ref}.json").is_file()
+
+
+def test_the_published_export_has_a_study_of_every_corner_on_every_lap():
+    for export in sorted((ROOT / "docs" / "data").glob("*/export.json")):
+        manifest = json.loads(export.read_text("utf-8"))
+        d = export.parent / "sessions" / manifest["session_id"]
+        for run in manifest["runs"]:
+            sheet = json.loads((d / f"race-sheet/{run}.json").read_text("utf-8"))
+            for segment in sheet["segments"]:
+                for lap in sheet["laps"]:
+                    path = d / f"corner-study/{run}/{segment['id']}-{lap['lap']}.json"
+                    assert lap["kind"] == "partial" or path.is_file(), path
 
 
 def test_the_log_leaves_state_out_and_the_state_file_holds_only_state(exported):
@@ -142,6 +157,7 @@ def test_build_pages_copies_the_review_and_points_index_at_the_export(exported):
     copied = pages.build(ROOT / "frontend", docs, "test")
     assert "review/index.html" in copied
     assert "js/review/static-data.js" in copied and "css/review.css" in copied
+    assert "fonts/Archivo-Regular.woff2" in copied and "fonts/OFL.txt" in copied
     assert not any(name.endswith(".test.js") for name in copied)
     for rel in copied:
         assert (docs / rel).read_bytes() == (ROOT / "frontend" / rel).read_bytes(), rel
@@ -162,9 +178,6 @@ def test_the_published_copy_matches_frontend():
     if not (docs / "review" / "index.html").is_file():
         pytest.skip("no Pages copy in docs/")
     pages = _script("build_pages")
-    page = ROOT / "frontend" / pages.PAGE
-    assets = pages.page_assets(page)
-    files = [page, *[a for a in assets if a.suffix == ".css"], *pages.module_graph(assets)]
-    for path in files:
+    for path in pages.page_files(ROOT / "frontend" / pages.PAGE):
         rel = path.resolve().relative_to((ROOT / "frontend").resolve())
         assert (docs / rel).read_bytes() == path.read_bytes(), f"docs/{rel} is stale"
