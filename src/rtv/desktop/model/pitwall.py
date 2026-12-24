@@ -143,7 +143,7 @@ def _air_words(entry: dict) -> str:
     if status == "late":
         secs = entry.get("late_by_s")
         return f"{integer(secs)} s late" if is_num(secs) else "late"
-    if status == "queued":
+    if status in ("queued", "held"):
         return "queued"
     return {"dropped": "dropped", "superseded": "replaced", "withheld": "withheld"}[status]
 

@@ -594,7 +594,7 @@ def working(calls: list[cm.Call] | None, now: Any = None) -> list[dict]:
                     }
                 )
         for line in call.radio:
-            if line["status"] == "queued" and line["agent"] and line["text"]:
+            if line["status"] in ("queued", "held") and line["agent"] and line["text"]:
                 out.append(
                     {
                         "agent": line["agent"],

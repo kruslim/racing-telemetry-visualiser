@@ -514,7 +514,7 @@ export function working(calls, now = null) {
       }
     }
     for (const line of call.radio) {
-      if (line.status === 'queued' && line.agent && line.text) {
+      if ((line.status === 'queued' || line.status === 'held') && line.agent && line.text) {
         out.push({
           agent: line.agent,
           state: 'queued for air',

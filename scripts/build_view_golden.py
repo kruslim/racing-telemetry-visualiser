@@ -188,6 +188,29 @@ def _waiting_records() -> list[dict]:
     ]
 
 
+def _held_records() -> list[dict]:
+    """Two calls held for a straight, one aired since and one still waiting; test data only."""
+    base = {"wall_ms": 1000, "tick": 1, "agent": "strategist", "run_id": None}
+
+    def one(seq: int, t: float, kind: str, key: str, **data) -> dict:
+        return {**base, "seq": seq, "session_time": t, "kind": kind, "event_key": key,
+                "data": data}
+
+    out = []
+    for i, key in enumerate(("pit_window_closing", "fuel_critical")):
+        t, mid = 10.0 + 20 * i, f"held-{i}"
+        out += [
+            one(len(out) + 1, t, "race_event", key, event_type=key, lap=3, severity="critical",
+                payload={"laps_remaining": 2.1}),
+            one(len(out) + 2, t, "radio_queued", key, message_id=mid, priority="critical"),
+            one(len(out) + 3, t, "radio_held", key, message_id=mid, priority="critical",
+                spoken_text="Box this lap.", held_reason="braking", airtime_s=1.6, max_hold_s=40.0),
+        ]
+    out.append(one(7, 41.5, "radio_aired", "pit_window_closing", message_id="held-0",
+                   priority="critical", held_s=7.5, released_by="straight"))
+    return out
+
+
 def _inputs() -> dict:
     running = spa.load("racestate_running.json")
     findings = spa.load("lap_findings.json")
@@ -286,6 +309,7 @@ def _inputs() -> dict:
         "replay_running": spa.load("replay_status_running.json"),
         "calls_journal": calls_journal,
         "waiting": _waiting_records(),
+        "held": _held_records(),
         "findings": {
             **{k: findings[k] for k in ("main_lap", "ref_lap")},
             "chief": {"net_lap": findings["chief"]["net_lap"]},
@@ -890,6 +914,8 @@ def _call_cases(inputs: dict, case) -> list[dict]:
              _ref("journal_air")),
         case("calls", "build a refused run", "build", _ref("refusal")),
         case("calls", "build a blocked and a waiting call", "build", _ref("waiting")),
+        case("calls", "build a call held for a straight, then aired, and one still held",
+             "build", _ref("held")),
         case("calls", "visible calls of the final run", "visible", {"$calls": final}),
         case("calls", "visible calls the coach was in", "visible", {"$calls": final}, "coach"),
         case("calls", "summary of the final run", "summary", {"$calls": final}),
@@ -917,6 +943,7 @@ def _call_cases(inputs: dict, case) -> list[dict]:
     strips(_ref("journal_air"), _air_journal(inputs["journal"]), label="old journal ")
     strips(_ref("refusal"), inputs["refusal"], label="refused ")
     strips(_ref("waiting"), inputs["waiting"], label="edge ")
+    strips(_ref("held"), inputs["held"], label="held ")
     return out
 
 
