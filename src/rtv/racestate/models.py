@@ -325,6 +325,11 @@ class CarHealthState(BaseModel):
     fuel_pressure: float | None = None
     voltage: float | None = None
     tow_time: float | None = None
+    #: False when the engine is off or stalled: a pressure near zero then is normal.
+    #: None when the catalog has neither revs nor warning bits.
+    engine_running: bool | None = None
+    #: The sim's warning bits, without those that only say the engine is off or the
+    #: revs are low (see :mod:`rtv.racestate.engine_warnings`).
     engine_warnings: list[str] = Field(default_factory=list)
 
 

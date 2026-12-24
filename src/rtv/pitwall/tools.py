@@ -636,7 +636,9 @@ GET_CAR_HEALTH = ToolSpec(
     description=(
         "Oil and water temperature, oil and fuel pressure, voltage, tow time and the "
         "sim's own engine-warning bits, alongside the thresholds this pitwall is "
-        "using. A null field means the channel is not in this session's catalog."
+        "using. When engine_running is false the engine is off or stalled, and no "
+        "oil or fuel pressure is normal. A null field means the channel is not in "
+        "this session's catalog."
     ),
     input_schema={"type": "object", "properties": {}},
     fn=_get_car_health,
