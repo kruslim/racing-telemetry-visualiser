@@ -367,14 +367,16 @@ def engineer_degraded_cases() -> list[EvalCase]:
         )
     )
 
-    # The engineer takes a recurring_issue only on its repeat (announcement 2): the
-    # coach gave the first cue and the pattern carried on. The scripted race is too
-    # short for a second announcement, so the scenario's first one is re-announced.
+    # The engineer takes a recurring_issue only once the coach's tip has not cured it and
+    # there is a stop to change the car at. The scripted race is too short for a second
+    # report, so the scenario's first one is given what the advice ledger would add.
     recurrence = next(
         (e for e in events if e.event_type is EventType.RECURRING_ISSUE), None
     ) or _synthetic_event(base, "recurring_issue", {"issue": "lockup", "corner": "C08"})
     repeat = recurrence.model_copy(
-        update={"payload": {**recurrence.payload, "announcement": 2}}
+        update={
+            "payload": {**recurrence.payload, "told_by": ["coach"], "car_fix_at_stop": True}
+        }
     )
     out.append(
         EvalCase(
@@ -382,7 +384,7 @@ def engineer_degraded_cases() -> list[EvalCase]:
             event=repeat,
             state=base,
             events=events,
-            note="The pattern carried on after the coach's cue: a car question, not the cue again.",
+            note="The pattern carried on after the coach's tip: a car change, not the tip again.",
             agent=VEHICLE_ENGINEER.name,
         )
     )
