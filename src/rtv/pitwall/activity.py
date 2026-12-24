@@ -48,6 +48,7 @@ KINDS = (
     "validate",
     "run_end",
     "radio_queued",
+    "radio_held",
     "radio_superseded",
     "radio_aired",
     "plan_proposal_rejected",

@@ -74,6 +74,9 @@ def run_stats(records: Iterable[dict[str, Any]]) -> dict[str, Any]:
     run_wall: dict[str, float] = {}
     message_wall: dict[str, float] = {}
     late_real: int | None = None
+    # Wall clock at which a call began to wait for a straight: that wait is not age.
+    held_wall: dict[str, float] = {}
+    held_s: list[float] = []
 
     for rec in records:
         kind = rec.get("kind")
@@ -93,8 +96,11 @@ def run_stats(records: Iterable[dict[str, Any]]) -> dict[str, Any]:
                 message_wall[message_id] = run_wall[run_id]
             elif kind == "template_call" and message_id:
                 message_wall[message_id] = wall
+            elif kind == "radio_held" and message_id:
+                held_wall[message_id] = wall
             elif kind == "radio_late" and message_id in message_wall and data.get("max_age_s"):
-                age_s = (wall - message_wall[message_id]) / 1000.0
+                ready = held_wall.get(message_id, wall)
+                age_s = (ready - message_wall[message_id]) / 1000.0
                 late_real = (late_real or 0) + (age_s > data["max_age_s"])
         if kind == "run_start" and run_id:
             run_trigger[run_id] = data.get("trigger") or rec.get("event_key") or "unknown"
@@ -109,6 +115,8 @@ def run_stats(records: Iterable[dict[str, Any]]) -> dict[str, Any]:
             validates.append({"agent": agent, "run_id": run_id, **data})
         elif kind == "radio_aired":
             radio_by_agent[agent] += 1
+            if isinstance(data.get("held_s"), int | float):
+                held_s.append(data["held_s"])
         elif kind == "radio_superseded" and data.get("rule"):
             superseded_rules[data["rule"]] += 1
             if data.get("by_agent") and data.get("by_agent") != agent:
@@ -227,6 +235,9 @@ def run_stats(records: Iterable[dict[str, Any]]) -> dict[str, Any]:
         # so a 2x replay doubles every second the model takes.
         "radio_late_real_time": late_real,
         "radio_expired": optional("radio_expired"),
+        # Calls that waited for a straight, and the longest wait of one that then aired.
+        "radio_held": optional("radio_held"),
+        "radio_longest_hold_s": max(held_s, default=None),
         # Cross-agent decision groups (B3): n/a for journals recorded before them.
         "radio_superseded_cross_agent": superseded_cross if superseded_rules else None,
         "radio_conflicts": superseded_rules.get("conflict", 0) if superseded_rules else None,
@@ -315,6 +326,8 @@ _SUMMARY_ROWS: list[tuple[str, Any, str]] = [
     ("radio late", lambda s: s["radio_late"], ""),
     ("radio late at 1x (real time)", lambda s: s.get("radio_late_real_time"), ""),
     ("radio expired", lambda s: s["radio_expired"], ""),
+    ("radio held for a straight", lambda s: s.get("radio_held"), ""),
+    ("longest hold (s)", lambda s: s.get("radio_longest_hold_s"), ""),
     ("radio superseded across agents", lambda s: s.get("radio_superseded_cross_agent"), ""),
     ("radio conflicts dropped", lambda s: s.get("radio_conflicts"), ""),
 ]

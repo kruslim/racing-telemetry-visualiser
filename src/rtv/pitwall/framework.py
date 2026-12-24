@@ -190,8 +190,21 @@ class RadioMessage(BaseModel):
     air_session_time: float | None = None
     #: Aired after :attr:`max_age_s`; the spoken text starts with ``LATE_PREFIX``.
     late: bool = False
-    #: Seconds between :attr:`computed_at_session_time` and the air time.
+    #: Seconds between :attr:`computed_at_session_time` and the air time, without the
+    #: time the call was held for a straight (:attr:`held_s`).
     late_by_s: float | None = None
+    #: ---- held for a straight (:mod:`rtv.pitwall.hold`)
+    #: True while the call is ready but waiting for the driver to be free to listen.
+    held: bool = False
+    #: Session time the hold began, and the seconds held (so far, or in total).
+    held_since_session_time: float | None = None
+    held_s: float | None = None
+    #: What the driver is doing while it is held: braking | cornering | straight (one
+    #: too short for the call).
+    held_reason: str | None = None
+    #: Why a held call aired: straight | idle | deadline | max_wait. ``None`` when it
+    #: was never held, or was dropped while held.
+    released_by: str | None = None
     #: Never aired because it had stopped being true; :attr:`expired_reason` says why.
     expired: bool = False
     expired_reason: str | None = None
