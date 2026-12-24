@@ -187,6 +187,20 @@ class Hub(QObject):
             )
         return self._calls
 
+    def call_source(self) -> dict:
+        """Where the live calls come from, for the screen that shows how one was made:
+        ``{session_id, run_id, sheet, calls, live}``. ``run_id`` is the run whose journal
+        has the details, ``None`` while there is none."""
+        sheet = self.sheet_data or {}
+        state = self.state or {}
+        return {
+            "session_id": (state.get("session") or {}).get("session_id"),
+            "run_id": sheet.get("run_id"),
+            "sheet": self.sheet_data,
+            "calls": self.calls(),
+            "live": True,
+        }
+
     # ---- the race sheet ------------------------------------------------
     def lap(self) -> int | None:
         """The lap the car is on: 0 before lap 1, ``None`` once the race is over."""

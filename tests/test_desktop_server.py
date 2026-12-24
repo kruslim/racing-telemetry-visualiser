@@ -89,11 +89,13 @@ def test_embedded_server_and_window_on_an_empty_store(tmp_path, monkeypatch):
         assert _wait(app, lambda: window.after.title.text() == "No race to look at yet")
         assert hub.status["available"] is False  # agents off by default: a state
         app.processEvents()
-        window.live._render()
-        shown = [lab.text() for lab in window.live.findChildren(QLabel)]
-        assert any(s.startswith("Agents off: ") for s in shown)  # the Race screen says why
-        assert "Waiting for telemetry" in shown
-        assert not window.live.replay.start.isEnabled()  # nothing to replay yet
+        window.race.render_now()
+        shown = [lab.text() for lab in window.race.findChildren(QLabel) if lab.isVisible()]
+        assert "No race yet" in shown
+        window.race.replay_button.click()  # nothing to replay yet
+        assert window.start_dialog.isVisible() and not window.start_dialog.replay.isEnabled()
+        assert window.start_dialog.live.isEnabled()
+        window.start_dialog.close()
         window.grab()
     finally:
         hub.stop()

@@ -818,7 +818,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 2483.683333338837,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -893,7 +896,10 @@
        "late_by_s": 43.2,
        "reason": null,
        "air_time": 2385.73333333759,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -941,7 +947,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 2080.950000000376,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -1016,7 +1025,10 @@
        "late_by_s": 34.8,
        "reason": null,
        "air_time": 2114.900000000808,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -1062,7 +1074,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 1956.433333333373,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -1186,7 +1201,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 1904.1166666667539,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       },
       {
        "message_id": "13fc945f0305dcaf",
@@ -1197,7 +1215,10 @@
        "late_by_s": 46.4,
        "reason": null,
        "air_time": 1930.6666666667297,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [
@@ -1308,7 +1329,10 @@
        "late_by_s": 26.5,
        "reason": null,
        "air_time": 1814.1166666668357,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -1356,7 +1380,10 @@
        "late_by_s": 8.9,
        "reason": null,
        "air_time": 1779.5166666668672,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -1406,7 +1433,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 1773.9166666668723,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -1511,7 +1541,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 1761.116666666884,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -1597,7 +1630,10 @@
        "late_by_s": 82.2,
        "reason": null,
        "air_time": 1796.5166666668517,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -1669,7 +1705,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 1670.4166666669664,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -1749,7 +1788,10 @@
        "late_by_s": 40.3,
        "reason": null,
        "air_time": 1686.550000000285,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -1797,7 +1839,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 1573.4833333337212,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -1885,7 +1930,10 @@
        "late_by_s": 38.8,
        "reason": null,
        "air_time": 1611.46666666702,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -1931,7 +1979,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 1364.4833333339113,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -2003,7 +2054,10 @@
        "late_by_s": 64.9,
        "reason": null,
        "air_time": 1165.4666666674257,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -2104,7 +2158,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 1100.5833333341513,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       },
       {
        "message_id": "0a43edd6d69b8212",
@@ -2115,7 +2172,10 @@
        "late_by_s": 36.5,
        "reason": null,
        "air_time": 1115.7833333341375,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -2270,7 +2330,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 1027.6833333342177,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       },
       {
        "message_id": "4acd487d046a794c",
@@ -2281,7 +2344,10 @@
        "late_by_s": 35.6,
        "reason": null,
        "air_time": 1042.9000000008705,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [
@@ -2369,7 +2435,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 939.7833333342975,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -2419,7 +2488,10 @@
        "late_by_s": 5.4,
        "reason": null,
        "air_time": 905.9666666676616,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -2531,7 +2603,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 889.9666666676761,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -2603,7 +2678,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 821.2166666677387,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -2678,7 +2756,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 745.1666666678078,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -2751,7 +2832,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 684.6166666678629,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -2822,7 +2906,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 595.5666666679439,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -2868,7 +2955,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 570.933333334633,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -2914,7 +3004,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 514.2833333346845,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -2985,7 +3078,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 535.3166666679987,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -3031,7 +3127,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 500.81666666803,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -3077,7 +3176,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 373.28333333481265,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -3174,7 +3276,10 @@
        "late_by_s": 27.3,
        "reason": null,
        "air_time": 398.8666666681227,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -3249,7 +3354,10 @@
        "late_by_s": 52.8,
        "reason": null,
        "air_time": 420.4833333347697,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -3295,7 +3403,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 229.31666666823142,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -3365,7 +3476,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 248.9333333349137,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [
@@ -3476,7 +3590,10 @@
        "late_by_s": 25.5,
        "reason": null,
        "air_time": 48.650000001488635,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -3537,7 +3654,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 1956.433333333373,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -3605,7 +3725,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 1761.116666666884,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -3685,7 +3808,10 @@
        "late_by_s": 40.3,
        "reason": null,
        "air_time": 1686.550000000285,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -3757,7 +3883,10 @@
        "late_by_s": 64.9,
        "reason": null,
        "air_time": 1165.4666666674257,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -3858,7 +3987,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 1100.5833333341513,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       },
       {
        "message_id": "0a43edd6d69b8212",
@@ -3869,7 +4001,10 @@
        "late_by_s": 36.5,
        "reason": null,
        "air_time": 1115.7833333341375,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -3940,7 +4075,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 595.5666666679439,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -4011,7 +4149,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 535.3166666679987,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -4057,7 +4198,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 229.31666666823142,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -4127,7 +4271,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 248.9333333349137,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [
@@ -4227,7 +4374,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 2483.683333338837,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -4275,7 +4425,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 2080.950000000376,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -4323,7 +4476,10 @@
        "late_by_s": 8.9,
        "reason": null,
        "air_time": 1779.5166666668672,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -4373,7 +4529,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 1773.9166666668723,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -4445,7 +4604,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 1670.4166666669664,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -4493,7 +4655,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 1573.4833333337212,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -4539,7 +4704,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 1364.4833333339113,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -4589,7 +4757,10 @@
        "late_by_s": 5.4,
        "reason": null,
        "air_time": 905.9666666676616,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -4635,7 +4806,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 570.933333334633,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -4681,7 +4855,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 500.81666666803,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -4727,7 +4904,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 373.28333333481265,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -4788,7 +4968,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 1956.433333333373,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -4860,7 +5043,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 1670.4166666669664,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -4906,7 +5092,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 1364.4833333339113,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -4978,7 +5167,10 @@
        "late_by_s": 64.9,
        "reason": null,
        "air_time": 1165.4666666674257,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -5024,7 +5216,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 939.7833333342975,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -5096,7 +5291,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 821.2166666677387,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -5169,7 +5367,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 684.6166666678629,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -5215,7 +5416,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 514.2833333346845,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -5261,7 +5465,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 373.28333333481265,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -5307,7 +5514,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 229.31666666823142,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -5397,7 +5607,10 @@
        "late_by_s": 43.2,
        "reason": null,
        "air_time": 2385.73333333759,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -5472,7 +5685,10 @@
        "late_by_s": 34.8,
        "reason": null,
        "air_time": 2114.900000000808,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -5596,7 +5812,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 1904.1166666667539,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       },
       {
        "message_id": "13fc945f0305dcaf",
@@ -5607,7 +5826,10 @@
        "late_by_s": 46.4,
        "reason": null,
        "air_time": 1930.6666666667297,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [
@@ -5681,7 +5903,10 @@
        "late_by_s": 26.5,
        "reason": null,
        "air_time": 1814.1166666668357,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -5729,7 +5954,10 @@
        "late_by_s": 8.9,
        "reason": null,
        "air_time": 1779.5166666668672,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -5815,7 +6043,10 @@
        "late_by_s": 82.2,
        "reason": null,
        "air_time": 1796.5166666668517,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -5895,7 +6126,10 @@
        "late_by_s": 40.3,
        "reason": null,
        "air_time": 1686.550000000285,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -5983,7 +6217,10 @@
        "late_by_s": 38.8,
        "reason": null,
        "air_time": 1611.46666666702,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -6055,7 +6292,10 @@
        "late_by_s": 64.9,
        "reason": null,
        "air_time": 1165.4666666674257,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -6156,7 +6396,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 1100.5833333341513,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       },
       {
        "message_id": "0a43edd6d69b8212",
@@ -6167,7 +6410,10 @@
        "late_by_s": 36.5,
        "reason": null,
        "air_time": 1115.7833333341375,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -6285,7 +6531,10 @@
        "late_by_s": null,
        "reason": null,
        "air_time": 1027.6833333342177,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       },
       {
        "message_id": "4acd487d046a794c",
@@ -6296,7 +6545,10 @@
        "late_by_s": 35.6,
        "reason": null,
        "air_time": 1042.9000000008705,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [
@@ -6351,7 +6603,10 @@
        "late_by_s": 5.4,
        "reason": null,
        "air_time": 905.9666666676616,
-       "instant": true
+       "instant": true,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -6448,7 +6703,10 @@
        "late_by_s": 27.3,
        "reason": null,
        "air_time": 398.8666666681227,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -6523,7 +6781,10 @@
        "late_by_s": 52.8,
        "reason": null,
        "air_time": 420.4833333347697,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],
@@ -6597,7 +6858,10 @@
        "late_by_s": 25.5,
        "reason": null,
        "air_time": 48.650000001488635,
-       "instant": false
+       "instant": false,
+       "held_reason": null,
+       "held_s": null,
+       "released_by": null
       }
      ],
      "replaced": [],

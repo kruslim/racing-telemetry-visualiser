@@ -8,8 +8,10 @@ orchestrator's ``dispatch`` (accepted, skipped or blocked agents), ``inbox_super
 when a newer event replaced a queued one, the agent's run (``run_start``,
 ``llm_call_*``, ``tool_call``, ``validate``, ``run_end``), a ``template_call`` for a
 fixed phrase, and the radio's ``radio_queued`` / ``radio_late`` / ``radio_aired`` /
-``radio_expired`` / ``radio_superseded`` plus the final ``radio`` message. ``build``
-joins them back into ``Call`` objects:
+``radio_expired`` / ``radio_superseded`` plus the final ``radio`` message. A call that
+waits for the driver to be off the brakes has a ``radio_held`` record (``pitwall/hold.py``);
+it carries the words, which are otherwise only known on air. ``build`` joins them back into
+``Call`` objects:
 
     what happened -> who took it (or skipped, why) -> what it checked
                   -> fact check -> on air (on time / N s late / dropped)
@@ -79,8 +81,9 @@ class Call:
     runs: list = field(default_factory=list)
     #: passed | fixed | withheld | failed | pending | not_needed | none
     fact_check: str = "none"
-    #: [{message_id, agent, text, priority, status: queued|on_time|late|dropped|superseded|
-    #:   withheld, late_by_s, reason, air_time, instant}]
+    #: [{message_id, agent, text, priority, status: queued|held|on_time|late|dropped|
+    #:   superseded|withheld, late_by_s, reason, air_time, instant, held_reason: braking|
+    #:   cornering|straight (too short a one), held_s, released_by}]
     radio: list = field(default_factory=list)
     #: Events this call's agent dropped for it ("two at once"): [{agent, event_type}].
     replaced: list = field(default_factory=list)
@@ -185,6 +188,9 @@ class _Builder:
             "reason": None,
             "air_time": None,
             "instant": message_id in self.templates,
+            "held_reason": None,
+            "held_s": None,
+            "released_by": None,
         }
         call.radio.append(entry)
         self.by_message[message_id] = (call, entry)
@@ -295,6 +301,7 @@ class _Builder:
         elif kind in (
             "radio_queued",
             "radio_late",
+            "radio_held",
             "radio_aired",
             "radio_expired",
             "radio_superseded",
@@ -311,11 +318,17 @@ class _Builder:
             entry["priority"] = data.get("priority") or entry["priority"]
             if kind == "radio_late":
                 entry["late_by_s"] = data.get("late_by_s")
+            elif kind == "radio_held":
+                entry["status"] = "held"
+                entry["held_reason"] = data.get("held_reason")
+                entry["text"] = _said(data.get("spoken_text")) or entry["text"]
             elif kind == "radio_aired":
                 late = bool(data.get("late"))
                 entry["status"] = "late" if late else "on_time"
                 if late and data.get("late_by_s") is not None:
                     entry["late_by_s"] = data.get("late_by_s")
+                entry["held_s"] = data.get("held_s")
+                entry["released_by"] = data.get("released_by")
                 entry["air_time"] = t
             elif kind == "radio_expired":
                 entry["status"] = "dropped"
@@ -387,7 +400,7 @@ def _settle(call: Call) -> None:
 
     working = any(r["status"] == "working" for r in call.runs)
     waiting = took and len(call.runs) < sum(1 for a in call.agents if a["status"] == "took")
-    queued = any(r["status"] == "queued" for r in call.radio)
+    queued = any(r["status"] in ("queued", "held") for r in call.radio)
     call.status = "working" if working or waiting or queued else "done"
 
 
@@ -583,8 +596,8 @@ def _air_label(entries: list[dict]) -> tuple[str, str]:
     statuses = [e["status"] for e in entries]
     if not entries:
         return "Nothing on air", "muted"
-    if all(s == "queued" for s in statuses):
-        return "Queued", "muted"
+    if all(s in ("queued", "held") for s in statuses):
+        return ("Waiting for the straight" if "held" in statuses else "Queued"), "muted"
     if all(s in ("dropped", "superseded", "withheld") for s in statuses):
         first = entries[0]
         word = {"dropped": "Dropped", "superseded": "Replaced", "withheld": "Withheld"}

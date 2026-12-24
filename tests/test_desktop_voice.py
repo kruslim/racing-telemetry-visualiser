@@ -411,24 +411,24 @@ def test_the_radio_feed_shows_the_words_heard_and_why_voice_is_off(qapp):
     assert "VOICE" in shown and "NOT SPOKEN" in shown
 
 
-def test_the_live_view_binds_the_talk_button(qapp):
+def test_the_race_screen_binds_the_talk_button(qapp):
     from rtv.desktop.client.api import Api
     from rtv.desktop.views.hub import Hub
-    from rtv.desktop.views.live_view import LiveView
+    from rtv.desktop.views.race_view import RaceView
 
     hub = Hub(Api("http://127.0.0.1:9"), speak=False)
     hub.api.post = lambda *a, **kw: None
     ptt = PushToTalk(FakeRecorder(), FakeRecogniser(), key_label="F13", runner=inline_runner)
     hub.attach_voice(ptt)
-    view = LiveView(hub, reduced_motion=True)
-    radio = view.radio
-    assert not radio.voice_row.isHidden() and "F13" in radio.talk.text()
-    radio.talk_pressed.emit()
-    assert "Listening" in radio.voice_status.text()
-    radio.talk_released.emit()
-    assert "Heard" in radio.voice_status.text()
-    hub.driver_unheard.emit("box this lap?")  # no pitwall: shown as not heard
-    assert any(m.get("spoken_text") == "box this lap?" for m in radio.messages)
+    view = RaceView(hub)
+    ask = view.ask
+    assert not ask.talk.isHidden() and "F13" in ask.talk.text()
+    ask.talk_pressed.emit()
+    assert "Listening" in ask.voice_status.text()
+    ask.talk_released.emit()
+    assert "Heard" in ask.voice_status.text()
+    hub.driver_unheard.emit("box this lap?")  # no pitwall: it says so
+    assert "Nobody heard \u201cbox this lap?\u201d" in view._unheard_text
     view.close()
 
 

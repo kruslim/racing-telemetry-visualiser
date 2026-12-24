@@ -262,39 +262,7 @@ def qapp():
     gc.collect()
 
 
-def test_the_race_screen_paints_the_board(qapp, state, records, events):
-    from PySide6.QtWidgets import QLabel
-
-    from rtv.desktop.client.api import Api
-    from rtv.desktop.views.hub import Hub
-    from rtv.desktop.views.live_view import LiveView
-
-    hub = Hub(Api("http://127.0.0.1:9"), speak=False)
-    hub.state = state
-    hub.events = events
-    hub._calls = cm.build(records, up_to=NOW)
-    hub.status = {"available": True, "agents": []}
-    view = LiveView(hub, reduced_motion=True)
-    opened = []
-    view.call_opened.connect(opened.append)
-    view.resize(1440, 900)
-    view._render()
-    shown = [w.text() for w in view.findChildren(QLabel)]
-    assert "Box this lap" in shown
-    assert "P4" in shown and "2:20.618" in shown
-    assert "Stop needed" in shown
-    assert "Speaker's Corner: 3 offs and 1 incident this race" in shown
-    assert "● Strategist working" in shown
-    assert any(s.startswith("Speaker's Corner again") for s in shown)
-    # the engineering panels are not on the Race screen
-    assert view.flow_panel.isHidden() or not view.flow_panel.isVisibleTo(view)
-    view.radio.call_clicked.emit(hub._calls[-1].id)
-    assert opened and opened[0].id == hub._calls[-1].id
-    view.grab()
-    view.close()
-
-
-def test_in_the_window_the_engineering_panels_go_to_diagnostics(qapp):
+def test_the_engineering_panels_are_in_diagnostics_and_paint_when_it_is_open(qapp, state):
     from rtv.desktop.client.api import Api
     from rtv.desktop.views.hub import Hub
     from rtv.desktop.views.main_window import MainWindow
@@ -302,10 +270,13 @@ def test_in_the_window_the_engineering_panels_go_to_diagnostics(qapp):
     hub = Hub(Api("http://127.0.0.1:9"), speak=False)
     window = MainWindow(hub, embedded=True, reduced_motion=True)
     try:
-        assert window.live.attach_diagnostics()
-        for key in ("race-feed", "race-agents", "race-plan", "race-events"):
+        for key in ("race-feed", "race-agents", "race-plan", "race-field", "race-events"):
             assert key in window.diagnostics.sections
-        assert window.live.flow_panel.window() is window
+        assert window.panels.flow_panel.window() is window
+        hub.state = state
+        window.panels.render()
+        assert window.panels.field_note.text().startswith("No field data in this recording")
+        assert not window.panels.tower.isVisibleTo(window)
     finally:
         window.close()
 

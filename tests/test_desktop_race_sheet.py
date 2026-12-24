@@ -287,7 +287,7 @@ def test_the_window_takes_screens_and_opens_calls_and_corners_on_them(hub, day):
             super().__init__()
             self.shown = []
 
-        def open_call(self, call):
+        def open_call(self, call, source=None):
             self.shown.append(call)
 
         def open_corner(self, segment, lap, source):
@@ -310,9 +310,6 @@ def test_the_window_takes_screens_and_opens_calls_and_corners_on_them(hub, day):
         assert [b.text() for b in window.tabs.buttons()][-1] == "Extra"
         window.show_screen("race")
         assert window.pages.currentWidget() is race and window.screen("race") is race
-        race.call_opened.emit(call)  # no call screen yet: the drawer has it
-        assert window.diagnostics_action.isChecked()
-        window.diagnostics_action.setChecked(False)
         window.add_screen("loop", loop)
         race.call_opened.emit(call)
         assert loop.shown == [call] and window.pages.currentWidget() is loop

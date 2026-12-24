@@ -1,4 +1,4 @@
-"""The live view's Onboard panel: the camera, live or replayed, and the live visual notes.
+"""The Onboard panel: the camera, live or replayed, and the live visual notes.
 
 It polls ``GET /vision/live`` once a second and fetches a frame a few times a second:
 the capture's newest frame (``/vision/live/frame``) while a capture runs, or the
@@ -72,7 +72,7 @@ class LiveOnboardPanel(Panel):
         self.meta.setText(view["source_line"] if view["mode"] != "empty" else "")
         self.toggle.setText("■ Stop video" if view["capture_running"] else "● Capture video")
         self.vlm_line.setText(view["vlm_line"])
-        # No camera: a one-line note, not an empty 16:9 box on the Race screen.
+        # No camera: a one-line note, not an empty 16:9 box.
         self.frame.setFixedHeight(EMPTY_H if view["mode"] == "empty" else FRAME_H)
         if view["mode"] == "empty":
             self.set_frame(None, view["source_line"])
@@ -126,17 +126,26 @@ class LiveOnboardPanel(Panel):
         if on_notice is not None:
             self._on_notice = on_notice
         self.capture_toggled.connect(self._toggle_capture)
-        if not start:
-            return
-        self._status_timer = QTimer(self)
-        self._status_timer.setInterval(STATUS_MS)
-        self._status_timer.timeout.connect(self.poll)
+        if start:
+            self.start()
+
+    def start(self) -> None:
+        """Ask for status and frames, until :meth:`stop`."""
+        if self._status_timer is None:
+            self._status_timer = QTimer(self)
+            self._status_timer.setInterval(STATUS_MS)
+            self._status_timer.timeout.connect(self.poll)
+            self._frame_timer = QTimer(self)
+            self._frame_timer.setInterval(CAPTURE_FRAME_MS)
+            self._frame_timer.timeout.connect(self.fetch_frame)
         self._status_timer.start()
-        self._frame_timer = QTimer(self)
-        self._frame_timer.setInterval(CAPTURE_FRAME_MS)
-        self._frame_timer.timeout.connect(self.fetch_frame)
         self._frame_timer.start()
         self.poll()
+
+    def stop(self) -> None:
+        for timer in (self._status_timer, self._frame_timer):
+            if timer is not None:
+                timer.stop()
 
     def poll(self) -> None:
         if self._api is None:

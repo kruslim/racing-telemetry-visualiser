@@ -117,7 +117,7 @@ function airWords(entry) {
   const { status } = entry;
   if (status === 'on_time') return 'on time';
   if (status === 'late') return isNum(entry.lateByS) ? `${integer(entry.lateByS)} s late` : 'late';
-  if (status === 'queued') return 'queued';
+  if (status === 'queued' || status === 'held') return 'queued';
   return { dropped: 'dropped', superseded: 'replaced', withheld: 'withheld' }[status];
 }
 

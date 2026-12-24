@@ -10,8 +10,10 @@
  * when a newer event replaced a queued one, the agent's run (`run_start`,
  * `llm_call_*`, `tool_call`, `validate`, `run_end`), a `template_call` for a fixed
  * phrase, and the radio's `radio_queued` / `radio_late` / `radio_aired` /
- * `radio_expired` / `radio_superseded` plus the final `radio` message. `build` joins
- * them back into calls:
+ * `radio_expired` / `radio_superseded` plus the final `radio` message. A call that waits
+ * for the driver to be off the brakes has a `radio_held` record (`pitwall/hold.py`); it
+ * carries the words, which are otherwise only known on air. `build` joins them back into
+ * calls:
  *
  *   what happened -> who took it (or skipped, why) -> what it checked
  *                 -> fact check -> on air (on time / N s late / dropped)
@@ -159,6 +161,9 @@ class Builder {
       reason: null,
       airTime: null,
       instant: this.templates.has(messageId),
+      heldReason: null,
+      heldS: null,
+      releasedBy: null,
     };
     call.radio.push(entry);
     this.byMessage.set(messageId, [call, entry]);
@@ -260,8 +265,8 @@ class Builder {
       entry.text = said(data.spoken_text);
       if (entry.agent) this.markInstant(call, entry.agent);
     } else if (
-      ['radio_queued', 'radio_late', 'radio_aired', 'radio_expired', 'radio_superseded', 'radio']
-        .includes(kind)
+      ['radio_queued', 'radio_late', 'radio_held', 'radio_aired', 'radio_expired',
+        'radio_superseded', 'radio'].includes(kind)
     ) {
       const mid = data.message_id;
       if (!mid || agent === 'driver') return; // the driver's own question is the event
@@ -272,10 +277,16 @@ class Builder {
       entry.priority = data.priority || entry.priority;
       if (kind === 'radio_late') {
         entry.lateByS = data.late_by_s ?? null;
+      } else if (kind === 'radio_held') {
+        entry.status = 'held';
+        entry.heldReason = data.held_reason ?? null;
+        entry.text = said(data.spoken_text) || entry.text;
       } else if (kind === 'radio_aired') {
         const late = Boolean(data.late);
         entry.status = late ? 'late' : 'on_time';
         if (late && data.late_by_s != null) entry.lateByS = data.late_by_s;
+        entry.heldS = data.held_s ?? null;
+        entry.releasedBy = data.released_by ?? null;
         entry.airTime = t;
       } else if (kind === 'radio_expired') {
         entry.status = 'dropped';
@@ -317,7 +328,7 @@ function settle(call) {
   const working = call.runs.some((r) => r.status === 'working');
   const tookCount = call.agents.filter((a) => a.status === 'took').length;
   const waiting = took && call.runs.length < tookCount;
-  const queued = call.radio.some((r) => r.status === 'queued');
+  const queued = call.radio.some((r) => r.status === 'queued' || r.status === 'held');
   call.status = working || waiting || queued ? 'working' : 'done';
 }
 
@@ -500,7 +511,9 @@ function checkedStep(call) {
 function airLabel(entries) {
   const statuses = entries.map((e) => e.status);
   if (!entries.length) return ['Nothing on air', 'muted'];
-  if (statuses.every((s) => s === 'queued')) return ['Queued', 'muted'];
+  if (statuses.every((s) => s === 'queued' || s === 'held')) {
+    return [statuses.includes('held') ? 'Waiting for the straight' : 'Queued', 'muted'];
+  }
   if (statuses.every((s) => s === 'dropped' || s === 'superseded' || s === 'withheld')) {
     const word = { dropped: 'Dropped', superseded: 'Replaced', withheld: 'Withheld' };
     return [word[entries[0].status], 'bad'];

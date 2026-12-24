@@ -367,6 +367,14 @@ def test_back_returns_to_the_screen_the_corner_was_opened_from(qapp):
         assert window.corner.title.text() == "No race to look at yet"
         window.corner.back.emit()
         assert window.tabs.checkedButton().text() == "Race"
+        # A call of the recorded race opens with that race, and Back returns there.
+        assert window.after.calls
+        window.after.call_opened.emit(window.after.calls[0])
+        assert window.pages.currentWidget() is window.loop
+        assert window.loop.source["session_id"] == "S" and window.loop.source["run_id"] == "R"
+        assert window.where.text() == "Audi R8 LMS EVO II GT3, 17 recorded laps"
+        window.loop.back.emit()
+        assert window.pages.currentWidget() is window.after
         window.after.detail_opened.emit("traces", 8)
         assert window.review.main_lap == 8 and window.tabs.checkedButton() is None
         window.review.back.emit()

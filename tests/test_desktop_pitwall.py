@@ -208,7 +208,12 @@ def test_with_no_live_calls_it_shows_the_newest_recorded_run(qapp, records):
     hub = _hub(sessions=[{"session_id": "s1", "track_name": "Spa"}], api=api)
     view = PitwallView(hub)
     assert view.source == "s1" and view.run_id == "r1"
-    assert api.paths == ["/sessions/s1/pitwall-runs", "/sessions/s1/pitwall-log"]
+    assert api.paths == [
+        "/sessions/s1/pitwall-runs", "/sessions/s1/pitwall-log", "/sessions/s1/race-sheet",
+    ]
+    source = view.call_source()  # what "How a call was made" reads
+    assert (source["session_id"], source["run_id"]) == ("s1", "r1")
+    assert len(source["calls"]) == 99
     assert view.cards["noticed"].value.text() == "99"
     assert view.run_box.isVisibleTo(view)
     # A race starts: the screen follows it, since the reader never picked a source.
