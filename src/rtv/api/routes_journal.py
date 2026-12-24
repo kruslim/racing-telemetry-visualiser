@@ -150,6 +150,23 @@ def get_summary(
     return out
 
 
+def _sheet_run(
+    services: AppServices, session_id: str, run: str | None
+) -> tuple[str | None, Path | None]:
+    """The run a race sheet is for: the one asked for, being recorded, or the default one."""
+    if run is None and services.recorder is not None:
+        active = services.recorder.active
+        if active and active["session_id"] == session_id:
+            run = active["run_id"]
+    try:
+        return _run_file(services, session_id, run)
+    except HTTPException as exc:
+        # A session never replayed has laps but no journal: a sheet without calls or fuel.
+        if run is not None or exc.status_code != 404:
+            raise
+        return None, None
+
+
 @router.get(
     "/sessions/{session_id}/race-sheet",
     summary="What every lap took in every part of the track, and the race per lap "
@@ -165,21 +182,32 @@ def get_race_sheet(
 ) -> dict:
     if services.race_sheet is None:  # pragma: no cover - always built by build_services
         raise HTTPException(503, "The race sheet is not available in this server")
-    if run is None and services.recorder is not None:
-        active = services.recorder.active
-        if active and active["session_id"] == session_id:
-            run = active["run_id"]
-    try:
-        run_id, path = _run_file(services, session_id, run)
-    except HTTPException as exc:
-        # A session never replayed has laps but no journal: a sheet without calls or fuel.
-        if run is not None or exc.status_code != 404:
-            raise
-        run_id = path = None
+    run_id, path = _sheet_run(services, session_id, run)
     try:
         return services.race_sheet.sheet(session_id, path, run_id)
     except KeyError as exc:
         raise HTTPException(404, f"Unknown session {session_id}") from exc
+
+
+@router.get(
+    "/sessions/{session_id}/corner-study",
+    summary="What happened in one part of the track on one lap, against the best lap "
+    "(deterministic, no model call)",
+)
+def get_corner_study(
+    session_id: str,
+    segment: str = Query(..., description="A segment id of the race sheet, e.g. T7 or to-T8."),
+    lap: int | None = Query(None, ge=1, description="Default: the lap that lost most there."),
+    run: str | None = Query(None, description="Run id; the default is the race sheet's."),
+    services: AppServices = Depends(get_services),
+) -> dict:
+    if services.corner_study is None:  # pragma: no cover - always built by build_services
+        raise HTTPException(503, "The corner study is not available in this server")
+    run_id, path = _sheet_run(services, session_id, run)
+    try:
+        return services.corner_study.study(session_id, segment, lap, path, run_id)
+    except KeyError as exc:
+        raise HTTPException(404, str(exc.args[0])) from exc
 
 
 def _debrief_service(services: AppServices):

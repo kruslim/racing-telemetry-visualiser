@@ -1,4 +1,4 @@
-"""Stage 09 part B in RTV Desktop: the review's debrief panel and its view model.
+"""Stage 09 part B in RTV Desktop: the written debrief and its view model.
 
 The model is fed real debrief documents (the synthetic race replayed through the app and
 debriefed with a scripted model, and with no key), so the panel paints what the service
@@ -142,26 +142,26 @@ def test_the_panel_paints_links_and_asks_before_calling_kimi(qapp, docs):
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QLabel, QPushButton
 
-    from rtv.desktop.widgets.debrief import DebriefPanel
+    from rtv.desktop.widgets.after import WrittenDebrief
 
     asked: list[bool] = []
     answer = [False]
-    panel = DebriefPanel(confirm=lambda: asked.append(True) or answer[0])
+    panel = WrittenDebrief(confirm=lambda: asked.append(True) or answer[0])
     regen: list[bool] = []
     clicked: list[dict] = []
     panel.regenerate_clicked.connect(lambda: regen.append(True))
     panel.ref_clicked.connect(clicked.append)
 
     panel.set_debrief(None, None)
-    assert not panel.regen.isEnabled() and "No journal run" in panel.note.text()
+    assert not panel.regen.isEnabled() and "has not been on" in panel.note.text()
     panel.set_debrief(None, "run-1")
-    assert panel.regen.isEnabled() and "No debrief for this run" in panel.note.text()
+    assert panel.regen.isEnabled() and "None for this race yet" in panel.note.text()
 
     panel.set_debrief(docs["faithful"], docs["faithful"]["run_id"])
     panel.grab()
     for lab in panel.findChildren(QLabel):
         assert lab.textFormat() == Qt.TextFormat.PlainText
-    links = [b for b in panel.findChildren(QPushButton) if b.property("role") == "link"]
+    links = [b for b in panel.findChildren(QPushButton) if b.property("role") == "more"]
     lap_link = next(b for b in links if b.text().startswith("Lap "))
     lap_link.click()
     assert clicked and clicked[-1]["kind"] == "lap"

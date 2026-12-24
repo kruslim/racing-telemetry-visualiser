@@ -150,6 +150,10 @@ class LoopView(QWidget):
         self._paint()
         self._load()
 
+    def call_source(self) -> dict:
+        """The race this call is from, so the header names that one."""
+        return self.source
+
     def _follow(self) -> None:
         """Keep up with a live call: its ids change as the feeds grow, its event does not."""
         if self.call is None or not self._live:

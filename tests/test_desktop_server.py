@@ -85,7 +85,8 @@ def test_embedded_server_and_window_on_an_empty_store(tmp_path, monkeypatch):
         hub.start()
         assert _wait(app, lambda: hub.feed_state == "open"), hub.feed_state
         assert _wait(app, lambda: hub.status is not None and hub.replay is not None)
-        assert _wait(app, lambda: hub.sessions == [] and not window.review.empty.isHidden())
+        assert _wait(app, lambda: hub.sessions == [])
+        assert _wait(app, lambda: window.after.title.text() == "No race to look at yet")
         assert hub.status["available"] is False  # agents off by default: a state
         app.processEvents()
         window.race.render_now()

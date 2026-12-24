@@ -7,9 +7,11 @@ it paints and calls ``update()`` on ``look().changed``.
 Roles for ``label(text, role)``: ``headline``, ``screen`` and ``leadquiet`` (a screen's own
 title and the line under it), ``fact``, ``factbad`` (a fact that is a problem), ``title``,
 ``lead``, ``place``, ``strong``, ``quiet``, ``small``, ``said`` and ``saidstrong`` (the pit
-wall's words), ``problem``. For ``QPushButton``: ``tab``, ``say`` (the pit wall's button)
-and ``more`` (a text link); without a role it is a plain outlined button. ``QFrame``: object
-name ``sheet`` (a card), ``act`` (an instruction to act on now; its text turns ``onact``).
+wall's words), ``problem``, ``cost`` (seconds lost, beside a title).
+For ``QPushButton``: ``tab``, ``say`` (the pit wall's button) and ``more`` (a text link);
+without a role it is a plain outlined button. ``QFrame``: object name ``sheet`` (a card),
+``note`` (a card in ink, for the one piece of advice on a screen),
+``act`` (an instruction to act on now; its text turns ``onact``).
 
 Screens of the design before this one keep their own dark stylesheet until they are
 replaced: :func:`old_look` for a page, :func:`wear_old_look` for a window or a panel.
@@ -36,6 +38,7 @@ QMainWindow, QDialog, QWidget#window {{ background: {p.bg}; }}
 QLabel {{ background: transparent; color: {p.ink}; }}
 QFrame#sheet {{ background: {p.sheet}; border-radius: {pl.RADIUS_CARD}px; }}
 QFrame#act {{ background: {p.act}; border-radius: {pl.RADIUS_CARD}px; }}
+QFrame#note {{ background: {p.ink}; border-radius: {pl.RADIUS_CARD}px; }}
 QFrame#rule {{ background: {p.line}; max-height: 1px; min-height: 1px; }}
 QFrame#inkrule {{ background: {p.ink}; max-height: 2px; min-height: 2px; }}
 QLabel[role="headline"] {{
@@ -57,10 +60,14 @@ QLabel[role="screen"] {{
 }}
 QLabel[role="leadquiet"] {{ font-size: {pl.SIZE_LEAD}px; color: {p.mute}; }}
 QLabel[role="problem"] {{ font-size: {pl.SIZE_BODY}px; font-weight: 600; color: {p.bad}; }}
+QLabel[role="cost"] {{
+    font-family: "{pl.NARROW}"; font-size: {pl.SIZE_COST}px; font-weight: 700; color: {p.bad};
+}}
 QFrame#act QLabel {{ color: {p.onact}; }}
 QLabel[role="factbad"] {{
     font-family: "{pl.NARROW}"; font-size: {pl.SIZE_FACT}px; font-weight: 700; color: {p.bad};
 }}
+QFrame#note QLabel {{ color: {p.bg}; }}
 QPushButton {{
     min-height: {pl.HIT - 2}px; padding: 0 14px; color: {p.ink}; background: transparent;
     border: 1px solid {p.line}; border-radius: {pl.RADIUS_CONTROL}px;
@@ -70,10 +77,10 @@ QPushButton:disabled {{ color: {p.mute}; }}
 QPushButton:focus, QLineEdit:focus {{ border: 2px solid {p.say}; }}
 QPushButton::menu-indicator {{ image: none; width: 0; }}
 QPushButton[role="tab"] {{
-    min-height: {pl.HIT - 4}px; border: 2px solid transparent; font-weight: 500;
+    min-height: {pl.HIT - 4}px; border: 2px solid transparent; font-weight: 600;
 }}
 QPushButton[role="tab"]:hover {{ color: {p.say}; }}
-QPushButton[role="tab"]:checked {{ background: {p.soft}; font-weight: 700; color: {p.ink}; }}
+QPushButton[role="tab"]:checked {{ background: {p.soft}; color: {p.ink}; }}
 QPushButton[role="tab"]:focus {{ border-color: {p.say}; }}
 QPushButton[role="say"] {{
     background: {p.say}; color: {p.onsay}; border-color: {p.say}; font-weight: 600;
@@ -104,6 +111,11 @@ QLineEdit {{
     min-height: {pl.HIT - 2}px; padding: 0 12px; color: {p.ink}; background: {p.bg};
     border: 1px solid {p.mute}; border-radius: {pl.RADIUS_CONTROL}px;
 }}
+QAbstractSpinBox {{
+    min-height: {pl.HIT - 2}px; min-width: 96px; padding: 0 8px; color: {p.ink};
+    background: {p.bg}; border: 1px solid {p.mute}; border-radius: {pl.RADIUS_CONTROL}px;
+}}
+QAbstractSpinBox:focus {{ border: 2px solid {p.say}; }}
 QMenu {{ background: {p.sheet}; color: {p.ink}; border: 1px solid {p.line}; padding: 6px 0; }}
 QMenu::item {{ padding: 10px 22px; }}
 QMenu::item:selected {{ background: {p.soft}; }}
