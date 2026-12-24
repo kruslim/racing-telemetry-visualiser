@@ -10,9 +10,11 @@ from __future__ import annotations
 
 import math
 import time
+from types import SimpleNamespace
 
 import pytest
 
+from rtv.coaching.models import ChiefSummary, CornerFinding, Diagnostic
 from rtv.domain.models import Session, SessionKind
 from rtv.ingest.frame import FrameBuffer
 from rtv.ingest.normalize import LapTracker
@@ -238,3 +240,112 @@ def test_kpis_are_none_when_a_channel_is_missing():
     assert kpi.avg_throttle_pct == pytest.approx(50.0)
     assert kpi.coasting_pct is None and kpi.trail_brake_pct is None
     assert kpi.steer_corrections is None
+
+
+# --------------------------------------------------------------------------
+# where the recent laps lose time (time_loss)
+# --------------------------------------------------------------------------
+def _pair(net, corners, elsewhere=0.0):
+    """What ``_pair_loss`` returns for one lap: findings (as far as time_loss reads) and rest."""
+    built = [
+        CornerFinding(
+            index=i, label=label, distance=100.0 * i, sector=1, type="Slow corner",
+            min_main=80.0, min_ref=82.0, net_dt=dt, name=name, off_map=label == "T9",
+            diags=[Diagnostic("brake", why, 0.0, 1.0, time_loss=max(dt, 0.0))] if why else [],
+        )
+        for i, (label, name, dt, why) in enumerate(corners)
+    ]
+    chief = ChiefSummary(lost=0.0, net_lap=net, losing_n=0, total=0, top3=[], time_spread=None)
+    return SimpleNamespace(corners=built, chief=chief), elsewhere
+
+
+class _Laps:
+    def __init__(self, times, **flags):
+        self.rows = [
+            {"lap": n, "lap_time": t, "is_valid": True, "is_in_lap": False, "is_out_lap": False,
+             **flags.get(f"lap{n}", {})}
+            for n, t in times.items()
+        ]
+
+    def get_laps(self, session_id):
+        return self.rows
+
+
+def _losses(monkeypatch, repo, pairs, before_lap=None):
+    service = CoachingService(repo)
+    monkeypatch.setattr(service, "_pair_loss", lambda sid, lap, ref: pairs[lap])
+    return service.time_loss("s", before_lap=before_lap)
+
+
+def test_time_loss_is_the_corner_that_keeps_costing_not_the_one_mistake(monkeypatch):
+    """Spa, laps 7-9 against 6: the 1.84 s at Campus was one mistake, Bruxelles is every lap."""
+    repo = _Laps({1: 149.0, 6: 140.6, 7: 141.0, 8: 143.4, 9: 141.0})
+    out = _losses(monkeypatch, repo, {
+        7: _pair(0.34, [("T3", "Bruxelles", 0.25, "Brake point 9 m early"),
+                        ("T7", "Campus", 0.08, None)], -0.06),
+        8: _pair(2.82, [("T3", "Bruxelles", 0.34, "Brake point 42 m early"),
+                        ("T7", "Campus", 1.84, "Min speed -44 km/h vs reference")], 0.75),
+        9: _pair(0.38, [("T3", "Bruxelles", 0.14, "Brake point 7 m early"),
+                        ("T7", "Campus", 0.09, None), ("T9", None, 0.9, None)], 0.20),
+    })
+    assert (out.ref_lap, out.laps) == (6, [7, 8, 9])
+    assert [(c.name, c.loss_s) for c in out.corners] == [("Bruxelles", 0.25), ("Campus", 0.09)]
+    # The reason comes from the lap the figure comes from, and off-map apexes are left out.
+    assert (out.corners[0].reason, out.corners[0].reason_lap) == ("Brake point 9 m early", 7)
+    assert out.corners[0].per_lap_s == [0.25, 0.34, 0.14]
+    assert (out.net_s, out.elsewhere_s) == (0.38, 0.20)
+
+
+def test_time_loss_on_two_laps_needs_the_corner_to_cost_on_both(monkeypatch):
+    out = _losses(monkeypatch, _Laps({2: 144.0, 3: 141.7, 4: 142.2}), {
+        2: _pair(2.2, [("T7", "Campus", 1.37, None), ("T6", "Fagnes", 0.18, None)]),
+        4: _pair(0.5, [("T6", "Fagnes", 0.08, None)]),
+    })
+    assert [(c.name, c.loss_s) for c in out.corners] == [("Fagnes", 0.08), ("Campus", 0.0)]
+
+
+def test_time_loss_compares_clean_pace_laps_only(monkeypatch):
+    repo = _Laps(
+        {1: 99.0, 2: 91.0, 3: 92.0, 4: 80.0, 5: 93.0, 6: 91.5, 7: 130.0},
+        lap4={"is_valid": False}, lap5={"is_in_lap": True},
+    )
+    out = _losses(monkeypatch, repo, {n: _pair(0.5, []) for n in (3, 6)})
+    assert (out.ref_lap, out.laps) == (2, [3, 6])  # lap 7 is far off pace: a caution or a spin
+
+
+def test_time_loss_never_looks_at_laps_not_driven_yet(monkeypatch):
+    """A replayed race is stored whole: on lap 6 it used to compare lap 10 with lap 9."""
+    repo = _Laps({n: 95.0 - 0.1 * n for n in range(1, 12)})
+    pairs = {n: _pair(0.5, []) for n in range(2, 12)}
+    out = _losses(monkeypatch, repo, pairs, before_lap=6)
+    assert (out.ref_lap, out.laps) == (5, [2, 3, 4])
+    assert _losses(monkeypatch, repo, pairs, before_lap=3) is None
+
+
+def test_time_loss_says_nothing_before_there_is_something_to_compare(monkeypatch):
+    assert _losses(monkeypatch, _Laps({1: 99.0, 2: 91.0}), {}) is None
+    behind_the_safety_car = _Laps({2: 91.0, 3: 130.0, 4: 131.0, 5: 132.0})
+    out = _losses(monkeypatch, behind_the_safety_car, {})
+    assert (out.laps, out.corners) == ([], [])
+
+
+def test_a_pairs_losses_in_and_outside_the_corner_add_up_to_the_lap(service):
+    findings, elsewhere = service._pair_loss("coach-1", 1, 2)
+    [corner] = findings.corners
+    assert corner.net_dt > 0 and elsewhere > 0
+    assert corner.net_dt + elsewhere == pytest.approx(findings.chief.net_lap, abs=0.01)
+
+
+def test_time_loss_on_stored_laps_is_cached(tmp_path):
+    from evals.synthetic_session import SYNTHETIC_SESSION_ID, seed_synthetic_session
+
+    db = Database(tmp_path / "telemetry.duckdb")
+    try:
+        seed_synthetic_session(TelemetryWriter(db, tmp_path / "parquet"))
+        service = CoachingService(Repository(db, tmp_path / "parquet"))
+        out = service.time_loss(SYNTHETIC_SESSION_ID)
+        assert out is not None and len(out.laps) == 3 and out.corners[0].loss_s > 0
+        service.lap_findings = None  # a second question reads the cache
+        assert service.time_loss(SYNTHETIC_SESSION_ID) == out
+    finally:
+        db.close()

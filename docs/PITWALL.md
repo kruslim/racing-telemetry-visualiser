@@ -256,11 +256,20 @@ to race control, anything else to the strategist with `matched=False`. A plain l
 `best_lap`, `position`, `laps_to_go`, `tyre_temps`, `incidents`) is answered by `QuestionCaller` (a
 `DeterministicCaller`, in the owner's name) from the engine state, or with an honest "No
 ... data" answer when the state lacks the value. "Where am I losing time?" (intent
-`time_loss`, the coach's) is answered the same way from the Layer-1 lap findings: the
-latest clean lap against the best one (`tools.layer1_lap_pair`, lap 1 left out as the
-start), the corner that cost most with its worst diagnostic, then the next one. Until
-there is such a pair the caller declines, the orchestrator clears the intent on its copy
-of the event (`template_declined`), and the coach agent answers. Anything else wakes the owner's
+`time_loss`, the coach's) is answered the same way from the Layer-1 analysis
+`CoachingService.time_loss`: the last three clean laps driven so far (a replayed session
+holds the whole race, so `before_lap` is the lap the car is on; lap 1 left out as the start, laps
+over 107% of the best dropped) against the best one, and per corner the median loss, so
+one mistake does not become "where you lose time" (with two laps, the smaller loss). The
+answer names the worst corner with that lap's worst diagnostic, then either the next
+corner or, when it is bigger, the time lost outside every corner window (straights,
+flat-out bends, traffic). `ask` runs the analysis on the asking thread
+(`QuestionCaller.prepare`; it is cached per lap pair), not on the event loop. Until there
+are two clean laps the caller declines, the orchestrator clears the intent on its copy of
+the event (`template_declined`, `declined_because`), and the coach agent answers; with no
+agent to answer, the reply says there are not enough laps yet. A question that names a
+place or another car ("... in Honda corner?") goes to an agent. `get_corner_detail` with
+no corner carries the same analysis as `recent_time_loss`. Anything else wakes the owner's
 `Trigger("driver_question")` (cooldown 0, its own questions only); the run's first message
 starts `THE DRIVER ASKED: "..."` and the answer goes through the validator as usual. Every
 answer has `in_reply_to` = the question id and subject `answer:<id>`. A question nobody can
