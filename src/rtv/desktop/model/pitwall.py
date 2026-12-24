@@ -61,6 +61,7 @@ RULES = (
 #: Why a call was skipped, as the end of "skipped: ...".
 SKIPPED_WHY = {
     "cooldown": "the agent had just spoken on it",
+    "already_told": "the driver already had this tip",
     "disabled": "the agent was turned off",
     "roster": "the agent was not on for this session",
     "dropped": "a newer moment replaced it",

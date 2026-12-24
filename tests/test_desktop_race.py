@@ -147,7 +147,7 @@ def test_watch_names_the_corner_and_what_the_coach_said(state, events, calls):
     assert limits["detail"] == "Race control warns at 3. Incidents so far: 1x."
 
 
-def _repeat(issue: str, occurrences: int, announcement: int) -> dict:
+def _repeat(issue: str, occurrences: int) -> dict:
     place = {"label": "T2", "name": "Honda corner", "lap_dist_pct": 0.42, "provisional": False}
     return {
         "event_type": "recurring_issue",
@@ -155,7 +155,6 @@ def _repeat(issue: str, occurrences: int, announcement: int) -> dict:
             "issue": issue,
             "occurrences": occurrences,
             "window_laps": 5,
-            "announcement": announcement,
             "place": place,
         },
     }
@@ -163,7 +162,7 @@ def _repeat(issue: str, occurrences: int, announcement: int) -> dict:
 
 def test_watch_shows_a_repeated_lockup_without_any_offs():
     """Phillip Island: T2 locked up every lap and the card still said nothing to watch."""
-    events = [_repeat("lockup", 3, 1), _repeat("wheelspin", 3, 1), _repeat("lockup", 5, 2)]
+    events = [_repeat("lockup", 3), _repeat("wheelspin", 3), _repeat("lockup", 5)]
     items = race.watch(None, events)
     assert items == [
         {
@@ -174,8 +173,50 @@ def test_watch_shows_a_repeated_lockup_without_any_offs():
     ]
 
 
+def _single(issue: str, lap: int, label: str = "T2", name: str = "Honda corner") -> dict:
+    place = {"label": label, "name": name, "provisional": False}
+    return {"event_type": issue, "lap": lap, "payload": {"place": place}}
+
+
+def _pattern(issue: str, laps: list[int]) -> dict:
+    event = _repeat(issue, len(laps))
+    event["payload"] |= {"laps": laps, "last_lap": laps[-1]}
+    return event
+
+
+def test_watch_counts_a_repeat_up_to_now_whichever_way_the_events_run():
+    """Phillip Island: the feed is newest first and the card kept the oldest count, 3x."""
+    events = [_pattern("lockup", [2, 3, 4]), _pattern("lockup", [4, 5, 6, 7]),
+              _single("lockup", 8), _single("lockup", 9)]  # fmt: skip
+    state = {"player": {"lap": 10}}
+    for order in (events, events[::-1]):
+        (item,) = race.watch(state, order)
+        assert item["title"] == "Honda corner: lockups on 4 of the last 5 laps"
+
+
+def test_a_cured_habit_leaves_the_watch_list():
+    events = [_pattern("wheelspin", [2, 3, 4]), _single("wheelspin", 8)]
+    assert race.watch({"player": {"lap": 5}}, events)
+    assert race.watch({"player": {"lap": 10}}, events) == []
+
+
+def test_an_answer_that_names_the_corner_is_not_a_call_about_it():
+    from rtv.desktop.model import calls as cm
+
+    def call(event_type: str, text: str) -> cm.Call:
+        out = cm.Call(id=event_type, seq=1, session_time=None, lap=6, event_type=event_type,
+                      event_key=None, severity=None, title="", detail="", payload={})  # fmt: skip
+        out.radio.append({"agent": "coach", "status": "on_time", "text": text})
+        return out
+
+    tip = call("stint_lap_milestone", "Honda corner: brake earlier.")
+    answer = call("driver_question", "Most time at Honda corner.")
+    (item,) = race.watch(None, [_repeat("lockup", 3)], [tip, answer])
+    assert item["detail"] == 'Coach has called it once, last: "Honda corner: brake earlier."'
+
+
 def test_a_repeated_off_is_counted_from_the_offs_not_twice():
-    assert race.watch(None, [_repeat("offtrack", 3, 1)]) == []
+    assert race.watch(None, [_repeat("offtrack", 3)]) == []
 
 
 def test_the_pitwall_column(state, calls):
