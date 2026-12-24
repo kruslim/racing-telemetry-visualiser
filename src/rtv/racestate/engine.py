@@ -32,6 +32,7 @@ from rtv.racestate import detectors as det
 from rtv.racestate import plan as race_plan
 from rtv.racestate import race_control as rc
 from rtv.racestate.bus import EventBus
+from rtv.racestate.driving import DriverLoad, DriverLoadTracker
 from rtv.racestate.engine_warnings import EngineWarningMonitor
 from rtv.racestate.lifecycle import SessionLifecycle, Signal
 from rtv.racestate.models import (
@@ -239,6 +240,9 @@ class RaceStateEngine:
             self._stint_temp_laps: list[tuple[int, dict[str, float]]] = []
             self._stint_press_laps: list[tuple[int, dict[str, float]]] = []
 
+            # what the driver is doing, for the radio (never in RaceState)
+            self._driving = DriverLoadTracker()
+
             # laps
             self._player_best: float | None = None
             self._session_best: float | None = None
@@ -262,10 +266,12 @@ class RaceStateEngine:
         """
         with self._lock:
             lifecycle, ended = self._lifecycle, self._ended_state
+            driving = self._driving  # same car, same track: the braking points stand
             old = self._state
             frames, avg, worst, faults = self._frames, self._avg_ms, self._max_ms, self._faults
             self.reset()
             self._lifecycle, self._ended_state = lifecycle, ended
+            self._driving = driving
             self._frames, self._avg_ms, self._max_ms, self._faults = frames, avg, worst, faults
             state = self._state
             state.version = old.version
@@ -620,6 +626,20 @@ class RaceStateEngine:
         with self._lock:
             return self._state.model_copy(deep=True)
 
+    def driver_load(self) -> DriverLoad | None:
+        """Whether the driver is braking or on a straight, and how long that lasts.
+
+        ``None`` when nobody can say: the pedal channels are missing, or the feed has
+        stopped (see :mod:`rtv.racestate.driving`). The radio reads it.
+        """
+        with self._lock:
+            return None if self._state.stale else self._driving.load()
+
+    def seconds_between(self, start_pct: float, end_pct: float) -> float | None:
+        """Seconds between two points of the lap at the driver's own recent pace."""
+        with self._lock:
+            return self._driving.seconds_between(start_pct, end_pct)
+
     @property
     def state(self) -> RaceState:
         """The live (mutable) state object -- prefer :meth:`snapshot`."""
@@ -731,6 +751,13 @@ class RaceStateEngine:
             self._update_flags(values, events)
         if caps.player:
             self._update_player(values)
+            self._driving.observe(
+                values,
+                frame.session_time,
+                lap=state.player.lap,
+                pct=state.player.lap_dist_pct,
+                on_pit_road=state.player.on_pit_road,
+            )
         signals = self._lifecycle.observe(
             session_state=state.session.state if self._has_session_state else None,
             flag_phase=state.flags.phase,

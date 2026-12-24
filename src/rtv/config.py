@@ -255,6 +255,12 @@ class Settings(BaseSettings):
         ge=1,
         description="Radio messages kept in the ring buffer for late joiners.",
     )
+    pitwall_hold_max_s: float = Field(
+        default=90.0,
+        ge=0.0,
+        description="Longest a radio call that can wait is held until the driver is off "
+        "the brakes on a straight (session seconds). Safety calls never wait. 0 = never hold.",
+    )
     journal_state_interval_s: float = Field(
         default=1.0,
         gt=0,

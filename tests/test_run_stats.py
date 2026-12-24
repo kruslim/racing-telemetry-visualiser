@@ -156,3 +156,19 @@ def test_a_late_call_is_also_judged_on_the_wall_clock():
     assert run_stats(journal(112))["radio_late_real_time"] == 0
     assert run_stats(journal(125))["radio_late_real_time"] == 1
     assert run_stats([])["radio_late_real_time"] is None
+
+
+def test_time_held_for_a_straight_is_not_age():
+    def rec(kind, wall_ms, **data):
+        return {"kind": kind, "wall_ms": wall_ms, "agent": "coach", "data": data}
+
+    records = [
+        rec("template_call", 0, message_id="m"),
+        rec("radio_held", 4_000, message_id="m"),
+        rec("radio_late", 40_000, message_id="m", max_age_s=5.0, held_s=36.0),
+        rec("radio_aired", 40_000, message_id="m", held_s=36.0, released_by="straight"),
+    ]
+    stats = run_stats(records)
+    assert stats["radio_late_real_time"] == 0
+    assert (stats["radio_held"], stats["radio_longest_hold_s"]) == (1, 36.0)
+    assert run_stats([])["radio_held"] is None

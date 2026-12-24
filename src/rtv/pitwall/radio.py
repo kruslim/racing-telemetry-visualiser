@@ -27,6 +27,11 @@ so the pitwall has one channel, and that channel needs discipline:
   still true airs tagged late ("Late call: ..."); a call that has stopped being
   true (the stop lap is gone, the car it was about has left) is dropped, critical
   or not, and handed to consumers marked ``expired`` so the review can show it.
+* **Held for a straight.** A call that can wait is not said while the driver is
+  braking or cornering (:mod:`rtv.pitwall.hold`). It stays queued marked ``held``, can
+  still be superseded or expire, and airs on the next straight it fits on. Safety
+  calls never wait and may pass a held call; nothing that can wait passes a held
+  critical one. Time held does not count towards "Late call".
 """
 
 from __future__ import annotations
@@ -34,14 +39,16 @@ from __future__ import annotations
 import asyncio
 import math
 import threading
+import time
 from collections import deque
 from collections.abc import Callable, Iterator
 from typing import Any
 
 from rtv.logging import get_logger
-from rtv.pitwall import decisions, validity
+from rtv.pitwall import decisions, hold, validity
 from rtv.pitwall.activity import Tracer, safe_trace
 from rtv.pitwall.framework import LATE_PREFIX, PRIORITY_RANK, RadioMessage, RadioPriority
+from rtv.racestate.driving import DriverLoad
 from rtv.racestate.models import RaceState
 
 log = get_logger("pitwall.radio")
@@ -51,6 +58,10 @@ DEFAULT_QUEUE_SIZE = 64
 #: Seconds of channel time per spoken word (~150 wpm, a calm engineer).
 SECONDS_PER_WORD = 0.4
 MIN_AIRTIME_S = 0.6
+#: How often a held call is looked at again, and how long the session clock may stand
+#: still (a paused sim, a finished replay) before held calls are let go: wall seconds.
+HELD_POLL_S = 0.1
+FROZEN_CLOCK_S = 2.0
 
 
 class RadioSubscription:
@@ -142,12 +153,19 @@ class RadioFeed:
         airtime: Callable[[RadioMessage], float] | None = None,
         tracer: Tracer | None = None,
         state_source: Callable[[], RaceState | None] | None = None,
+        load_source: Callable[[], DriverLoad | None] | None = None,
+        max_hold_s: float = hold.DEFAULT_MAX_HOLD_S,
     ) -> None:
         self._lock = threading.Lock()
         #: The race state at air time (the orchestrator wires the engine's
         #: snapshot). ``None`` = no position rules, time rules only when the
         #: caller knows the session time (:meth:`pump`).
         self.state_source = state_source
+        #: What the driver is doing, for the hold rule (the orchestrator wires the
+        #: engine's ``driver_load`` and ``seconds_between``). ``None`` = never hold.
+        self.load_source = load_source
+        self.seconds_between: hold.SecondsBetween | None = None
+        self.max_hold_s = max_hold_s
         #: Optional activity tracer (see :mod:`rtv.pitwall.activity`).
         self.tracer = tracer
         self._pending: list[RadioMessage] = []
@@ -164,6 +182,8 @@ class RadioFeed:
         self.superseded = 0
         self.late = 0
         self.expired = 0
+        #: Calls that were held for a straight at least once.
+        self.held = 0
         #: Calls dropped for contradicting a higher-priority call on their decision.
         self.conflicts = 0
         #: agent -> its last call another agent's call superseded (see take_superseded).
@@ -335,6 +355,7 @@ class RadioFeed:
         message.superseded_by = by.message_id
         message.superseded_reason = reason
         message.speak = False
+        message.held = False
         message.air_session_time = (
             state.session_time if state is not None else max(message.session_time, by.session_time)
         )
@@ -396,34 +417,107 @@ class RadioFeed:
         with self._lock:
             return self._pending.pop(0) if self._pending else None
 
-    def take(self, now: float | None = None) -> RadioMessage | None:
+    def take(self, now: float | None = None, *, holding: bool = True) -> RadioMessage | None:
         """The next message to air at session time ``now``, after the air-time check.
 
-        Pops in priority order. A message that has stopped being true is expired
-        (see :meth:`expire`) and the next one is tried; one that is merely old is
-        tagged late. ``now`` defaults to the state source's session time; with
-        neither, nothing is checked.
+        Goes through the queue in priority order. A message that has stopped being
+        true is expired (see :meth:`expire`) and the next one is tried; one that is
+        merely old is tagged late; one that can wait for a straight is left queued,
+        marked held (:mod:`rtv.pitwall.hold`), and the next one is tried. ``now``
+        defaults to the state source's session time; with neither, nothing is
+        checked. ``holding=False`` airs whatever is next, straight or not.
         """
-        state: RaceState | None = None
-        looked = False
-        while True:
-            message = self.pop()
-            if message is None:
-                return None
-            if not looked:  # one snapshot per take, and none for an empty queue
-                state, looked = self._air_state(), True
-                if now is None and state is not None:
-                    now = state.session_time
-            if now is None:
-                return message
-            message.air_session_time = now
+        if not self._pending:  # no snapshot for an empty queue
+            return None
+        state = self._air_state()
+        if now is None:
+            if state is None:
+                return self.pop()
+            now = state.session_time
+        load = self._driver_load() if holding else None
+        stop_held = False
+        for message in self._in_order(now):
             verdict, reason, age = validity.check(message, state, now)
             if verdict == validity.EXPIRED:
-                self.expire(message, reason or "no longer valid", age=age)
+                if self._remove(message):
+                    message.air_session_time = now
+                    self.expire(message, reason or "no longer valid", age=age)
                 continue
+            if stop_held and hold.can_wait(message):
+                continue
+            decision = hold.decide(
+                message,
+                load,
+                now,
+                airtime_s=self._airtime(message),
+                held_s=message.held_s or 0.0,
+                limit=self.max_hold_s,
+                seconds_between=self.seconds_between,
+            )
+            if decision.hold:
+                self._hold(message, now, decision.reason, load)
+                stop_held = stop_held or message.priority is RadioPriority.CRITICAL
+                continue
+            if not self._remove(message):
+                continue  # superseded between the look and the take
+            message.air_session_time = now
+            if message.held:
+                message.held = False
+                message.released_by = decision.reason or hold.MAX_WAIT
             if verdict == validity.LATE:
                 self._tag_late(message, age)
             return message
+        return None
+
+    def _in_order(self, now: float) -> list[RadioMessage]:
+        """The queue in air order, with every held call's time held brought up to date."""
+        with self._lock:
+            for message in self._pending:
+                if message.held and message.held_since_session_time is not None:
+                    message.held_s = round(max(0.0, now - message.held_since_session_time), 3)
+            self._pending.sort(key=_order_key)
+            return list(self._pending)
+
+    def _remove(self, message: RadioMessage) -> bool:
+        """Take exactly this message off the queue; False when it is already gone."""
+        with self._lock:
+            for i, queued in enumerate(self._pending):
+                if queued is message:
+                    del self._pending[i]
+                    return True
+        return False
+
+    def _hold(
+        self, message: RadioMessage, now: float, reason: str | None, load: DriverLoad | None
+    ) -> None:
+        message.held_reason = reason
+        if message.held:
+            return
+        message.held = True
+        message.held_since_session_time = now
+        message.held_s = 0.0
+        with self._lock:
+            self.held += 1
+        self._trace(
+            "radio_held",
+            message,
+            session_time=now,
+            held_reason=reason,
+            airtime_s=round(self._airtime(message), 1),
+            clear_s=round(load.clear_s, 1) if load and load.clear_s is not None else None,
+            max_hold_s=hold.max_hold_s(message, self.max_hold_s),
+            spoken_text=message.spoken_text,
+        )
+
+    def _driver_load(self) -> DriverLoad | None:
+        source = self.load_source
+        if source is None:
+            return None
+        try:
+            return source()
+        except Exception:  # pragma: no cover - a broken source must not stop radio
+            log.exception("Radio could not read what the driver is doing")
+            return None
 
     def _air_state(self) -> RaceState | None:
         source = self.state_source
@@ -449,6 +543,7 @@ class RadioFeed:
             late_by_s=message.late_by_s,
             max_age_s=message.max_age_s,
             computed_at_session_time=message.computed_at_session_time,
+            **({"held_s": message.held_s} if message.held_s is not None else {}),
         )
 
     def withhold(self, message: RadioMessage, reason: str) -> None:
@@ -473,6 +568,7 @@ class RadioFeed:
         message.expired = True
         message.expired_reason = reason
         message.speak = False
+        message.held = False
         with self._lock:
             self.expired += 1
             subs = list(self._subs)
@@ -510,10 +606,12 @@ class RadioFeed:
             self.emitted += 1
             subs = list(self._subs)
             callbacks = list(self._callbacks)
+        extra: dict[str, Any] = {}
         if message.late:
-            self._trace("radio_aired", message, late=True, late_by_s=message.late_by_s)
-        else:
-            self._trace("radio_aired", message)
+            extra.update(late=True, late_by_s=message.late_by_s)
+        if message.released_by is not None:
+            extra.update(held_s=message.held_s, released_by=message.released_by)
+        self._trace("radio_aired", message, **extra)
         self._deliver(message, subs, callbacks)
 
     def _trace(self, kind: str, message: RadioMessage, **extra: Any) -> None:
@@ -549,10 +647,11 @@ class RadioFeed:
         return out
 
     def flush(self) -> list[RadioMessage]:
-        """Emit everything queued, in order, ignoring airtime. Sync; used by tests."""
+        """Emit everything queued, in order, ignoring airtime and holds. Sync; for tests
+        and the end of a rehearsal."""
         out: list[RadioMessage] = []
         while True:
-            message = self.take()
+            message = self.take(holding=False)
             if message is None:
                 return out
             self.emit(message)
@@ -562,12 +661,19 @@ class RadioFeed:
         """Pace the channel: one message at a time, each holding it for its airtime."""
         self._loop = asyncio.get_running_loop()
         self._wake = asyncio.Event()
+        seen, seen_at = None, time.monotonic()
         while True:
-            message = self.take()
+            # A clock that stands still will never reach a straight: let held calls go.
+            load = self._driver_load() if self._pending else None
+            clock = load.session_time if load is not None else None
+            if clock != seen or clock is None:
+                seen, seen_at = clock, time.monotonic()
+            message = self.take(holding=time.monotonic() - seen_at < FROZEN_CLOCK_S)
             if message is None:
                 self._wake.clear()
+                pause = min(idle_s, HELD_POLL_S) if self._pending else idle_s
                 try:
-                    await asyncio.wait_for(self._wake.wait(), idle_s)
+                    await asyncio.wait_for(self._wake.wait(), pause)
                 except TimeoutError:
                     pass
                 continue
@@ -619,6 +725,7 @@ class RadioFeed:
                 "superseded": self.superseded,
                 "late": self.late,
                 "expired": self.expired,
+                "held": self.held,
                 "conflicts": self.conflicts,
                 "pending": len(self._pending),
                 "history": len(self._history),
@@ -636,7 +743,8 @@ def _order_key(message: RadioMessage) -> tuple[int, bool, float, int]:
     """Priority, answers to the driver, the soonest to go stale, then arrival order."""
     stale_at = math.inf
     if message.computed_at_session_time is not None and message.max_age_s is not None:
-        stale_at = message.computed_at_session_time + message.max_age_s
+        # Time held for a straight does not age a call (see validity.check).
+        stale_at = message.computed_at_session_time + message.max_age_s + (message.held_s or 0.0)
     return (
         PRIORITY_RANK[message.priority],
         message.in_reply_to is None,
