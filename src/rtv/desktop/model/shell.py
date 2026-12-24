@@ -43,3 +43,14 @@ def header(state: dict | None, sheet: dict | None = None) -> tuple[str, str]:
     elif lap is None:
         parts.append("finished")
     return track, sentence(", ".join(parts))
+
+
+def recorded(sheet: dict | None) -> tuple[str, str]:
+    """The header while a screen shows a recorded race instead of the one on air."""
+    sheet = sheet or {}
+    if not sheet.get("track"):
+        return "RTV", ""
+    laps = sum(row.get("time_s") is not None for row in sheet.get("laps") or [])
+    parts = [sheet["car"]] if sheet.get("car") else []
+    parts.append("1 recorded lap" if laps == 1 else f"{laps} recorded laps")
+    return sheet["track"], sentence(", ".join(parts))
