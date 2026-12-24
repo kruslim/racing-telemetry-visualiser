@@ -322,17 +322,32 @@ notation, a fraction as a percentage); structured payload fields are exact. Also
 spec's deterministic `policy`. The coach (`AgentSpec.prose_check`) is also held to the
 Layer-1 prose check whenever a `get_corner_detail` result held a corner (A2). On failure: one
 repair turn naming the figures, then a grounded refusal at `info` priority with the blocked
-text kept in `detail_text`. Length alone costs a repair turn only past the limit plus
-`word_slack(limit)` (`limit // 5`: 30 words, 16 for the spotter); a call within the slack
-airs whole and stays `grounded`. `detail_text` is asked for in two or three sentences
-under `DETAIL_WORD_TARGET` (50) words. Both cut air-time lateness: on kimi-k3 a call costs
-about 5 s plus 12 ms per output token, the replays' detail ran to 100-170 words, and 11 of
-24 repairs (each a second call of 10 s or more) were for length alone, 8 of them at 26
-words. Lateness is measured on the session clock, so a 2x replay doubles every model
-second: the Phillip Island F4 replay's 11 of 28 late calls are about 5 at 1x, and Spa
-final's 15 about 4.
+text kept in `detail_text`.
 
-**Radio** (`pitwall/radio.py`). One channel, ordered by `(priority, sequence)`. A newer
+What keeps a call off the late list (a repair turn is a second model call, 10 s or more):
+
+- **Bad screen text is dropped, not repaired.** When the only untraceable figures or
+  contradictions are in `detail_text`, the sentences that hold them go and the call airs
+  (`validate` record with `trimmed`, the original in the first record's `output_full`).
+  A fault in the spoken words, the payload or the policy still gets the repair turn.
+- **Length.** A call within `word_slack(limit)` (`limit // 5`: 30 words, 16 for the
+  spotter) airs whole. Past it, `fit_spoken` ends it at the last whole sentence that fits;
+  only a single over-long sentence is sent back.
+- **Short detail.** `detail_text` is asked for in two or three sentences under
+  `DETAIL_WORD_TARGET` (50) words: output tokens are most of a call's time on kimi-k3.
+- **Stalled calls are sent twice.** Kimi answers in 6-15 s but now and then stalls (57 s
+  and 38 s on the same Phillip Island question; the same requests sent again took 10 s).
+  Past `RTV_PITWALL_HEDGE_AFTER_S` (15) the runtime sends the request again and takes the
+  first usable answer (`llm_call_end` has `hedged` and `hedge_winner`). Both count
+  against the call budget. The SDK's own two silent retries are off for the pitwall, and
+  a call is given up after `RTV_PITWALL_CALL_TIMEOUT_S` (60).
+- **Fresh snapshot.** A run reads the race state once it has an in-flight slot, not before.
+
+Ages run on the session clock, so a 2x replay doubles every model second.
+`scripts/compare_runs.py` therefore also counts the calls that would be late at 1x.
+
+**Radio** (`pitwall/radio.py`). One channel, ordered by priority, then answers
+to the driver, then the call that goes stale soonest, then sequence. A newer
 non-critical message with the same `(agent, subject)` supersedes a queued one; a critical
 message is never superseded. Subjects of different agents that answer one decision share a
 group (`pitwall/decisions.py`, appendix B3: `pit_stop` = the strategist's calls plus the
@@ -2639,6 +2654,8 @@ a breaker. Everything else is reported for the caller to weigh.
 | `RTV_PITWALL_AGENT_FAILURE_LIMIT` | `3` | Consecutive failures before an agent is taken off the air. `0` disables the breaker. |
 | `RTV_PITWALL_MAX_CALLS_PER_SESSION` | `400` | Hard ceiling on billable model calls in one session. `0` = unlimited. |
 | `RTV_PITWALL_RETRY_BACKOFF_S` | `0.5` | Pause before the single retry of a failed model call. |
+| `RTV_PITWALL_HEDGE_AFTER_S` | `15` | Seconds before a model call that has not answered is sent a second time. 0 = never. |
+| `RTV_PITWALL_CALL_TIMEOUT_S` | `60` | Seconds before a model call is given up as failed. |
 | `RTV_PITWALL_DIRECTOR_SCRIPT` | *(empty)* | Path to a `ScenarioScript` JSON. Loaded and **validated** at boot, then bound to `NoopDirector` — which injects nothing. |
 
 ---
