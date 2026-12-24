@@ -61,7 +61,9 @@ Every event that happened somewhere on the lap (lock-up, wheelspin, off-track, i
 recurring issue) carries `payload.place = {label, name, lap_dist_pct, provisional}` in the
 post-race review's corner labels (`T1 La Source`), from the session corner map in
 `RaceState.track` (`rtv.tracks.live`); before two clean laps agree it is the lap-distance
-bucket (`C08`) with `provisional: true`.
+bucket (`C08`) with `provisional: true`. An unnamed corner next to a named one
+also has `near` (`after Honda corner`), and an event away from every corner has `off_map:
+true` (`docs/TRACKS.md`).
 
 **Session lifecycle** (`lifecycle.py`, appendix stage 07). `SessionLifecycle` is fed by
 the engine every frame from `SessionNum`, `SessionState`, the flag phase and `Lap`, and

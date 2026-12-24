@@ -365,6 +365,16 @@ class CornerRef(BaseModel):
     label: str  # "T7", numbered as the post-race review numbers it
     name: str | None = None  # "Pouhon"; None where the venue reference maps no name
     lap_dist_pct: float  # the apex, as a lap-distance fraction
+    near: str | None = None  # "after Honda corner", for an unnamed corner next to a named one
+
+
+class NamedStretch(BaseModel):
+    """One of the venue's named stretches on this lap (:func:`rtv.tracks.session.corner_map`)."""
+
+    name: str
+    kind: str  # "corner" | "straight"
+    start_pct: float
+    end_pct: float
 
 
 class TrackState(BaseModel):
@@ -378,6 +388,9 @@ class TrackState(BaseModel):
     corner_map_lap: int | None = None
     provisional: bool = True
     corners: list[CornerRef] = Field(default_factory=list)
+    #: What places away from every corner are named from; not shown to the agents.
+    stretches: list[NamedStretch] = Field(default_factory=list)
+    lap_length_m: float = 0.0
 
 
 class LapRecord(BaseModel):

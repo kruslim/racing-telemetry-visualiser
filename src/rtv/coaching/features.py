@@ -589,7 +589,7 @@ class CoachingService:
         for i, c in enumerate(corners):
             if i in taken_c:
                 k = canon[taken_c[i]]
-                c.label, c.name = k["label"], k.get("name")
+                c.label, c.name, c.near = k["label"], k.get("name"), k.get("near")
             else:
                 last += 1
                 c.label, c.off_map = f"T{last}", True
