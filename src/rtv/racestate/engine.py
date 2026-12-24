@@ -1760,7 +1760,12 @@ class RaceStateEngine:
         """
         if not self._state.capabilities.tyres:
             return
-        payload = det.detect_tyre_condition(self._state.tyres, self.config)
+        tyres = self._state.tyres
+        if tyres.temps_live is None:
+            # The start line comes seconds after the grid: too soon to know whether the
+            # readings are from before the race, so no alarm rests on them yet.
+            tyres = tyres.model_copy(update={"temps_live": False})
+        payload = det.detect_tyre_condition(tyres, self.config)
         if payload is None:
             self._tyre_latched = None
             return
@@ -1811,8 +1816,13 @@ class RaceStateEngine:
 
 def _temps_note(live: bool | None, read_lap: int | None) -> str | None:
     """What an agent must know about ``TyreState.temps`` before quoting it."""
-    if live is not False:
+    if live:
         return None
+    if live is None:
+        return (
+            "Not yet known whether these temperatures are current: the car has not driven "
+            "long enough to tell. Do not call them steady or judge the tyres by them."
+        )
     taken = "before this session" if read_lap is None else f"in the pits on lap {read_lap}"
     return (
         f"Old reading, taken {taken}: this car's tyre temperatures do not update while it "

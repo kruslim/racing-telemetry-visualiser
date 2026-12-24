@@ -22,7 +22,7 @@ from rtv.debrief.inputs import _tyre_row
 from rtv.pitwall.agents.vehicle_engineer import VEHICLE_ENGINEER_PROMPT, vehicle_engineer_slice
 from rtv.pitwall.questions import answer_lookup
 from rtv.racestate import RaceStateEngine
-from rtv.racestate.detectors import detect_tyre_condition
+from rtv.racestate.detectors import DetectorConfig, detect_tyre_condition
 from rtv.racestate.models import EventType, TyreState
 from rtv.racestate.strategy_math import tyre_trend
 
@@ -31,10 +31,15 @@ BEFORE = {"LF": 86.9, "RF": 106.7, "LR": 90.3, "RR": 103.9}  # Phillip Island, a
 AT_STOP = {"LF": 82.3, "RF": 81.0, "LR": 80.4, "RR": 81.2}
 
 
-def _run(*, pit_reading: bool = False, laps: int | None = None) -> RaceStateEngine:
+def _run(
+    *,
+    pit_reading: bool = False,
+    laps: int | None = None,
+    engine: RaceStateEngine | None = None,
+) -> RaceStateEngine:
     """The scripted race with carcass temperatures frozen, or refreshed only at the stop."""
     spec = dataclasses.replace(SPEC, laps=laps, end_pct=0.5) if laps else SPEC
-    engine = RaceStateEngine(source="replay")
+    engine = engine or RaceStateEngine(source="replay")
     catalog = scenario_catalog(spec)
     engine.bind_catalog(catalog)
     engine.set_session_info(scenario_session_info(spec))
@@ -86,6 +91,15 @@ def test_an_old_spread_raises_no_tyre_alarm(frozen):
     # The same spread, measured live, is a finding.
     live = detect_tyre_condition(TyreState(temps=BEFORE, temps_live=True))
     assert live["measure"] == "tyre_axle_imbalance"
+
+
+def test_no_alarm_before_it_is_known_whether_the_reading_is_live():
+    """The start line at Phillip Island came seconds after the grid."""
+    engine = RaceStateEngine(source="replay", config=DetectorConfig(tyre_temp_hold_s=1e9))
+    _run(laps=3, engine=engine)
+    tyres = engine.snapshot().tyres
+    assert tyres.temps_live is None and "Not yet known" in tyres.temps_note
+    assert not [e for e in engine.bus.history() if e.event_type is EventType.TYRE_OUT_OF_BAND]
 
 
 def test_without_pressures_there_is_simply_no_live_tyre_data(frozen):

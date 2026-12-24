@@ -761,7 +761,8 @@ One object, versioned by `version` (monotonic per update) and stamped with
   8 s of driving (`tyre_temp_hold_s`), `temps_live` is False: the temperature trend and
   changes stay empty, no temperature alarm fires, and `temps_note` / `temps_read_lap` say
   when the reading was taken. Agents judge the tyres on pressures then and never call
-  the temperatures steady. `None` means the car has not driven long enough to tell.
+  the temperatures steady. `None` means the car has not driven long enough to tell: no
+  temperature alarm fires then either.
 - **Gaps.** `gap_basis` names how lap-distance deltas became seconds:
   `"lap_time_pct"` (Δpct × a known lap time — preferred, stable) or
   `"lap_length_speed"` (Δpct × track length ÷ instantaneous speed). With neither
