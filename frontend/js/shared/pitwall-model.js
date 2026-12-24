@@ -53,6 +53,7 @@ export const RULES = 'Each kind of moment goes to the agent that owns it. Agents
 
 const SKIPPED_WHY = {
   cooldown: 'the agent had just spoken on it',
+  already_told: 'the driver already had this tip',
   disabled: 'the agent was turned off',
   roster: 'the agent was not on for this session',
   dropped: 'a newer moment replaced it',

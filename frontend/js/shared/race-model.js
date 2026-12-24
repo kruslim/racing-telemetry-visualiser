@@ -38,6 +38,9 @@ const WATCH_LIMIT = 3;
 // Repeated problems (recurring_issue) the watch list shows, in its words. Repeated
 // offs are already counted from the offtrack events themselves.
 const REPEAT_WORDS = { lockup: 'lockups', wheelspin: 'wheelspin' };
+// A repeated problem stays on the list while it happened on at least this many of the
+// detector's last window_laps laps, so a cured one leaves it.
+const WATCH_REPEAT_LAPS = 2;
 // The voices whose calls about a place the watch list counts.
 const WATCH_VOICES = ['coach', 'vehicle_engineer'];
 const ON_AIR_LIMIT = 8;
@@ -372,12 +375,50 @@ function short(text, words = 12) {
   return parts.slice(0, words).join(' ') + (parts.length > words ? '…' : '');
 }
 
+/** Laps of every single lockup and wheelspin, by `issue|place label`. */
+function issueLaps(events) {
+  const out = new Map();
+  for (const event of events || []) {
+    const e = d(event);
+    const found = place(e.payload);
+    if (!Object.hasOwn(REPEAT_WORDS, String(e.event_type)) || !found || !isNum(e.lap)) continue;
+    const key = `${e.event_type}|${found[0]}`;
+    if (!out.has(key)) out.set(key, new Set());
+    out.get(key).add(e.lap);
+  }
+  return out;
+}
+
+/** "lockups on 4 of the last 5 laps", or null once it has stopped. */
+function repeatText(issue, repeat, singles, lapNow) {
+  const { window_laps: windowLaps, laps, occurrences } = repeat;
+  if (isNum(windowLaps) && isNum(lapNow) && Array.isArray(laps)) {
+    const hit = [...new Set([...laps, ...singles])].filter((l) => l > lapNow - windowLaps && l <= lapNow);
+    if (hit.length < WATCH_REPEAT_LAPS) return null;
+    return `${REPEAT_WORDS[issue]} on ${hit.length} of the last ${integer(windowLaps)} laps`;
+  }
+  let what = REPEAT_WORDS[issue];
+  if (isNum(occurrences)) {
+    what += ` ${integer(occurrences)}x`;
+    if (isNum(windowLaps)) what += ` in ${integer(windowLaps)} laps`;
+  }
+  return what;
+}
+
 /** Up to three things to keep an eye on: [{title, detail, tone}], worst first.
  * A place makes the list for repeated offs, or for a recurring_issue lockup or
- * wheelspin there; the detail says who on the radio has already called it. */
+ * wheelspin there that is still going on: the radio gives one tip about it, so this
+ * card is where it is followed. The detail says who on the radio has already called
+ * it; an answer to a question is not a call. `events` may be in either order. */
 export function watch(state, events, calls = null) {
   const s = d(state);
   const places = new Map();
+  const singles = issueLaps(events);
+  let lapNow = d(s.player).lap;
+  if (!isNum(lapNow)) {
+    const seen = [...singles.values()].flatMap((laps) => [...laps]);
+    lapNow = seen.length ? Math.max(...seen) : null;
+  }
   for (const event of events || []) {
     const kind = d(event).event_type;
     const payload = d(d(event).payload);
@@ -388,11 +429,15 @@ export function watch(state, events, calls = null) {
     const [key, title] = found;
     if (!places.has(key)) places.set(key, { title, offs: 0, incidents: 0, repeats: {}, said: [] });
     const entry = places.get(key);
-    if (repeat) entry.repeats[payload.issue] = payload;
-    else entry[kind === 'offtrack' ? 'offs' : 'incidents'] += 1;
+    if (repeat) {
+      const kept = d(entry.repeats[payload.issue]).last_lap;
+      const newest = payload.last_lap;
+      if (!(isNum(kept) && isNum(newest) && kept > newest)) entry.repeats[payload.issue] = payload;
+    } else entry[kind === 'offtrack' ? 'offs' : 'incidents'] += 1;
   }
   const named = placeNames(events);
   for (const call of calls || []) {
+    if (call.eventType === 'driver_question') continue;
     const found = place(call.payload);
     for (const line of call.radio) {
       if (!WATCH_VOICES.includes(line.agent) || !['on_time', 'late'].includes(line.status)) continue;
@@ -404,6 +449,13 @@ export function watch(state, events, calls = null) {
           break;
         }
       }
+    }
+  }
+  for (const [key, entry] of places) {
+    for (const [issue, repeat] of Object.entries(entry.repeats)) {
+      const what = repeatText(issue, repeat, singles.get(`${issue}|${key}`) || [], lapNow);
+      if (what === null) delete entry.repeats[issue];
+      else entry.repeats[issue] = what;
     }
   }
   const items = [];
@@ -419,13 +471,7 @@ export function watch(state, events, calls = null) {
       parts.push(`${what} this race`);
     }
     for (const issue of Object.keys(entry.repeats).sort()) {
-      const repeat = entry.repeats[issue];
-      let what = REPEAT_WORDS[issue];
-      if (isNum(repeat.occurrences)) {
-        what += ` ${integer(repeat.occurrences)}x`;
-        if (isNum(repeat.window_laps)) what += ` in ${integer(repeat.window_laps)} laps`;
-      }
-      parts.push(what);
+      parts.push(entry.repeats[issue]);
     }
     if (!parts.length) continue;
     items.push({

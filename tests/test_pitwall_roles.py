@@ -229,24 +229,9 @@ def _dispatch(engine, event, state):
     return agents, [(m.agent, m.spoken_text) for m in orch.feed.pending()]
 
 
-def _repeat(event: RaceEvent, announcement: int) -> RaceEvent:
-    return event.model_copy(update={"payload": {**event.payload, "announcement": announcement}})
-
-
-def test_a_recurrence_gets_one_voice_and_never_strategy(engine, state, recurrence):
-    """The coach takes the first call on a pattern, the engineer a repeat, never both."""
-    assert recurrence.payload["announcement"] == 1
+def test_a_recurrence_nobody_was_told_about_is_the_coachs_alone(engine, state, recurrence):
+    """What happens after the coach's tip is in test_pitwall_advice.py."""
     assert _routes(engine, recurrence, state) == {"coach"}
-    assert _routes(engine, _repeat(recurrence, 2), state) == {"vehicle_engineer"}
-    assert _routes(engine, _repeat(recurrence, 3), state) == {"vehicle_engineer"}
-
-
-def test_a_recurrence_from_before_announcements_goes_to_the_coach(engine, state, recurrence):
-    """An older journal's recurring_issue has no announcement count: it reads as the first."""
-    old = recurrence.model_copy(
-        update={"payload": {k: v for k, v in recurrence.payload.items() if k != "announcement"}}
-    )
-    assert _routes(engine, old, state) == {"coach"}
 
 
 def test_a_tyre_finding_is_the_engineers_alone(engine, state):
@@ -564,8 +549,9 @@ async def test_the_role_agents_share_one_channel_and_one_runtime(engine, state, 
         engine, ScriptedProvider(handler), [VEHICLE_ENGINEER, COACH],
         feed=feed, clock=None,
     )
+    tyres = _event("tyre_out_of_band", {"measure": "tyre_temp_trend", "corner": "LF"})
     messages = await orch.handle_event(recurrence, state)
-    messages += await orch.handle_event(_repeat(recurrence, 2), state)
+    messages += await orch.handle_event(tyres, state)
     assert [m.agent for m in messages] == ["coach", "vehicle_engineer"]
     assert all(m.grounded for m in messages)
 
