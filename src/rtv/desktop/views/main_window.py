@@ -2,9 +2,10 @@
 
 The header says which track, car and lap this is and switches between the screens; each
 answers one question. ``race``: what matters right now. ``after``: where did the time go
-and what do I work on. ``loop``: how was this call made; it has no tab, because it is
-opened from a call. Everything that is not about the race (AI controls, the radio window,
-Diagnostics, the API docs) is behind "More".
+and what do I work on. ``cockpit``: the one thing to know while driving, in big text; F11
+or "Full screen" shows it without the header, and Esc brings the header back. ``loop``: how
+was this call made; it has no tab, because it is opened from a call. Everything that is not
+about the race (AI controls, the radio window, Diagnostics, the API docs) is behind "More".
 
 A screen is a widget added with :meth:`MainWindow.add_screen`; what it needs from the
 window it may define:
@@ -40,6 +41,7 @@ from ..theme import palette as pl
 from ..theme.look import look, old_look, wear_old_look
 from ..widgets.common import label
 from ..widgets.dialogs import AiControls
+from .cockpit_view import CockpitView
 from .diagnostics import DiagnosticsDrawer
 from .hub import Hub
 from .live_view import LiveView
@@ -70,7 +72,8 @@ class MainWindow(QMainWindow):
         layout = QVBoxLayout(root)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        layout.addWidget(self._header())
+        self.bar = self._header()
+        layout.addWidget(self.bar)
 
         body = QHBoxLayout()
         body.setContentsMargins(0, 0, 0, 0)
@@ -89,6 +92,8 @@ class MainWindow(QMainWindow):
         self.review = ReviewView(hub, embedded=embedded)
         self.add_screen("race", self.live, tab="Race", page=old_look(self.live))
         self.add_screen("after", self.review, tab="After the race", page=old_look(self.review))
+        self.cockpit = CockpitView(hub)
+        self.add_screen("cockpit", self.cockpit, tab="Cockpit")
         self.add_screen("loop", self.pitwall, page=old_look(self.pitwall))
         self.show_screen("race")
 
@@ -101,6 +106,9 @@ class MainWindow(QMainWindow):
         self.diagnostics.closed.connect(lambda: self.diagnostics_action.setChecked(False))
         QShortcut(QKeySequence("Ctrl+R"), self, self.open_radio)
         QShortcut(QKeySequence("Ctrl+D"), self, self.diagnostics_action.toggle)
+        QShortcut(QKeySequence("F11"), self, self.toggle_full)
+        self._leave_full = QShortcut(QKeySequence("Esc"), self, lambda: self.set_full(False))
+        self._leave_full.setEnabled(False)
         hub.status_changed.connect(self._status)
         hub.state_changed.connect(self._title)
         hub.sheet_changed.connect(self._title)
@@ -130,6 +138,10 @@ class MainWindow(QMainWindow):
 
         buttons = QHBoxLayout()
         buttons.setSpacing(8)
+        self.full_button = QPushButton("Full screen")
+        self.full_button.setToolTip("F11. Esc brings the header back.")
+        self.full_button.clicked.connect(lambda: self.set_full(True))
+        self.full_button.hide()
         self.night_button = QPushButton()
         self.night_button.clicked.connect(
             lambda: look().set_night(not look().night, remember=True)
@@ -150,8 +162,9 @@ class MainWindow(QMainWindow):
         for action in self.more.actions():
             action.setShortcutContext(Qt.ShortcutContext.WidgetShortcut)
         more.setMenu(self.more)
-        for button in (self.night_button, more):
+        for button in (self.full_button, self.night_button, more):
             button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        buttons.addWidget(self.full_button)
         buttons.addWidget(self.night_button)
         buttons.addWidget(more)
         row.addLayout(buttons)
@@ -211,6 +224,9 @@ class MainWindow(QMainWindow):
 
     def show_screen(self, key: str) -> None:
         key = OLD_KEYS.get(key, key)
+        if key != "cockpit":
+            self.set_full(False)
+        self.full_button.setVisible(key == "cockpit")
         self.pages.setCurrentWidget(self._page_of[key])
         button = self._tabs_by_key.get(key)
         # A screen without a tab leaves no tab marked: none of them is what is shown.
@@ -218,6 +234,32 @@ class MainWindow(QMainWindow):
         for other in self._tabs_by_key.values():
             other.setChecked(other is button)
         self.tabs.setExclusive(True)
+
+    # ---- the Cockpit without the header --------------------------------
+    @property
+    def full(self) -> bool:
+        return self.bar.isHidden()
+
+    def set_full(self, on: bool) -> None:
+        """Fill the display with the Cockpit, or go back to the window as it was."""
+        if on == self.full:
+            return
+        if on:
+            self.diagnostics_action.setChecked(False)
+            self._was_maximized = self.isMaximized()
+        self.bar.setVisible(not on)
+        self._leave_full.setEnabled(on)
+        if on:
+            self.showFullScreen()
+        elif self._was_maximized:
+            self.showMaximized()
+        else:
+            self.showNormal()
+
+    def toggle_full(self) -> None:
+        if not self.full:
+            self.show_screen("cockpit")
+        self.set_full(not self.full)
 
     def open_call(self, call) -> None:
         """Show how one call (``model.calls.Call``) was made."""
@@ -280,6 +322,7 @@ class MainWindow(QMainWindow):
             self.controls.set_status(self.hub.status)
 
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt API
+        self.set_full(False)  # so the next start is a window with its header
         QSettings("RTV", "Desktop").setValue("geometry", self.saveGeometry())
         if self.radio_window is not None:
             self.radio_window.close()

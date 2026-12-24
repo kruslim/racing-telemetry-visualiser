@@ -125,7 +125,7 @@ under it, and a long base path runs into Windows' 260-character limit on import.
 
 ## Screens and call strips (December 2026 redesign)
 
-The window has three screens, each answering one question, and a drawer:
+The window has four screens, each answering one question, and a drawer:
 
 - **Race** (`views/live_view.py`): what matters right now. A header (lap, position,
   time left, last and best lap, flag); the **next action** from the race plan's rules
@@ -153,6 +153,14 @@ The window has three screens, each answering one question, and a drawer:
   the replay with the radio, the written debrief and the onboard video fold away below
   it, one row each. The run summary, the agent audit and the pitwall at the replay
   cursor are Diagnostics sections.
+- **Cockpit** (`views/cockpit_view.py`): one thing in big text, to read while driving. F11
+  or "Full screen" hides the header, Esc brings it back. With something to do it is that
+  instruction on blue ("Box this lap"); otherwise the last lap and how far off your best it
+  was. Under it, at most three facts: fuel left, laps to the stop or to the flag, position;
+  with other cars in the session, the gaps ahead and behind (orange when the car behind is
+  within a second). A recording has no other cars, so there the gaps are left out. The rules
+  are in `model/cockpit.py`; whether there is something to do is `model/now.py`, shared with
+  the Race screen, and comes from the race state alone, so it works with the agents off.
 - **Diagnostics** (`views/diagnostics.py`, `Ctrl+D`): models, tools, timings, ids and
   connection details, out of the way of the race. `window.diagnostics.add_section(key,
   title, widget)` adds or replaces a section; `show_call(call)` opens one call.
@@ -188,12 +196,14 @@ src/rtv/desktop/
     debrief.py         the Debrief board (header, cards, bars, pitwall card, corner
                        table) and the written debrief: sections, lap/corner links
     calls.py           ← js/shared/call-model.js: journal -> call strips (2026-12 redesign)
+    now.py             the one thing to do now: safety, then the stop (Race and Cockpit)
+    cockpit.py         the Cockpit: headline, line under it, three facts
     race.py            the Race screen: next action, cards, watch list, pitwall column
   client/            Api (QtNetwork REST) and JsonSocket (QtWebSockets, backoff)
   theme/             tokens.py (the palette) and qss.py (the stylesheet)
   widgets/           data-free panels and QPainter drawings
   views/             Hub (sockets, polls, radio, live calls), LiveView (Race),
-                     PitwallView, ReviewView (Debrief), DiagnosticsDrawer,
+                     PitwallView, ReviewView (Debrief), CockpitView, DiagnosticsDrawer,
                      RadioWindow, MainWindow
   tts.py             QTextToSpeech speaker driven by the audio rules
   voice.py           push-to-talk: key / wheel-button watcher, mic, faster-whisper
