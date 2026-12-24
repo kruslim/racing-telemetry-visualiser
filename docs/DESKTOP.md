@@ -148,6 +148,15 @@ A cell says what a lap lost there, a dot that the pit wall spoke.
   `theme/qss.py` belong to the older dark screens described next, which `old_look` keeps
   dark inside the new window until each is replaced.
 
+The **Cockpit** (`views/cockpit_view.py`): one thing in big text, to read while driving. F11
+or "Full screen" hides the header, Esc brings it back. With something to do it is that
+instruction on blue ("Box this lap"); otherwise the last lap and how far off your best it
+was. Under it, at most three facts: fuel left, laps to the stop or to the flag, position;
+with other cars in the session, the gaps ahead and behind (orange when the car behind is
+within a second). A recording has no other cars, so there the gaps are left out. The rules
+are in `model/cockpit.py`; whether there is something to do is `model/now.py`, shared with
+the Race screen, and comes from the race state alone, so it works with the agents off.
+
 ## Screens and call strips (December 2026 redesign)
 
 Three older screens, each answering one question, and a drawer:
@@ -213,6 +222,8 @@ src/rtv/desktop/
     debrief.py         the Debrief board (header, cards, bars, pitwall card, corner
                        table) and the written debrief: sections, lap/corner links
     calls.py           ← js/shared/call-model.js: journal -> call strips (2026-12 redesign)
+    now.py             the one thing to do now: safety, then the stop (Race and Cockpit)
+    cockpit.py         the Cockpit: headline, line under it, three facts
     sheet.py           ← js/shared/sheet-model.js: the race sheet
     shell.py           the window's header line
     race.py            the Race screen: next action, cards, watch list, pitwall column
@@ -221,7 +232,7 @@ src/rtv/desktop/
                      qss.py for the older dark screens
   widgets/           data-free panels and QPainter drawings
   views/             Hub (sockets, polls, radio, live calls), LiveView (Race),
-                     PitwallView, ReviewView (Debrief), DiagnosticsDrawer,
+                     PitwallView, ReviewView (Debrief), CockpitView, DiagnosticsDrawer,
                      RadioWindow, MainWindow
   tts.py             QTextToSpeech speaker driven by the audio rules
   voice.py           push-to-talk: key / wheel-button watcher, mic, faster-whisper
