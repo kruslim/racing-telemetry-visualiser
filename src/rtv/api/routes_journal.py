@@ -150,6 +150,38 @@ def get_summary(
     return out
 
 
+@router.get(
+    "/sessions/{session_id}/race-sheet",
+    summary="What every lap took in every part of the track, and the race per lap "
+    "(deterministic, no model call)",
+)
+def get_race_sheet(
+    session_id: str,
+    run: str | None = Query(
+        None,
+        description="Run id; default: the run being recorded, else the newest with agents.",
+    ),
+    services: AppServices = Depends(get_services),
+) -> dict:
+    if services.race_sheet is None:  # pragma: no cover - always built by build_services
+        raise HTTPException(503, "The race sheet is not available in this server")
+    if run is None and services.recorder is not None:
+        active = services.recorder.active
+        if active and active["session_id"] == session_id:
+            run = active["run_id"]
+    try:
+        run_id, path = _run_file(services, session_id, run)
+    except HTTPException as exc:
+        # A session never replayed has laps but no journal: a sheet without calls or fuel.
+        if run is not None or exc.status_code != 404:
+            raise
+        run_id = path = None
+    try:
+        return services.race_sheet.sheet(session_id, path, run_id)
+    except KeyError as exc:
+        raise HTTPException(404, f"Unknown session {session_id}") from exc
+
+
 def _debrief_service(services: AppServices):
     if services.debrief is None:  # pragma: no cover - always built by build_services
         raise HTTPException(503, "The debrief is not available in this server")

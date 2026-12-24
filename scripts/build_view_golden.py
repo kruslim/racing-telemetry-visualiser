@@ -157,6 +157,8 @@ RACE_STATE = ROOT / "tests" / "fixtures" / "race" / "spa-final-state-lap12.json"
 RACE_NOW = 1654.4
 # The Debrief board of that run (GET /sessions/{id}/debrief/board, as exported for Pages).
 BOARD = ROOT / "tests" / "fixtures" / "journals" / "spa-final-board.json"
+# GET /race-sheet of the same run, as the server answered it.
+SHEET = ROOT / "tests" / "fixtures" / "journals" / "spa-final-sheet.json"
 
 
 def _waiting_records() -> list[dict]:
@@ -290,6 +292,10 @@ def _inputs() -> dict:
             "corners": findings["corners"],
         },
         "board": json.loads(BOARD.read_text("utf-8")),
+        "race_sheet": json.loads(SHEET.read_text("utf-8")),
+        "sheet_live": _live_sheet(json.loads(SHEET.read_text("utf-8")), 9),
+        "sheet_two_stops": _two_stop_sheet(),
+        "sheet_events": _sheet_events(),
         "race_state": race_state,
         "race_states": _race_variants(race_state),
         "race_events": [
@@ -634,7 +640,127 @@ def _cases(inputs: dict) -> dict[str, list[dict]]:
         "pitwall": _pitwall_cases(case),
         "debrief": _debrief_cases(case),
         "race": _race_cases(case),
+        "sheet": _sheet_cases(inputs, case),
     }
+
+
+def _live_sheet(sheet: dict, lap: int) -> dict:
+    """The payload as a live client gets it on ``lap``: nothing after it exists yet."""
+    return {
+        **sheet,
+        "laps": [r for r in sheet["laps"] if r["lap"] < lap],
+        "race": [r for r in sheet["race"] if r["lap"] <= lap],
+    }
+
+
+def _two_stop_sheet() -> dict:
+    """A made-up race for the rules Spa never reaches; test data only.
+
+    Two stops (the second still to make), a caution, a lap with no split, unnamed corners
+    and no known race length.
+    """
+    segments = [
+        {"id": "to-T1", "kind": "run", "label": "T1", "name": None, "from": 0.0, "to": 0.3},
+        {"id": "T1", "kind": "corner", "label": "T1", "name": None, "from": 0.3, "to": 0.6},
+        {"id": "T2", "kind": "corner", "label": "T2", "name": "Hairpin", "from": 0.6, "to": 0.8},
+        {"id": "to-line", "kind": "run", "label": None, "name": None, "from": 0.8, "to": 1.0},
+    ]
+    kinds = ["start", "clean", "clean", "in", "out", "clean", "caution", "clean", "clean"]
+    splits = {2: [20.0, 30.0, 20.0, 20.0], 3: [20.1, 30.6, 21.2, 20.0], 6: [20.0, 30.7, 19.9, 20.0],
+              9: [20.0, 32.5, 20.0, 20.3]}
+    times = [98.0, 90.0, 91.9, 95.0, 112.0, 90.6, 130.0, 91.0, 92.8]
+    laps, start = [], 100.0
+    for n, (kind, time_s) in enumerate(zip(kinds, times, strict=True), 1):
+        laps.append({"lap": n, "kind": kind, "time_s": time_s, "start_s": start,
+                     "split": splits.get(n)})
+        start += time_s
+
+    def row(lap: int, window: list | None, stop: int | None) -> dict:
+        return {"lap": lap, "position": 3, "incidents": 0, "fuel_laps": 6.0, "window": window,
+                "stop_lap": stop, "stops_left": 1, "fuel_to_add_l": None, "laps_total": None,
+                "finished": False}
+
+    return {
+        "schema": 1, "session_id": "made-up", "run_id": None, "track": "Test track",
+        "car": None, "segments": segments, "laps": laps, "notes": ["A note."],
+        "race": [row(2, [2, 5], 4), row(3, [3, 5], 4), row(4, [4, 4], 4), row(5, [5, 11], 9),
+                 row(6, None, None), row(7, [7, 12], 8), row(8, [8, 12], 9)],
+    }
+
+
+def _sheet_events() -> list[dict]:
+    """One made-up event per sentence Spa has no example of; test data only."""
+    events = [
+        ("lockup", {}), ("recurring_issue", {"issue": "lockup"}),
+        ("recurring_issue", {"issue": "late_braking", "occurrences": 1, "window_laps": 1}),
+        ("track_limits", {}), ("incident", {}), ("fuel_margin_low", {"margin_laps": 0.44}),
+        ("fuel_margin_low", {}), ("pit_exit", {}), ("stint_lap_milestone", {}),
+        ("flag_change", {"from": "red", "to": "green"}), ("flag_change", {}),
+        ("tyre_out_of_band", {"measure": "tyre_temp_trend", "corner": "LF", "value": -2.04}),
+        ("tyre_out_of_band", {"measure": "tyre_axle_imbalance"}),
+        ("car_health_warning", {"measure": "oil_temp"}), ("car_health_warning", {}),
+        ("driver_question", {}), ("traffic_close", {}), ("lap_completed", {}),
+    ]
+    return [
+        {"seq": i, "kind": "race_event", "session_time": 100.0 + i, "agent": None,
+         "event_key": f"{name}-{i}",
+         "data": {"event_type": name, "key": f"{name}-{i}", "lap": 2, "payload": payload}}
+        for i, (name, payload) in enumerate(events, 1)
+    ]
+
+
+def _sheet_cases(inputs: dict, case) -> list[dict]:
+    """The race sheet (model/sheet.py, shared/sheet-model.js)."""
+    from rtv.desktop.model import calls
+
+    spa, live, made_up = _ref("race_sheet"), _ref("sheet_live"), _ref("sheet_two_stops")
+    final = {"$calls": _ref("calls_journal")}
+    at = {lap: {"$calls": _ref("calls_journal"), "up_to": t}
+          for lap, t in ((2, 372.0), (9, 1300.0), (12, 1720.0))}
+    out = [
+        case("sheet", "the race over", "build", spa, final),
+        case("sheet", "lap 1 of the recording", "build", spa, {"$calls": []}, 1),
+        case("sheet", "lap 2 of the recording", "build", spa, at[2], 2),
+        case("sheet", "lap 12 of the recording", "build", spa, at[12], 12),
+        case("sheet", "lap 9 as a live client sees it", "build", live, at[9], 9),
+        case("sheet", "two stops, the second overdue", "build", made_up, None, 10),
+        case("sheet", "two stops, lap 5", "build", made_up, None, 5),
+        case("sheet", "two stops, lap 7", "build", made_up, None, 7),
+        case("sheet", "two stops, over", "build", made_up, None),
+        case("sheet", "nothing yet", "build", None, None),
+        case("sheet", "nothing yet on lap 1", "build", None, None, 1),
+        case("sheet", "ledger of the race", "ledger", spa),
+        case("sheet", "ledger on lap 12", "ledger", spa, 12),
+        case("sheet", "ledger with two stops and a caution", "ledger", made_up),
+        case("sheet", "ledger of nothing", "ledger", None),
+        case("sheet", "verdicts of the race", "verdicts", spa, final),
+        case("sheet", "verdicts without calls", "verdicts", made_up, None),
+        case("sheet", "verdicts of nothing", "verdicts", None, None),
+        case("sheet", "rounds of nothing", "rounds", None, None, "fuel"),
+        case("sheet", "rounds of T7 on lap 7", "rounds", spa, final, "T7", 7),
+    ]
+    for subject in ["fuel", "car"] + [s["id"] for s in inputs["race_sheet"]["segments"]]:
+        out.append(case("sheet", f"rounds of {subject}", "rounds", spa, final, subject))
+    for pct in (0.0, 0.48, 0.9004, 0.99999, 1.0, None):
+        out.append(case("sheet", f"segmentAt {pct}", "segmentAt", spa, pct))
+    for t in (0.0, 81.8, 1797.0, 2600.0, None):
+        out.append(case("sheet", f"lapAt {t}", "lapAt", spa, t))
+    for text in ("Brake earlier for Speaker\u2019s corner, then Campus.", "T3: too fast", "T33",
+                 "Nothing named", None):
+        out.append(case("sheet", f"segmentInText {text}", "segmentInText", spa, text))
+    for agent in ("vehicle_engineer", "race_control", None):
+        out.append(case("sheet", f"voice {agent}", "voice", agent))
+    seen = set()
+    for call in calls.build(inputs["calls_journal"]):
+        key = (call.event_type, call.payload.get("to"), call.payload.get("issue"))
+        if key not in seen:
+            seen.add(key)
+            out.append(case("sheet", f"happened {call.id} ({call.event_type})", "happened",
+                            {"$call": _ref("calls_journal"), "id": call.id}))
+    for call in calls.build(inputs["sheet_events"]):
+        out.append(case("sheet", f"happened, made up {call.id} ({call.event_type})", "happened",
+                        {"$call": _ref("sheet_events"), "id": call.id}))
+    return out
 
 
 def _repeat(issue: str, occurrences: int, label: str, name: str | None) -> dict:

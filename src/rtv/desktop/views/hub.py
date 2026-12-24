@@ -12,7 +12,8 @@ from PySide6.QtCore import QObject, QTimer, Signal
 
 from ..client.api import Api
 from ..client.sockets import live_socket, pitwall_socket
-from ..model import activity, calls
+from ..model import activity, calls, shell
+from ..model import sheet as race_sheet
 from ..model import view_model as vm
 from ..tts import QtSpeaker, make_radio
 
@@ -21,6 +22,11 @@ EVENT_LIMIT = 200
 #: How much of the live session the call strips keep (records per feed).
 CALL_FEED_LIMIT = 5000
 CALLS_DEBOUNCE_MS = 250
+#: A finished lap reaches the store a moment after the car crosses the line, so the sheet
+#: is asked for again after each of these waits (ms) until the lap is in it.
+SHEET_WAITS_MS = (1000, 2000, 4000, 8000)
+#: Events that change the fuel row between two laps.
+SHEET_EVENTS = ("plan_revised", "pit_entry", "pit_exit", "session_checkered")
 
 
 class Hub(QObject):
@@ -41,6 +47,7 @@ class Hub(QObject):
     notice = Signal(str)
     driver_unheard = Signal(str)  # a voice question the server could not take (no pitwall)
     calls_changed = Signal()  # the live call strips (``calls()``) changed; debounced
+    sheet_changed = Signal()  # the live race sheet (``sheet()``) changed: a lap, a call, a stop
 
     def __init__(self, api: Api, parent: QObject | None = None, *, speak: bool = True):
         super().__init__(parent)
@@ -84,6 +91,14 @@ class Hub(QObject):
         self._calls_timer.setSingleShot(True)
         self._calls_timer.setInterval(CALLS_DEBOUNCE_MS)
         self._calls_timer.timeout.connect(self.calls_changed.emit)
+        # The race sheet of the session on the pitwall (model/sheet.py).
+        self.sheet_data: dict | None = None  # GET /sessions/{id}/race-sheet
+        self._sheet_for: tuple[str, int | None] | None = None  # (session, lap) last asked for
+        self._sheet_try = 0
+        self._sheet_timer = QTimer(self)
+        self._sheet_timer.setSingleShot(True)
+        self._sheet_timer.timeout.connect(self.load_sheet)
+        self.calls_changed.connect(self.sheet_changed.emit)
         self.voice = None  # PushToTalk, when RTV_VOICE_ENABLED (attach_voice)
         self.voice_keys = None  # its KeyWatcher
 
@@ -112,6 +127,7 @@ class Hub(QObject):
     def stop(self) -> None:
         self._poll.stop()
         self._radio_tick.stop()
+        self._sheet_timer.stop()
         if self.voice_keys is not None:
             self.voice_keys.stop()
         self.pitwall.stop()
@@ -170,6 +186,57 @@ class Hub(QObject):
             )
         return self._calls
 
+    # ---- the race sheet ------------------------------------------------
+    def lap(self) -> int | None:
+        """The lap the car is on: 0 before lap 1, ``None`` once the race is over."""
+        return shell.current_lap(self.state)
+
+    def sheet(self) -> dict:
+        """The live race sheet as it stands now (``model.sheet.build``)."""
+        return race_sheet.build(self.sheet_data, self.calls(), self.lap())
+
+    def rounds(self, subject: str) -> list[dict]:
+        """What happened on one row of the live sheet (``model.sheet.rounds``)."""
+        return race_sheet.rounds(self.sheet_data, self.calls(), subject, self.lap())
+
+    def _watch_lap(self) -> None:
+        """Ask for a new sheet when the session or the lap changes."""
+        session = ((self.state or {}).get("session") or {}).get("session_id")
+        if not session:
+            return
+        now = (session, self.lap())
+        if now == self._sheet_for:
+            return
+        if self._sheet_for is None or self._sheet_for[0] != session:
+            self.sheet_data = None
+        self._sheet_for = now
+        self._sheet_try = 0
+        self._sheet_timer.start(0)
+        self.sheet_changed.emit()
+
+    def load_sheet(self) -> None:
+        """Fetch the race sheet of the current session; ``sheet_changed`` when it is here."""
+        if self._sheet_for is None:
+            return
+        session, lap = asked = self._sheet_for
+
+        def ok(data) -> None:
+            if self._sheet_for != asked:
+                return  # another lap or session has started since
+            self.sheet_data = data or None
+            self.sheet_changed.emit()
+            done = [r["lap"] for r in (data or {}).get("laps") or [] if r.get("time_s")]
+            last = lap - 1 if lap else 0
+            if last >= 1 and last not in done:
+                retry()
+
+        def retry(*_) -> None:
+            if self._sheet_for == asked and self._sheet_try < len(SHEET_WAITS_MS):
+                self._sheet_timer.start(SHEET_WAITS_MS[self._sheet_try])
+                self._sheet_try += 1
+
+        self.api.get(f"/sessions/{session}/race-sheet", ok=ok, err=retry, key="race-sheet")
+
     def _feed_call(self, feed: list[dict], item: dict | None) -> None:
         if isinstance(item, dict):
             feed.append(item)
@@ -197,12 +264,15 @@ class Hub(QObject):
             self.gaps.update(state)
             self.warnings.clock(state.get("session_time"))
             self.state_changed.emit()
+            self._watch_lap()
         elif kind == "event":
             event = frame.get("event") or {}
             self.events.insert(0, event)
             del self.events[EVENT_LIMIT:]
             self.warnings.observe(event)
             self._feed_call(self._call_events, event)
+            if event.get("event_type") in SHEET_EVENTS and self._sheet_for is not None:
+                self._sheet_timer.start(SHEET_WAITS_MS[0])
             self.event_added.emit(event)
         elif kind == "radio":
             message = frame.get("message") or {}
