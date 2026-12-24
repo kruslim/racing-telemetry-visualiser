@@ -13,6 +13,7 @@ from typing import Any
 
 from .activity import AGENTS, round_figures
 from .format import NA, integer, is_num
+from .format import corner_title as _corner_title
 
 OWN_LANE = {"lap_completed", "flag_change"}
 
@@ -440,15 +441,8 @@ def corner_span(corner: dict | None) -> tuple[float, float] | None:
 
 
 def corner_title(corner: dict | None) -> str:
-    """The circuit's name (``La Source``) where it is mapped, else the label (``T1``).
-
-    Labels count the corners RTV detected, not the circuit's official turns, so a label is
-    never shown next to a name the driver knows.
-    """
-    if not corner:
-        return NA
-    name = corner.get("name")
-    return str(name) if name else str(corner.get("label"))
+    """What the review calls a corner (:func:`rtv.desktop.model.format.corner_title`)."""
+    return _corner_title(corner) if corner else NA
 
 
 def priority_title(item: dict, corners: list[dict] | None) -> str:

@@ -41,6 +41,7 @@ from rtv.pitwall.callers import DeterministicCaller, TemplateCall
 from rtv.pitwall.framework import RadioMessage, RadioPriority, Trigger
 from rtv.pitwall.validator import MAX_SPOKEN_WORDS
 from rtv.racestate.models import EventType, RaceEvent, RaceState
+from rtv.tracks.naming import corner_words
 
 if TYPE_CHECKING:
     from rtv.coaching.models import CornerLoss, TimeLoss
@@ -483,7 +484,7 @@ _REF_WORDS = (
 
 def _place(corner: CornerLoss) -> str:
     # The name alone: a T label counts RTV's detected corners, not the official turns.
-    return corner.name or corner.label
+    return corner_words(corner.label, corner.name, corner.near)
 
 
 def _cue(text: str) -> str:

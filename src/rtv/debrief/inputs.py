@@ -110,6 +110,8 @@ def _place(payload: dict[str, Any]) -> dict[str, Any] | None:
     return {
         "corner": place.get("label"),
         "name": place.get("name"),
+        **({"near": place["near"]} if place.get("near") else {}),
+        **({"off_map": True} if place.get("off_map") else {}),
         "provisional": bool(place.get("provisional")),
     }
 
@@ -391,6 +393,7 @@ def findings_digest(
     losing: dict[str, list[tuple[int, float]]] = defaultdict(list)
     reasons: dict[str, Counter[str]] = defaultdict(Counter)
     names: dict[str, str | None] = {}
+    nears: dict[str, str] = {}
     map_laps: set[int] = set()
     dropped_total = 0
     for lap in clean:
@@ -421,6 +424,7 @@ def findings_digest(
                     {
                         "corner": c["label"],
                         "name": c.get("name"),
+                        **({"near": c["near"]} if c.get("near") else {}),
                         "loss_s": _r(c.get("net_dt")),
                         "why": _top_reason(c),
                     }
@@ -433,6 +437,8 @@ def findings_digest(
             if not label:
                 continue
             names.setdefault(label, c.get("name"))
+            if c.get("near"):
+                nears[label] = c["near"]
             dt = float(c.get("net_dt") or 0.0)
             if dt >= LOSS_MIN_S:
                 losing[label].append((lap["lap"], dt))
@@ -449,6 +455,7 @@ def findings_digest(
             {
                 "corner": label,
                 "name": names.get(label),
+                **({"near": nears[label]} if label in nears else {}),
                 "laps_losing": len(hits),
                 "laps": [lap for lap, _dt in hits],
                 "total_loss_s": _r(total),
