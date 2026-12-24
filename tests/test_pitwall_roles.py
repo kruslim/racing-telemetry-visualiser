@@ -340,6 +340,29 @@ def test_corner_detail_finds_the_live_events_at_that_corner(state, events, recur
     assert "unavailable" in out["telemetry"]
 
 
+def test_corner_detail_compares_only_laps_driven_so_far(state, recurrence):
+    """A replayed race is stored whole; the tool must not read the laps still to come."""
+    asked = []
+
+    class Coaching:
+        def lap_findings(self, session_id, main, ref):
+            asked.append((main, ref))
+            raise FileNotFoundError("far enough")
+
+        def time_loss(self, session_id, *, before_lap):
+            asked.append(before_lap)
+
+    class Repo:
+        def get_laps(self, session_id):
+            return [{"lap": n, "lap_time": 95.0 - 0.1 * n, "is_valid": True} for n in range(1, 40)]
+
+    now = state.model_copy(deep=True)
+    now.player.lap, now.session.session_id = 6, "s"
+    ctx = _ctx(now, recurrence.model_copy(update={"payload": {}}), coaching=Coaching(), repo=Repo())
+    TOOLS_BY_NAME["get_corner_detail"](ctx, {})
+    assert asked == [(4, 5), 6]
+
+
 def test_corner_detail_accepts_an_explicit_corner_label(state, events, recurrence):
     out = TOOLS_BY_NAME["get_corner_detail"](
         _ctx(state, recurrence, events), {"corner": "C13"}

@@ -256,11 +256,20 @@ to race control, anything else to the strategist with `matched=False`. A plain l
 `best_lap`, `position`, `laps_to_go`, `tyre_temps`, `incidents`) is answered by `QuestionCaller` (a
 `DeterministicCaller`, in the owner's name) from the engine state, or with an honest "No
 ... data" answer when the state lacks the value. "Where am I losing time?" (intent
-`time_loss`, the coach's) is answered the same way from the Layer-1 lap findings: the
-latest clean lap against the best one (`tools.layer1_lap_pair`, lap 1 left out as the
-start), the corner that cost most with its worst diagnostic, then the next one. Until
-there is such a pair the caller declines, the orchestrator clears the intent on its copy
-of the event (`template_declined`), and the coach agent answers. Anything else wakes the owner's
+`time_loss`, the coach's) is answered the same way from the Layer-1 analysis
+`CoachingService.time_loss`: the last three clean laps driven so far (a replayed session
+holds the whole race, so `before_lap` is the lap the car is on; lap 1 left out as the start, laps
+over 107% of the best dropped) against the best one, and per corner the median loss, so
+one mistake does not become "where you lose time" (with two laps, the smaller loss). The
+answer names the worst corner with that lap's worst diagnostic, then either the next
+corner or, when it is bigger, the time lost outside every corner window (straights,
+flat-out bends, traffic). `ask` runs the analysis on the asking thread
+(`QuestionCaller.prepare`; it is cached per lap pair), not on the event loop. Until there
+are two clean laps the caller declines, the orchestrator clears the intent on its copy of
+the event (`template_declined`, `declined_because`), and the coach agent answers; with no
+agent to answer, the reply says there are not enough laps yet. A question that names a
+place or another car ("... in Honda corner?") goes to an agent. `get_corner_detail` with
+no corner carries the same analysis as `recent_time_loss`. Anything else wakes the owner's
 `Trigger("driver_question")` (cooldown 0, its own questions only); the run's first message
 starts `THE DRIVER ASKED: "..."` and the answer goes through the validator as usual. Every
 answer has `in_reply_to` = the question id and subject `answer:<id>`. A question nobody can
@@ -716,7 +725,7 @@ One object, versioned by `version` (monotonic per update) and stamped with
 | `player` | `lap`, `position`, `lap_dist_pct`, `speed`, `last/best_lap_time`, `on_pit_road`, `track_surface`, `incidents`, `stint`, `laps_on_tyres`, `stint_start_lap` | player scalars |
 | `fuel` | `level`, `level_pct`, `capacity`, `per_lap`, `per_lap_std`, `samples`, `laps_remaining`, `laps_to_finish`, `fuel_to_finish`, `margin_l`, `margin_laps`, `pit_window_earliest_lap`, `pit_window_latest_lap`, `window_open` | `FuelLevel`, `FuelLevelPct` |
 | `tyres` | `temps{}`, `pressures{}`, `temp_trend{}`, `pressure_trend{}`, `stint_laps` | `{LF,RF,LR,RR}tempCM` / `pressure`, or flattened `TyrePressure_0..3` |
-| `car_health` | `oil_temp`, `water_temp`, `oil_pressure`, `fuel_pressure`, `voltage`, `tow_time`, `engine_warnings[]` | health scalars + `EngineWarnings` |
+| `car_health` | `oil_temp`, `water_temp`, `oil_pressure`, `fuel_pressure`, `voltage`, `tow_time`, `engine_running`, `engine_warnings[]` | health scalars + `EngineWarnings` + `RPM` |
 | `conditions` | `air_temp`, `track_temp`, `humidity`, `wind_*`, `track_wetness`, `air_temp_trend`, `track_temp_trend` | weather scalars |
 | `capabilities` | one bool per group + `missing[]` | probed once per catalog bind |
 | `metrics` | `frames`, `events`, `last/avg/max_update_ms` | engine self-timing |
@@ -824,8 +833,8 @@ lead time a strategist needs.
 **Latching.** Continuous detectors (lockup, wheelspin, blue flag, traffic) fire
 once per episode: they re-arm only after the condition clears, with a cooldown
 floor. Edge detectors (pit, off-track, incident, lap, flag) are naturally
-one-shot. `tyre_out_of_band` and `car_health_warning` latch by **measure**, so an
-oil warning after a water one still fires; the tyre latch re-arms on new rubber.
+one-shot. `tyre_out_of_band` latches by **measure** and `car_health_warning` by
+**measure or warning bit**, so an oil warning after a water one still fires; the tyre latch re-arms on new rubber.
 
 The last four rows were added in stage 3 and are all **aggregates**: they exist so
 an agent is never woken by a single observation. See "Deterministic aggregation"
@@ -1568,6 +1577,15 @@ which are normal driving. Then a tow (`PlayerCarTowTime > 0`, the closest thing 
 a damage channel this catalog has), then oil/water over their configured limits.
 The payload says which it was, so the engineer can distinguish "the car is telling
 us" from "we think", and the prompt requires it to.
+
+The stalled and oil/fuel pressure bits need interpreting first, because the sim
+raises them whenever the engine is not turning (`racestate/engine_warnings.py`).
+A pressure bit counts only while the engine turns (RPM at least 0.8 of the car's
+idle). A stall lasts until the revs are back, and is a fault only where the engine
+should be running: not in the pit stall or garage, not after the player's flag, not
+before the first start-up. Either must hold for 1 s, so a rev dip in a spin stays
+quiet. `car_health.engine_warnings` holds the result, so the Car card and
+`get_car_health` agree with the radio; `engine_running` says whether the engine is on.
 
 ### Traffic
 

@@ -395,20 +395,41 @@ def _word_value(text: str) -> float:
     return total
 
 
-#: What may come before a list header in its sentence: nothing but quotes and dashes.
+# "Places" and "spots" are race positions ("you lost two places") or places on the track ("you
+# lose time in two places"). They are read as positions unless the words around say track.
+_TRACK_PLACES_RE = re.compile(r"\s?" + _FILLER + r"(?:places|spots)\b", re.IGNORECASE)
+_TRACK_BEFORE_RE = re.compile(r"\b(?:in|at)\s+(?:(?:the|these|those|just|only|about)\s+)?$", re.I)
+_TRACK_AFTER_RE = re.compile(
+    r"\s+(?:"
+    # "two places where you lift", "two spots to fix"
+    r"where\b|to\s+(?:fix|find|work\s+on|look\s+at|clean\s+up|sort)\b"
+    # "two places costing you time", "two places (that) you're losing time"
+    r"|(?:that\s+are\s+|are\s+)?costing\b"
+    r"|(?:that\s+)?(?:you're|you\s+are)\s+(?:losing|giving|leaving|dropping)\s+"
+    r"(?:away\s+)?(?:the\s+|most\s+|some\s+)*(?:time|it|tenths)\b"
+    r")",
+    re.IGNORECASE,
+)
+#: A list header opens its sentence: nothing before it but quotes and dashes.
 _HEADER_LEAD_RE = re.compile(r"(?:^|[.!?;\n])[\s\"'(\u2014\u2013-]*$")
-#: What ends a list header: "Two places:", "Two spots -", "Two places." then the items.
-_HEADER_END_RE = re.compile(r"\s*(?::|\u2014|\u2013|-\s|\.(?:\s|$))")
+#: ... and is followed by its items: "Two spots:", "Three spots -", "Two places. (1) T2", but
+#: not by a comment on it: "Two places. That's what the stop costs."
+_HEADER_END_RE = re.compile(
+    r"\s*(?::|\u2014|\u2013|-\s|\.\s+(?!(?:that|this|it|which|lost|gained|up|down)\b))",
+    re.IGNORECASE,
+)
 
 
-def _enumerates(text: str, start: int, end: int) -> bool:
-    """``"Two places:"`` opening a sentence announces a list of places; it claims no position.
-
-    Only a figure that starts its sentence and is followed straight by a colon, a dash or a
-    full stop: "You lost two places." and "Two places lost at the start" are still positions.
-    """
-    return bool(_HEADER_LEAD_RE.search(text, 0, start)) and bool(
-        _HEADER_END_RE.match(text, end)
+def _track_places(text: str, start: int, end: int) -> bool:
+    """The figure at ``start:end`` counts places on the track, not positions in the race."""
+    noun = _TRACK_PLACES_RE.match(text, end)
+    if noun is None:
+        return False
+    after = text[noun.end() :].replace("\u2019", "'")
+    return bool(
+        _TRACK_BEFORE_RE.search(text, 0, start)
+        or _TRACK_AFTER_RE.match(after)
+        or (_HEADER_LEAD_RE.search(text, 0, start) and _HEADER_END_RE.match(after))
     )
 
 
@@ -477,9 +498,9 @@ def read_figures(text: str) -> list[Figure]:
         sfx = _SUFFIX_RE.match(text, m.end())
         if sfx is not None and sfx.group(0).strip():
             name = next(k for k, v in sfx.groupdict().items() if v is not None)
-            if name == "pos" and _enumerates(text, m.start(), sfx.end()):
-                continue  # "Two spots: Honda exit ... and MG Corner": a list, not P2
             family = _SUFFIX_FAMILY[name]
+            if name == "pos" and not ordinal and _track_places(text, m.start(), m.end()):
+                family = None  # "two spots: Honda exit, MG Corner" is a count, not P2
             if ordinal and family[0] not in ("position", "gear"):
                 family = None  # "the 3rd lap", "4th stint": an ordinal, not a measurement
         elif ordinal:

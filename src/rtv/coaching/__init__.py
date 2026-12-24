@@ -17,18 +17,22 @@ from rtv.coaching.features import CoachingService
 from rtv.coaching.models import (
     ChiefSummary,
     CornerFinding,
+    CornerLoss,
     Diagnostic,
     LapFindings,
     Priority,
     SectorDelta,
+    TimeLoss,
 )
 
 __all__ = [
     "CoachingService",
     "LapFindings",
     "CornerFinding",
+    "CornerLoss",
     "Diagnostic",
     "SectorDelta",
     "Priority",
     "ChiefSummary",
+    "TimeLoss",
 ]

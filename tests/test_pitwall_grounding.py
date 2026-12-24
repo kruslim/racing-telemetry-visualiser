@@ -232,23 +232,51 @@ def test_the_any_number_check_let_the_swap_through(case):
 
 
 # --------------------------------------------------------------------------
-# "Two spots:" opens a list of places; it is no race position
+# "two places" on the track are no race position
 # --------------------------------------------------------------------------
 @pytest.mark.parametrize(
     "text",
     [
         "Two spots: Honda exit, then MG Corner.",
         "Two places. (1) T2 Honda corner: wheelspin on exit.",
+        "Two places. The bigger pattern is Honda exit.",
         "Honda first. Three spots - T1, T2, T3.",
+        "You're losing time in two places, Honda and MG Corner.",
+        "You're losing it at 2 spots.",
+        "Two spots to fix, Honda first.",
+        "There are two places where you lift early.",
+        "There are two places you\u2019re losing time.",
+        "Two places costing you time today.",
     ],
 )
-def test_a_count_of_places_opening_a_list_is_not_a_position(text):
-    assert not [f for f in read_figures(text) if f.family == "position"]
+def test_a_count_of_places_on_the_track_is_not_a_position(text):
+    figure = read_figures(text)[0]
+    assert (figure.value, figure.family) in {(2.0, None), (3.0, None)}
 
 
 @pytest.mark.parametrize(
     "text",
-    ["You lost two places.", "Two places lost at the start.", "Up two positions: good.", "P2."],
+    [
+        "You lost two places.",
+        "Two places lost at the start.",
+        "Two places you lost at the start.",
+        "Two places. That's what the stop costs.",
+        "We drop two places if we stop.",
+        "Up two positions: good.",
+        "Two positions: that's the stop.",
+        "You're in 2nd place.",
+        "P2.",
+    ],
 )
 def test_a_position_said_with_places_is_still_a_position(text):
     assert [f.value for f in read_figures(text) if f.family == "position"] == [2.0]
+
+
+def test_the_validator_reads_past_a_bare_two_places():
+    """It checks sentence by sentence; what "Two places." means is in the next one."""
+    facts = FactSet(typed=True)
+    facts.add("race_state", {"player": {"position": 7}})
+    assert validate_output("Two places. Honda exit first.", "", facts).ok
+    assert not validate_output("Two places. That's what the stop costs.", "", facts).ok
+    # Still a count to be grounded, not a free pass: nothing here says five.
+    assert not validate_output("Five places: Honda exit first.", "", facts).ok

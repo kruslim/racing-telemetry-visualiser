@@ -32,6 +32,7 @@ from rtv.racestate import detectors as det
 from rtv.racestate import plan as race_plan
 from rtv.racestate import race_control as rc
 from rtv.racestate.bus import EventBus
+from rtv.racestate.engine_warnings import EngineWarningMonitor
 from rtv.racestate.lifecycle import SessionLifecycle, Signal
 from rtv.racestate.models import (
     Capabilities,
@@ -73,13 +74,15 @@ _FUEL_EPS_LAPS = 1e-3
 #: Frame-window bounds: no detector looks back further than a handful of frames.
 _WINDOW_KEEP = 32
 _WINDOW_TRIM_AT = 64
-#: Where a switched-off engine is normal, not a stall (``TRK_LOC`` labels)...
-_ENGINE_OFF_SURFACES = frozenset({"not_in_world", "in_pit_stall"})
-#: ...the session states before the start (``SESSION_STATE`` labels), in which it
-#: is normal until the engine has first been seen running this session...
+#: Session states before the start (``SESSION_STATE`` labels): the engine may not
+#: have been started yet.
 _PRE_START_SESSION_STATES = frozenset({"invalid", "get_in_car", "warmup", "parade_laps"})
-#: ...and the ones after the flag, in which it is always normal.
-_POST_RACE_SESSION_STATES = frozenset({"cool_down"})
+
+
+def _idle_rpm(info: Mapping[str, Any] | None) -> float | None:
+    """The car's idle revs from the session-info document, when it gives them."""
+    idle = ((info or {}).get("DriverInfo") or {}).get("DriverCarIdleRPM")
+    return float(idle) if isinstance(idle, (int, float)) and idle > 0 else None
 
 
 def _lstsq_slope(xs: list[float], ys: list[float]) -> float | None:
@@ -214,10 +217,11 @@ class RaceStateEngine:
             self._traffic_sample: tuple[float, dict[int, float], str] | None = None
             #: Last decoded ``CarLeftRight`` state (``None`` = off or unknown).
             self._alongside: str | None = None
-            self._health_latched: str | None = None
-            #: The engine has been seen running in this segment (see
-            #: :meth:`_engine_off_expected`).
-            self._engine_has_run = False
+            #: What the current car-health finding has already been announced for.
+            self._health_latched: frozenset[str] = frozenset()
+            self._engine_warnings = EngineWarningMonitor(
+                self.config, idle_rpm=_idle_rpm(self._session_info)
+            )
             self._tyre_latched: str | None = None
 
             # race control (stage 09): incidents vs limit, offs, penalty flags
@@ -410,6 +414,7 @@ class RaceStateEngine:
             name = weekend.get("TrackDisplayName") or weekend.get("TrackName")
             if name:
                 self._state.session.track_name = str(name)
+            self._engine_warnings.idle_rpm = _idle_rpm(info)
             # The incident limit lives in the document, not in a channel.
             self._race_control.set_limit(*rc.incident_limit_from(info))
             self._race_control_capabilities(self._state.capabilities)
@@ -861,11 +866,24 @@ class RaceStateEngine:
         h.voltage = det.as_float(values, ch.VOLTAGE)
         h.tow_time = det.as_float(values, ch.TOW_TIME)
         warn = det.as_int(values, ch.ENGINE_WARNINGS)
-        h.engine_warnings = (
-            [k for k, on in decode_bitfield(ENGINE_WARNING_BITS, warn).items() if on]
-            if warn is not None
-            else []
+        rpm = self._state.player.rpm
+        if warn is None and rpm is None:
+            h.engine_running, h.engine_warnings = None, []
+            return
+        raw = [k for k, on in decode_bitfield(ENGINE_WARNING_BITS, warn or 0).items() if on]
+        session, surface = self._state.session.state, self._state.player.track_surface
+        h.engine_warnings = self._engine_warnings.observe(
+            raw,
+            rpm=rpm,
+            now=self._state.session_time,
+            in_car=surface != "not_in_world",
+            off_is_normal=surface == "in_pit_stall"
+            or session == "cool_down"
+            # Our own flag, not the leader's: a stall on the last lap still matters.
+            or (session == "checkered" and self._lifecycle.player_finished is True),
+            before_start=session is None or session in _PRE_START_SESSION_STATES,
         )
+        h.engine_running = self._engine_warnings.running
 
     def _update_conditions(self, values: Mapping[str, Any]) -> None:
         c = self._state.conditions
@@ -1222,18 +1240,14 @@ class RaceStateEngine:
         events.append(self._event(EventType.CAR_ALONGSIDE, severity, payload))
 
     def _check_car_health(self, events: list[RaceEvent]) -> None:
-        """Latched by *measure*: a water-temp warning after an oil one still fires."""
-        payload = det.detect_car_health(
-            self._state.car_health,
-            self.config,
-            engine_off_expected=self._engine_off_expected(),
+        """Latched by *finding*: a new warning fires even while an older one is still on."""
+        payload = det.detect_car_health(self._state.car_health, self.config)
+        current = (
+            frozenset(payload.get("warnings") or [payload["measure"]]) if payload else frozenset()
         )
-        if payload is None:
-            self._health_latched = None
+        news, self._health_latched = current - self._health_latched, current
+        if not news:
             return
-        if self._health_latched == payload["measure"]:
-            return
-        self._health_latched = payload["measure"]
         events.append(
             self._event(
                 EventType.CAR_HEALTH_WARNING,
@@ -1241,29 +1255,6 @@ class RaceStateEngine:
                 payload,
             )
         )
-
-    def _engine_off_expected(self) -> bool:
-        """True while the engine may simply be switched off, so "stalled" is no fault.
-
-        iRacing raises ``engine_stalled`` and the oil/fuel pressure bits whenever
-        the engine is not running: in the car before it is started, parked after
-        the flag, or sitting in the pit stall or garage. A stall is real only once
-        the engine has run: on the grid after start-up, racing, or still on the
-        last lap after the leader has taken the flag.
-        """
-        health = self._state.car_health
-        if not any(w in self.config.engine_off_bits for w in health.engine_warnings):
-            rpm = self._state.player.rpm
-            if rpm is None or rpm > 0:
-                self._engine_has_run = True
-        if self._state.player.track_surface in _ENGINE_OFF_SURFACES:
-            return True
-        label = self._state.session.state
-        if label in _PRE_START_SESSION_STATES:
-            return not self._engine_has_run
-        if label in _POST_RACE_SESSION_STATES:
-            return True
-        return label == "checkered" and self._lifecycle.player_finished is True
 
     def _latching(
         self,

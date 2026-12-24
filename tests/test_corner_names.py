@@ -292,6 +292,26 @@ def test_a_second_corner_still_needs_data_and_the_own_corner_named():
     assert not validate_output("Honda exit. And T3 MG Corner, brake.", "", facts, payload).ok
 
 
+@pytest.mark.parametrize(
+    "spoken",
+    [
+        "You're losing time in two places: Honda corner and MG Corner.",
+        "Two spots to fix: Honda exit, then MG Corner entry.",
+        "Honda corner and MG Corner are costing you, brake earlier.",
+        "T2 Honda corner, T5 MG Corner. Brake earlier.",
+    ],
+)
+def test_a_plain_list_may_name_two_corners_in_one_sentence(spoken):
+    payload = {"theme": "braking", "corner": "T2 Honda corner"}
+    facts = _data_at(_pitwall_facts(PHILLIP_ISLAND, at=None), "T2", "T5")
+    report = validate_output(spoken, "", facts, payload)
+    assert report.ok, (report.unsupported, report.contradictions)
+    # The list is no way round the rest: the second corner still needs data.
+    no_data = _data_at(_pitwall_facts(PHILLIP_ISLAND, at=None), "T2")
+    if "T5" not in spoken:  # a label written next to its own name is always that corner
+        assert not validate_output(spoken, "", no_data, payload).ok
+
+
 def test_no_map_shown_means_no_names_to_check():
     facts = FactSet()
     facts.add("event", {"lap_dist_pct": 0.48})
