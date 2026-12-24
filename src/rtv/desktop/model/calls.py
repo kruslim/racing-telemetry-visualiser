@@ -10,7 +10,8 @@ when a newer event replaced a queued one, the agent's run (``run_start``,
 fixed phrase, and the radio's ``radio_queued`` / ``radio_late`` / ``radio_aired`` /
 ``radio_expired`` / ``radio_superseded`` plus the final ``radio`` message. A call that
 waits for the driver to be off the brakes has a ``radio_held`` record (``pitwall/hold.py``);
-it carries the words, which are otherwise only known on air. ``build`` joins them back into ``Call`` objects:
+it carries the words, which are otherwise only known on air. ``build`` joins them back into
+``Call`` objects:
 
     what happened -> who took it (or skipped, why) -> what it checked
                   -> fact check -> on air (on time / N s late / dropped)

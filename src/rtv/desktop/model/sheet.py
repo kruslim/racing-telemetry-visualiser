@@ -590,7 +590,7 @@ def happened(call: Call) -> str:  # noqa: C901 - one sentence per event type
     return call.title
 
 
-def _held_back(topic: dict, topic_list: list[dict]) -> str:
+def held_back(topic: dict, topic_list: list[dict]) -> str:
     """Why nobody spoke about an event."""
     call = topic["call"]
     if call.status == "working":
@@ -627,7 +627,7 @@ def _held_back(topic: dict, topic_list: list[dict]) -> str:
 
 
 #: Time was lost without any event: no detector looks for it.
-_NO_RULE = "No rule was watching for this, so no engineer was asked"
+NO_RULE = "No rule was watching for this, so no engineer was asked"
 
 
 def rounds(
@@ -675,7 +675,7 @@ def rounds(
         for s in said:
             e["said"].append({**s, "who": voice(s["agent"]), "call_id": call.id})
         if not said and call.event_type not in ("incident", "track_limits", "recurring_issue"):
-            e["silent"].append(_held_back(t, topic_list))
+            e["silent"].append(held_back(t, topic_list))
         if e["call"] is None or (said and not e["call"][1]):
             e["call"] = (call.id, bool(said))
     for n, v in lost.items():
@@ -693,7 +693,7 @@ def rounds(
         if e["points"]:
             saw.append(_plural(e["points"], "incident point"))
         first = [sentence(", ".join(saw))] if saw else []
-        silent = "" if e["said"] else (e["silent"] or [_NO_RULE])[0]
+        silent = "" if e["said"] else (e["silent"] or [NO_RULE])[0]
         out.append(
             {
                 "lap": n,
