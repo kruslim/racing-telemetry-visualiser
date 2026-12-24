@@ -20,7 +20,22 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Any
 
-from rtv.desktop.model import activity, calls, debrief, pitwall, race, review, sheet, view_model
+from rtv.desktop.model import (
+    activity,
+    after,
+    board,
+    calls,
+    corner,
+    debrief,
+    loop,
+    now,
+    pitwall,
+    race,
+    review,
+    sheet,
+    shell,
+    view_model,
+)
 from rtv.desktop.model import format as fmt
 
 GOLDEN_DIR = Path(__file__).resolve().parent / "fixtures" / "view_golden"
@@ -34,6 +49,12 @@ MODULES = {
     "debrief": debrief,
     "race": race,
     "sheet": sheet,
+    "now": now,
+    "board": board,
+    "loop": loop,
+    "after": after,
+    "corner": corner,
+    "shell": shell,
 }
 
 
@@ -66,6 +87,8 @@ def resolve_arg(arg: Any, inputs: dict) -> Any:
     if "$call" in arg:
         built = calls.build(resolve_arg(arg["$call"], inputs), arg.get("up_to"))
         return next(c for c in built if c.id == arg["id"])
+    if "$entry" in arg:  # one radio entry of a call
+        return resolve_arg(arg["$entry"], inputs).radio[arg["index"]]
     if "$trends" in arg:
         tracker = view_model.GapTrendTracker()
         for state in resolve_arg(arg["$trends"], inputs):

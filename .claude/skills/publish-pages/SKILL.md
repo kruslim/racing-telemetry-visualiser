@@ -10,9 +10,9 @@ branch `main`, folder `/docs`). `docs/index.html` opens `review/?static=../data/
 web review in static mode, reading a real session exported as JSON. Nothing generated is
 published.
 
-- `frontend/` is the source. `docs/review`, `docs/css`, `docs/js` are copies that
-  `scripts/build_pages.py` deletes and rebuilds (the review page, its stylesheets and every
-  module it imports). Never edit them by hand.
+- `frontend/` is the source. `docs/review`, `docs/css`, `docs/fonts`, `docs/js` are copies that
+  `scripts/build_pages.py` deletes and rebuilds (the review page, its stylesheets, their fonts
+  and every module it imports). Never edit them by hand.
 - `docs/data/spa/` is written by `scripts/export_session.py`; `docs/data/README.md` holds the
   data's attribution and license and is not touched by either script.
 
@@ -26,7 +26,8 @@ published.
 2. Rebuild the copies: `.venv/Scripts/python.exe scripts/build_pages.py`.
 3. Preview: `.venv/Scripts/python.exe -m http.server 8765 -d docs` in the background, open
    http://127.0.0.1:8765/ (Playwright or the built-in browser), check the console has no
-   errors and that the summary, timeline, radio, lap traces, map and findings render. Stop
-   the server afterwards.
+   errors and that After the race, one corner, how a call was made, every call and the lap
+   traces render, also at a phone's width (390 px, no sideways scrolling). Stop the server
+   afterwards.
 4. Run pytest (`tests/test_export_session.py` fails if `docs/` is stale) and commit
    `frontend/` and `docs/` together.

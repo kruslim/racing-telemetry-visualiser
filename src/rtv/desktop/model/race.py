@@ -23,6 +23,7 @@ from __future__ import annotations
 from typing import Any
 
 from . import calls as cm
+from . import view_model as vm
 from .format import (
     NA,
     clock,
@@ -368,6 +369,12 @@ def tyre_card(state: dict | None) -> dict:
     on_set = f" {_laps(laps)} on this set." if is_num(laps) else ""
     trend = [v for v in _d(tyres.get("pressure_trend")).values() if is_num(v)]
     rising = max(trend) if trend else None
+    pressure = ""
+    if is_num(rising) and rising > PRESSURE_TREND_KPA:
+        pressure = f" Pressures rising {num(rising, 1)} kPa a lap."
+    old = vm.temps_age(tyres)
+    if old:  # says nothing about the tyres now, so it gets no verdict
+        return _card("TYRES", "Old reading", "muted", value, old + on_set + pressure)
     if spread > TYRE_SPREAD_C:
         temps_by = _d(tyres.get("temps"))
         hot = max((k for k in temps_by if is_num(temps_by[k])), key=lambda k: temps_by[k])
@@ -375,9 +382,7 @@ def tyre_card(state: dict | None) -> dict:
             "TYRES", "Uneven", "warn", value,
             f"{hot} runs {integer(spread)} °C hotter than the coolest." + on_set,
         )  # fmt: skip
-    detail = f"All four within {integer(max(spread, 1))} °C." + on_set
-    if is_num(rising) and rising > PRESSURE_TREND_KPA:
-        detail += f" Pressures rising {num(rising, 1)} kPa a lap."
+    detail = f"All four within {integer(max(spread, 1))} °C." + on_set + pressure
     return _card("TYRES", "Even", "good", value, detail)
 
 

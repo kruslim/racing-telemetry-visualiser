@@ -1,0 +1,1175 @@
+{
+ "module": "now",
+ "cases": [
+  {
+   "name": "instruction recorded",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "recorded"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": {
+    "kind": "stop",
+    "head": "Box this lap",
+    "sub": "Fuel only, 17.4 litres",
+    "note": "Rejoin traffic unknown, no gaps data",
+    "also": "",
+    "call_id": "c1973",
+    "message_id": "68f7ff15c6ed56eb"
+   }
+  },
+  {
+   "name": "lapsToStop recorded",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "recorded"
+    }
+   ],
+   "expect": 0
+  },
+  {
+   "name": "instruction nothing",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "nothing"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "lapsToStop nothing",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "nothing"
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "instruction before lap 1",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "before lap 1"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "lapsToStop before lap 1",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "before lap 1"
+    }
+   ],
+   "expect": 12
+  },
+  {
+   "name": "instruction practice",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "practice"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "lapsToStop practice",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "practice"
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "instruction stop ahead",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "stop ahead"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "lapsToStop stop ahead",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "stop ahead"
+    }
+   ],
+   "expect": 8
+  },
+  {
+   "name": "instruction stop next lap",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "stop next lap"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "lapsToStop stop next lap",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "stop next lap"
+    }
+   ],
+   "expect": 1
+  },
+  {
+   "name": "instruction stop moved",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "stop moved"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "lapsToStop stop moved",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "stop moved"
+    }
+   ],
+   "expect": 3
+  },
+  {
+   "name": "instruction first plan",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "first plan"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "lapsToStop first plan",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "first plan"
+    }
+   ],
+   "expect": 3
+  },
+  {
+   "name": "instruction will not last the lap",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "will not last the lap"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": {
+    "kind": "stop",
+    "head": "Box this lap",
+    "sub": "Fuel only, 17.4 litres",
+    "note": "Rejoin traffic unknown, no gaps data",
+    "also": "",
+    "call_id": "c1973",
+    "message_id": "68f7ff15c6ed56eb"
+   }
+  },
+  {
+   "name": "lapsToStop will not last the lap",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "will not last the lap"
+    }
+   ],
+   "expect": 8
+  },
+  {
+   "name": "instruction in the pits",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "in the pits"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": {
+    "kind": "stop",
+    "head": "In the pit lane",
+    "sub": "Fuel only, 17.4 litres",
+    "note": "Rejoin traffic unknown, no gaps data",
+    "also": "",
+    "call_id": "c1973",
+    "message_id": "68f7ff15c6ed56eb"
+   }
+  },
+  {
+   "name": "lapsToStop in the pits",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "in the pits"
+    }
+   ],
+   "expect": 0
+  },
+  {
+   "name": "instruction in the pits, enough",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "in the pits, enough"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": {
+    "kind": "stop",
+    "head": "In the pit lane",
+    "sub": "",
+    "note": "",
+    "also": "",
+    "call_id": null,
+    "message_id": null
+   }
+  },
+  {
+   "name": "lapsToStop in the pits, enough",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "in the pits, enough"
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "instruction enough",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "enough"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "lapsToStop enough",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "enough"
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "instruction just stopped",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "just stopped"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "lapsToStop just stopped",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "just stopped"
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "instruction short, no plan",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "short, no plan"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "lapsToStop short, no plan",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "short, no plan"
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "instruction last lap",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "last lap"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "lapsToStop last lap",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "last lap"
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "instruction learning",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "learning"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "lapsToStop learning",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "learning"
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "instruction no fuel data",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "no fuel data"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "lapsToStop no fuel data",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "no fuel data"
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "instruction over",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "over"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "lapsToStop over",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "over"
+    }
+   ],
+   "expect": 0
+  },
+  {
+   "name": "instruction stale",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "stale"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "lapsToStop stale",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "stale"
+    }
+   ],
+   "expect": 0
+  },
+  {
+   "name": "instruction yellow",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "yellow"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": {
+    "kind": "safety",
+    "head": "Yellow flag",
+    "sub": "No overtaking until it clears",
+    "note": "",
+    "also": "Box this lap",
+    "call_id": null,
+    "message_id": null
+   }
+  },
+  {
+   "name": "lapsToStop yellow",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "yellow"
+    }
+   ],
+   "expect": 0
+  },
+  {
+   "name": "instruction red, stop due",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "red, stop due"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": {
+    "kind": "safety",
+    "head": "Red flag",
+    "sub": "Slow down, the race is stopped",
+    "note": "",
+    "also": "Box this lap",
+    "call_id": null,
+    "message_id": null
+   }
+  },
+  {
+   "name": "lapsToStop red, stop due",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "red, stop due"
+    }
+   ],
+   "expect": 0
+  },
+  {
+   "name": "instruction engine stopped",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "engine stopped"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": {
+    "kind": "safety",
+    "head": "Engine stopped",
+    "sub": "Restart it",
+    "note": "",
+    "also": "",
+    "call_id": null,
+    "message_id": null
+   }
+  },
+  {
+   "name": "lapsToStop engine stopped",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "engine stopped"
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "instruction black flag",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "black flag"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": {
+    "kind": "safety",
+    "head": "Black flag",
+    "sub": "Come in and serve the penalty",
+    "note": "",
+    "also": "",
+    "call_id": null,
+    "message_id": null
+   }
+  },
+  {
+   "name": "lapsToStop black flag",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "black flag"
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "instruction cars",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "cars"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "lapsToStop cars",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "cars"
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "instruction cars, one in the pits",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "cars, one in the pits"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "lapsToStop cars, one in the pits",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "cars, one in the pits"
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "instruction cars, no gaps yet",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "cars, no gaps yet"
+    },
+    {
+     "$calls": {
+      "$input": "calls_journal"
+     },
+     "up_to": 1654.4
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "lapsToStop cars, no gaps yet",
+   "module": "now",
+   "fn": "lapsToStop",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "cars, no gaps yet"
+    }
+   ],
+   "expect": null
+  },
+  {
+   "name": "instruction without calls",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "race_state"
+    },
+    null
+   ],
+   "expect": {
+    "kind": "stop",
+    "head": "Box this lap",
+    "sub": "Take 17.3 litres of fuel",
+    "note": "",
+    "also": "",
+    "call_id": null,
+    "message_id": null
+   }
+  },
+  {
+   "name": "car_left at 1652.0",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "race_state"
+    },
+    {
+     "$calls": [
+      {
+       "seq": 1,
+       "session_time": 1650.0,
+       "kind": "race_event",
+       "event_key": "car_alongside",
+       "data": {
+        "event_type": "car_alongside",
+        "lap": 12,
+        "payload": {
+         "side": "car_left"
+        }
+       }
+      }
+     ]
+    },
+    1652.0
+   ],
+   "expect": {
+    "kind": "safety",
+    "head": "Car left",
+    "sub": "Leave room",
+    "note": "",
+    "also": "Box this lap",
+    "call_id": "c1",
+    "message_id": null
+   }
+  },
+  {
+   "name": "car_left at 1671.0",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "race_state"
+    },
+    {
+     "$calls": [
+      {
+       "seq": 1,
+       "session_time": 1650.0,
+       "kind": "race_event",
+       "event_key": "car_alongside",
+       "data": {
+        "event_type": "car_alongside",
+        "lap": 12,
+        "payload": {
+         "side": "car_left"
+        }
+       }
+      }
+     ]
+    },
+    1671.0
+   ],
+   "expect": {
+    "kind": "safety",
+    "head": "Car left",
+    "sub": "Leave room",
+    "note": "",
+    "also": "Box this lap",
+    "call_id": "c1",
+    "message_id": null
+   }
+  },
+  {
+   "name": "two_cars_right at 1652.0",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "race_state"
+    },
+    {
+     "$calls": [
+      {
+       "seq": 1,
+       "session_time": 1650.0,
+       "kind": "race_event",
+       "event_key": "car_alongside",
+       "data": {
+        "event_type": "car_alongside",
+        "lap": 12,
+        "payload": {
+         "side": "two_cars_right"
+        }
+       }
+      }
+     ]
+    },
+    1652.0
+   ],
+   "expect": {
+    "kind": "safety",
+    "head": "Two cars right",
+    "sub": "Leave room",
+    "note": "",
+    "also": "Box this lap",
+    "call_id": "c1",
+    "message_id": null
+   }
+  },
+  {
+   "name": "two_cars_right at 1671.0",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "race_state"
+    },
+    {
+     "$calls": [
+      {
+       "seq": 1,
+       "session_time": 1650.0,
+       "kind": "race_event",
+       "event_key": "car_alongside",
+       "data": {
+        "event_type": "car_alongside",
+        "lap": 12,
+        "payload": {
+         "side": "two_cars_right"
+        }
+       }
+      }
+     ]
+    },
+    1671.0
+   ],
+   "expect": {
+    "kind": "safety",
+    "head": "Two cars right",
+    "sub": "Leave room",
+    "note": "",
+    "also": "Box this lap",
+    "call_id": "c1",
+    "message_id": null
+   }
+  },
+  {
+   "name": "off at 1652.0",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "race_state"
+    },
+    {
+     "$calls": [
+      {
+       "seq": 1,
+       "session_time": 1650.0,
+       "kind": "race_event",
+       "event_key": "car_alongside",
+       "data": {
+        "event_type": "car_alongside",
+        "lap": 12,
+        "payload": {
+         "side": "off"
+        }
+       }
+      }
+     ]
+    },
+    1652.0
+   ],
+   "expect": {
+    "kind": "stop",
+    "head": "Box this lap",
+    "sub": "Take 17.3 litres of fuel",
+    "note": "",
+    "also": "",
+    "call_id": null,
+    "message_id": null
+   }
+  },
+  {
+   "name": "off at 1671.0",
+   "module": "now",
+   "fn": "instruction",
+   "args": [
+    {
+     "$input": "race_state"
+    },
+    {
+     "$calls": [
+      {
+       "seq": 1,
+       "session_time": 1650.0,
+       "kind": "race_event",
+       "event_key": "car_alongside",
+       "data": {
+        "event_type": "car_alongside",
+        "lap": 12,
+        "payload": {
+         "side": "off"
+        }
+       }
+      }
+     ]
+    },
+    1671.0
+   ],
+   "expect": {
+    "kind": "stop",
+    "head": "Box this lap",
+    "sub": "Take 17.3 litres of fuel",
+    "note": "",
+    "also": "",
+    "call_id": null,
+    "message_id": null
+   }
+  },
+  {
+   "name": "stopWords 'Box this lap, fuel only, 17.4 ' 61",
+   "module": "now",
+   "fn": "stopWords",
+   "args": [
+    "Box this lap, fuel only, 17.4 litres. Rejoin traffic unknown."
+   ],
+   "expect": [
+    "Fuel only, 17.4 litres",
+    "Rejoin traffic unknown"
+   ]
+  },
+  {
+   "name": "stopWords 'Box, box, box this lap! Take f' 34",
+   "module": "now",
+   "fn": "stopWords",
+   "args": [
+    "Box, box, box this lap! Take fuel."
+   ],
+   "expect": [
+    "Take fuel",
+    ""
+   ]
+  },
+  {
+   "name": "stopWords 'Box now.' 8",
+   "module": "now",
+   "fn": "stopWords",
+   "args": [
+    "Box now."
+   ],
+   "expect": [
+    "",
+    ""
+   ]
+  },
+  {
+   "name": "stopWords 'Box next lap.' 13",
+   "module": "now",
+   "fn": "stopWords",
+   "args": [
+    "Box next lap."
+   ],
+   "expect": [
+    "",
+    ""
+   ]
+  },
+  {
+   "name": "stopWords 'Boxing day' 10",
+   "module": "now",
+   "fn": "stopWords",
+   "args": [
+    "Boxing day"
+   ],
+   "expect": [
+    "",
+    ""
+   ]
+  },
+  {
+   "name": "stopWords 'Box this lap, we are taking fu' 86",
+   "module": "now",
+   "fn": "stopWords",
+   "args": [
+    "Box this lap, we are taking fuel and tyres because the front left has gone away badly."
+   ],
+   "expect": [
+    "",
+    "We are taking fuel and tyres because the front left has gone away badly"
+   ]
+  },
+  {
+   "name": "stopWords '' 0",
+   "module": "now",
+   "fn": "stopWords",
+   "args": [
+    ""
+   ],
+   "expect": [
+    "",
+    ""
+   ]
+  }
+ ]
+}

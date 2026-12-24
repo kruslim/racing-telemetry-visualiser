@@ -61,6 +61,7 @@ export class StrategyPanel {
       view.tyres.available ? `${view.tyres.stintLaps} laps on set` : `${NA} — no tyre channels`
     );
 
+    this._set('tyre-age', view.tyres.available ? view.tyres.tempsAge : '');
     this._renderTyres(view.tyres);
     this.drawWindow();
     this.drawSpark();

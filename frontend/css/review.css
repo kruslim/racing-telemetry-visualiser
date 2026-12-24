@@ -132,14 +132,15 @@ ol.log li.sev-advisory { border-left-color: var(--advisory); }
 
 /* --- laps ---------------------------------------------------------------- */
 .lap-pick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lap-pick label { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .legend { color: var(--muted); font-size: 12px; margin-left: 8px; }
 .swatch { display: inline-block; width: 12px; height: 3px; vertical-align: middle; margin: 0 4px 0 10px; }
-.swatch.main { background: var(--accent); }
-.swatch.ref { background: var(--advisory); }
+.swatch.main { background: var(--bad); }
+.swatch.ref { background: var(--ink); }
 .laps-grid {
   display: grid;
   grid-template-columns: 250px minmax(0, 1fr) 300px;
-  gap: 12px;
+  gap: 16px;
   margin-top: 8px;
   align-items: start;
 }

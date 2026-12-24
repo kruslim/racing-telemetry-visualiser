@@ -1,0 +1,2753 @@
+{
+ "module": "corner",
+ "cases": [
+  {
+   "name": "words T2-6",
+   "module": "corner",
+   "fn": "words",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T2-6"
+    },
+    null
+   ],
+   "expect": [
+    "Les Combes: your best lap",
+    "Lap 6 is the lap the others are compared with."
+   ]
+  },
+  {
+   "name": "lapBars T2-6",
+   "module": "corner",
+   "fn": "lapBars",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T2-6"
+    },
+    null
+   ],
+   "expect": [
+    {
+     "lap": 1,
+     "value": "107",
+     "size": 0.9304347826086956,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 1: slowest 107 km/h"
+    },
+    {
+     "lap": 2,
+     "value": "110",
+     "size": 0.9565217391304348,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 2: slowest 110 km/h"
+    },
+    {
+     "lap": 3,
+     "value": "109",
+     "size": 0.9478260869565217,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 3: slowest 109 km/h"
+    },
+    {
+     "lap": 4,
+     "value": "113",
+     "size": 0.9826086956521739,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 4: slowest 113 km/h"
+    },
+    {
+     "lap": 5,
+     "value": "115",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 5: slowest 115 km/h"
+    },
+    {
+     "lap": 6,
+     "value": "105",
+     "size": 0.9130434782608695,
+     "bad": false,
+     "off": false,
+     "chosen": true,
+     "best": true,
+     "tip": "Lap 6: slowest 105 km/h"
+    },
+    {
+     "lap": 7,
+     "value": "113",
+     "size": 0.9826086956521739,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 7: slowest 113 km/h"
+    },
+    {
+     "lap": 8,
+     "value": "114",
+     "size": 0.991304347826087,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 8: slowest 114 km/h"
+    },
+    {
+     "lap": 9,
+     "value": "108",
+     "size": 0.9391304347826087,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 9: slowest 108 km/h"
+    },
+    {
+     "lap": 10,
+     "value": "112",
+     "size": 0.9739130434782609,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 10: slowest 112 km/h"
+    },
+    {
+     "lap": 11,
+     "value": "114",
+     "size": 0.991304347826087,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 11: slowest 114 km/h"
+    },
+    {
+     "lap": 12,
+     "value": "107",
+     "size": 0.9304347826086956,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 12: slowest 107 km/h"
+    },
+    {
+     "lap": 13,
+     "value": "115",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 13: slowest 115 km/h"
+    },
+    {
+     "lap": 14,
+     "value": "112",
+     "size": 0.9739130434782609,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 14: slowest 112 km/h"
+    },
+    {
+     "lap": 15,
+     "value": "113",
+     "size": 0.9826086956521739,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 15: slowest 113 km/h"
+    },
+    {
+     "lap": 16,
+     "value": "109",
+     "size": 0.9478260869565217,
+     "bad": true,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 16: slowest 109 km/h, 0.6 s lost"
+    },
+    {
+     "lap": 17,
+     "value": "113",
+     "size": 0.9826086956521739,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 17: slowest 113 km/h"
+    }
+   ]
+  },
+  {
+   "name": "words T2-6, ran wide",
+   "module": "corner",
+   "fn": "words",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T2-6"
+    },
+    {
+     "cells": [
+      {
+       "lap": 6,
+       "tone": "off"
+      }
+     ]
+    }
+   ],
+   "expect": [
+    "Les Combes: you ran wide",
+    "You left the track here on lap 6. Lap 6 is the lap the others are compared with."
+   ]
+  },
+  {
+   "name": "lapBars T2-6, ran wide",
+   "module": "corner",
+   "fn": "lapBars",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T2-6"
+    },
+    {
+     "cells": [
+      {
+       "lap": 6,
+       "tone": "off"
+      }
+     ]
+    }
+   ],
+   "expect": [
+    {
+     "lap": 1,
+     "value": "107",
+     "size": 0.9304347826086956,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 1: slowest 107 km/h"
+    },
+    {
+     "lap": 2,
+     "value": "110",
+     "size": 0.9565217391304348,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 2: slowest 110 km/h"
+    },
+    {
+     "lap": 3,
+     "value": "109",
+     "size": 0.9478260869565217,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 3: slowest 109 km/h"
+    },
+    {
+     "lap": 4,
+     "value": "113",
+     "size": 0.9826086956521739,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 4: slowest 113 km/h"
+    },
+    {
+     "lap": 5,
+     "value": "115",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 5: slowest 115 km/h"
+    },
+    {
+     "lap": 6,
+     "value": "105",
+     "size": 0.9130434782608695,
+     "bad": false,
+     "off": true,
+     "chosen": true,
+     "best": true,
+     "tip": "Lap 6: slowest 105 km/h, ran wide"
+    },
+    {
+     "lap": 7,
+     "value": "113",
+     "size": 0.9826086956521739,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 7: slowest 113 km/h"
+    },
+    {
+     "lap": 8,
+     "value": "114",
+     "size": 0.991304347826087,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 8: slowest 114 km/h"
+    },
+    {
+     "lap": 9,
+     "value": "108",
+     "size": 0.9391304347826087,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 9: slowest 108 km/h"
+    },
+    {
+     "lap": 10,
+     "value": "112",
+     "size": 0.9739130434782609,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 10: slowest 112 km/h"
+    },
+    {
+     "lap": 11,
+     "value": "114",
+     "size": 0.991304347826087,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 11: slowest 114 km/h"
+    },
+    {
+     "lap": 12,
+     "value": "107",
+     "size": 0.9304347826086956,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 12: slowest 107 km/h"
+    },
+    {
+     "lap": 13,
+     "value": "115",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 13: slowest 115 km/h"
+    },
+    {
+     "lap": 14,
+     "value": "112",
+     "size": 0.9739130434782609,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 14: slowest 112 km/h"
+    },
+    {
+     "lap": 15,
+     "value": "113",
+     "size": 0.9826086956521739,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 15: slowest 113 km/h"
+    },
+    {
+     "lap": 16,
+     "value": "109",
+     "size": 0.9478260869565217,
+     "bad": true,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 16: slowest 109 km/h, 0.6 s lost"
+    },
+    {
+     "lap": 17,
+     "value": "113",
+     "size": 0.9826086956521739,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 17: slowest 113 km/h"
+    }
+   ]
+  },
+  {
+   "name": "ticks T2-6",
+   "module": "corner",
+   "fn": "ticks",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T2-6"
+    }
+   ],
+   "expect": [
+    {
+     "x": -200,
+     "text": "200 m before"
+    },
+    {
+     "x": 0,
+     "text": "slowest point"
+    },
+    {
+     "x": 200,
+     "text": "200 m after"
+    }
+   ]
+  },
+  {
+   "name": "speedTicks T2-6",
+   "module": "corner",
+   "fn": "speedTicks",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T2-6"
+    }
+   ],
+   "expect": [
+    150,
+    200,
+    250
+   ]
+  },
+  {
+   "name": "reading T2-6 0",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T2-6"
+    },
+    0
+   ],
+   "expect": "393 m before the slowest point   Lap 6: 257 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "reading T2-6 7",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T2-6"
+    },
+    7
+   ],
+   "expect": "263 m before the slowest point   Lap 6: 259 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "reading T2-6 14",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T2-6"
+    },
+    14
+   ],
+   "expect": "134 m before the slowest point   Lap 6: 167 km/h, brake 56%, throttle 0%"
+  },
+  {
+   "name": "reading T2-6 21",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T2-6"
+    },
+    21
+   ],
+   "expect": "5 m before the slowest point   Lap 6: 106 km/h, brake 0%, throttle 8%"
+  },
+  {
+   "name": "reading T2-6 28",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T2-6"
+    },
+    28
+   ],
+   "expect": "125 m after the slowest point   Lap 6: 143 km/h, brake 0%, throttle 59%"
+  },
+  {
+   "name": "reading T2-6 35",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T2-6"
+    },
+    35
+   ],
+   "expect": "254 m after the slowest point   Lap 6: 170 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "reading T2-6 42",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T2-6"
+    },
+    42
+   ],
+   "expect": "384 m after the slowest point   Lap 6: 199 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "words T7-12",
+   "module": "corner",
+   "fn": "words",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-12"
+    },
+    null
+   ],
+   "expect": [
+    "Campus: lap 12",
+    "You had 119 km/h at the slowest point, against 119 on lap 6, your best. The lap ended in the pits, so its time is not compared."
+   ]
+  },
+  {
+   "name": "lapBars T7-12",
+   "module": "corner",
+   "fn": "lapBars",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-12"
+    },
+    null
+   ],
+   "expect": [
+    {
+     "lap": 1,
+     "value": "116",
+     "size": 0.9586776859504132,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 1: slowest 116 km/h"
+    },
+    {
+     "lap": 2,
+     "value": "98",
+     "size": 0.8099173553719008,
+     "bad": true,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 2: slowest 98 km/h, 1.9 s lost"
+    },
+    {
+     "lap": 3,
+     "value": "117",
+     "size": 0.9669421487603306,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 3: slowest 117 km/h"
+    },
+    {
+     "lap": 4,
+     "value": "118",
+     "size": 0.9752066115702479,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 4: slowest 118 km/h"
+    },
+    {
+     "lap": 5,
+     "value": "118",
+     "size": 0.9752066115702479,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 5: slowest 118 km/h"
+    },
+    {
+     "lap": 6,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": true,
+     "tip": "Lap 6: slowest 119 km/h"
+    },
+    {
+     "lap": 7,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 7: slowest 121 km/h"
+    },
+    {
+     "lap": 8,
+     "value": "75",
+     "size": 0.6198347107438017,
+     "bad": true,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 8: slowest 75 km/h, 2.1 s lost"
+    },
+    {
+     "lap": 9,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 9: slowest 121 km/h"
+    },
+    {
+     "lap": 10,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 10: slowest 119 km/h"
+    },
+    {
+     "lap": 11,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 11: slowest 119 km/h"
+    },
+    {
+     "lap": 12,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": false,
+     "chosen": true,
+     "best": false,
+     "tip": "Lap 12: slowest 119 km/h"
+    },
+    {
+     "lap": 13,
+     "value": "116",
+     "size": 0.9586776859504132,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 13: slowest 116 km/h"
+    },
+    {
+     "lap": 14,
+     "value": "118",
+     "size": 0.9752066115702479,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 14: slowest 118 km/h"
+    },
+    {
+     "lap": 15,
+     "value": "116",
+     "size": 0.9586776859504132,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 15: slowest 116 km/h"
+    },
+    {
+     "lap": 16,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 16: slowest 121 km/h"
+    },
+    {
+     "lap": 17,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 17: slowest 121 km/h"
+    }
+   ]
+  },
+  {
+   "name": "words T7-12, ran wide",
+   "module": "corner",
+   "fn": "words",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-12"
+    },
+    {
+     "cells": [
+      {
+       "lap": 12,
+       "tone": "off"
+      }
+     ]
+    }
+   ],
+   "expect": [
+    "Campus: you ran wide",
+    "You left the track here on lap 12. You had 119 km/h at the slowest point, against 119 on lap 6, your best. The lap ended in the pits, so its time is not compared."
+   ]
+  },
+  {
+   "name": "lapBars T7-12, ran wide",
+   "module": "corner",
+   "fn": "lapBars",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-12"
+    },
+    {
+     "cells": [
+      {
+       "lap": 12,
+       "tone": "off"
+      }
+     ]
+    }
+   ],
+   "expect": [
+    {
+     "lap": 1,
+     "value": "116",
+     "size": 0.9586776859504132,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 1: slowest 116 km/h"
+    },
+    {
+     "lap": 2,
+     "value": "98",
+     "size": 0.8099173553719008,
+     "bad": true,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 2: slowest 98 km/h, 1.9 s lost"
+    },
+    {
+     "lap": 3,
+     "value": "117",
+     "size": 0.9669421487603306,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 3: slowest 117 km/h"
+    },
+    {
+     "lap": 4,
+     "value": "118",
+     "size": 0.9752066115702479,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 4: slowest 118 km/h"
+    },
+    {
+     "lap": 5,
+     "value": "118",
+     "size": 0.9752066115702479,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 5: slowest 118 km/h"
+    },
+    {
+     "lap": 6,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": true,
+     "tip": "Lap 6: slowest 119 km/h"
+    },
+    {
+     "lap": 7,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 7: slowest 121 km/h"
+    },
+    {
+     "lap": 8,
+     "value": "75",
+     "size": 0.6198347107438017,
+     "bad": true,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 8: slowest 75 km/h, 2.1 s lost"
+    },
+    {
+     "lap": 9,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 9: slowest 121 km/h"
+    },
+    {
+     "lap": 10,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 10: slowest 119 km/h"
+    },
+    {
+     "lap": 11,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 11: slowest 119 km/h"
+    },
+    {
+     "lap": 12,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": true,
+     "chosen": true,
+     "best": false,
+     "tip": "Lap 12: slowest 119 km/h, ran wide"
+    },
+    {
+     "lap": 13,
+     "value": "116",
+     "size": 0.9586776859504132,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 13: slowest 116 km/h"
+    },
+    {
+     "lap": 14,
+     "value": "118",
+     "size": 0.9752066115702479,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 14: slowest 118 km/h"
+    },
+    {
+     "lap": 15,
+     "value": "116",
+     "size": 0.9586776859504132,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 15: slowest 116 km/h"
+    },
+    {
+     "lap": 16,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 16: slowest 121 km/h"
+    },
+    {
+     "lap": 17,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 17: slowest 121 km/h"
+    }
+   ]
+  },
+  {
+   "name": "ticks T7-12",
+   "module": "corner",
+   "fn": "ticks",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-12"
+    }
+   ],
+   "expect": [
+    {
+     "x": 0,
+     "text": "slowest point"
+    },
+    {
+     "x": 200,
+     "text": "200 m after"
+    },
+    {
+     "x": 400,
+     "text": "400 m after"
+    }
+   ]
+  },
+  {
+   "name": "speedTicks T7-12",
+   "module": "corner",
+   "fn": "speedTicks",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-12"
+    }
+   ],
+   "expect": [
+    125,
+    150,
+    175,
+    200
+   ]
+  },
+  {
+   "name": "reading T7-12 0",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-12"
+    },
+    0
+   ],
+   "expect": "194 m before the slowest point   Lap 12: 159 km/h, brake 0%, throttle 100%   Lap 6: 158 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "reading T7-12 6",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-12"
+    },
+    6
+   ],
+   "expect": "83 m before the slowest point   Lap 12: 176 km/h, brake 51%, throttle 0%   Lap 6: 171 km/h, brake 41%, throttle 0%"
+  },
+  {
+   "name": "reading T7-12 12",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-12"
+    },
+    12
+   ],
+   "expect": "28 m after the slowest point   Lap 12: 122 km/h, brake 0%, throttle 72%   Lap 6: 127 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "reading T7-12 18",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-12"
+    },
+    18
+   ],
+   "expect": "139 m after the slowest point   Lap 12: 164 km/h, brake 0%, throttle 100%   Lap 6: 167 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "reading T7-12 24",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-12"
+    },
+    24
+   ],
+   "expect": "249 m after the slowest point   Lap 12: 182 km/h, brake 0%, throttle 100%   Lap 6: 173 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "reading T7-12 30",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-12"
+    },
+    30
+   ],
+   "expect": "360 m after the slowest point   Lap 12: 197 km/h, brake 0%, throttle 100%   Lap 6: 193 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "reading T7-12 36",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-12"
+    },
+    36
+   ],
+   "expect": "472 m after the slowest point   Lap 12: 210 km/h, brake 0%, throttle 100%   Lap 6: 207 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "words T7-13",
+   "module": "corner",
+   "fn": "words",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-13"
+    },
+    null
+   ],
+   "expect": [
+    "Campus: lap 13",
+    "You had 116 km/h at the slowest point, against 119 on lap 6, your best. The lap started in the pits, so its time is not compared."
+   ]
+  },
+  {
+   "name": "lapBars T7-13",
+   "module": "corner",
+   "fn": "lapBars",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-13"
+    },
+    null
+   ],
+   "expect": [
+    {
+     "lap": 1,
+     "value": "116",
+     "size": 0.9586776859504132,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 1: slowest 116 km/h"
+    },
+    {
+     "lap": 2,
+     "value": "98",
+     "size": 0.8099173553719008,
+     "bad": true,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 2: slowest 98 km/h, 1.9 s lost"
+    },
+    {
+     "lap": 3,
+     "value": "117",
+     "size": 0.9669421487603306,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 3: slowest 117 km/h"
+    },
+    {
+     "lap": 4,
+     "value": "118",
+     "size": 0.9752066115702479,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 4: slowest 118 km/h"
+    },
+    {
+     "lap": 5,
+     "value": "118",
+     "size": 0.9752066115702479,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 5: slowest 118 km/h"
+    },
+    {
+     "lap": 6,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": true,
+     "tip": "Lap 6: slowest 119 km/h"
+    },
+    {
+     "lap": 7,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 7: slowest 121 km/h"
+    },
+    {
+     "lap": 8,
+     "value": "75",
+     "size": 0.6198347107438017,
+     "bad": true,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 8: slowest 75 km/h, 2.1 s lost"
+    },
+    {
+     "lap": 9,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 9: slowest 121 km/h"
+    },
+    {
+     "lap": 10,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 10: slowest 119 km/h"
+    },
+    {
+     "lap": 11,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 11: slowest 119 km/h"
+    },
+    {
+     "lap": 12,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 12: slowest 119 km/h"
+    },
+    {
+     "lap": 13,
+     "value": "116",
+     "size": 0.9586776859504132,
+     "bad": false,
+     "off": false,
+     "chosen": true,
+     "best": false,
+     "tip": "Lap 13: slowest 116 km/h"
+    },
+    {
+     "lap": 14,
+     "value": "118",
+     "size": 0.9752066115702479,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 14: slowest 118 km/h"
+    },
+    {
+     "lap": 15,
+     "value": "116",
+     "size": 0.9586776859504132,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 15: slowest 116 km/h"
+    },
+    {
+     "lap": 16,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 16: slowest 121 km/h"
+    },
+    {
+     "lap": 17,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 17: slowest 121 km/h"
+    }
+   ]
+  },
+  {
+   "name": "words T7-13, ran wide",
+   "module": "corner",
+   "fn": "words",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-13"
+    },
+    {
+     "cells": [
+      {
+       "lap": 13,
+       "tone": "off"
+      }
+     ]
+    }
+   ],
+   "expect": [
+    "Campus: you ran wide",
+    "You left the track here on lap 13. You had 116 km/h at the slowest point, against 119 on lap 6, your best. The lap started in the pits, so its time is not compared."
+   ]
+  },
+  {
+   "name": "lapBars T7-13, ran wide",
+   "module": "corner",
+   "fn": "lapBars",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-13"
+    },
+    {
+     "cells": [
+      {
+       "lap": 13,
+       "tone": "off"
+      }
+     ]
+    }
+   ],
+   "expect": [
+    {
+     "lap": 1,
+     "value": "116",
+     "size": 0.9586776859504132,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 1: slowest 116 km/h"
+    },
+    {
+     "lap": 2,
+     "value": "98",
+     "size": 0.8099173553719008,
+     "bad": true,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 2: slowest 98 km/h, 1.9 s lost"
+    },
+    {
+     "lap": 3,
+     "value": "117",
+     "size": 0.9669421487603306,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 3: slowest 117 km/h"
+    },
+    {
+     "lap": 4,
+     "value": "118",
+     "size": 0.9752066115702479,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 4: slowest 118 km/h"
+    },
+    {
+     "lap": 5,
+     "value": "118",
+     "size": 0.9752066115702479,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 5: slowest 118 km/h"
+    },
+    {
+     "lap": 6,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": true,
+     "tip": "Lap 6: slowest 119 km/h"
+    },
+    {
+     "lap": 7,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 7: slowest 121 km/h"
+    },
+    {
+     "lap": 8,
+     "value": "75",
+     "size": 0.6198347107438017,
+     "bad": true,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 8: slowest 75 km/h, 2.1 s lost"
+    },
+    {
+     "lap": 9,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 9: slowest 121 km/h"
+    },
+    {
+     "lap": 10,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 10: slowest 119 km/h"
+    },
+    {
+     "lap": 11,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 11: slowest 119 km/h"
+    },
+    {
+     "lap": 12,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 12: slowest 119 km/h"
+    },
+    {
+     "lap": 13,
+     "value": "116",
+     "size": 0.9586776859504132,
+     "bad": false,
+     "off": true,
+     "chosen": true,
+     "best": false,
+     "tip": "Lap 13: slowest 116 km/h, ran wide"
+    },
+    {
+     "lap": 14,
+     "value": "118",
+     "size": 0.9752066115702479,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 14: slowest 118 km/h"
+    },
+    {
+     "lap": 15,
+     "value": "116",
+     "size": 0.9586776859504132,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 15: slowest 116 km/h"
+    },
+    {
+     "lap": 16,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 16: slowest 121 km/h"
+    },
+    {
+     "lap": 17,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 17: slowest 121 km/h"
+    }
+   ]
+  },
+  {
+   "name": "ticks T7-13",
+   "module": "corner",
+   "fn": "ticks",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-13"
+    }
+   ],
+   "expect": [
+    {
+     "x": 0,
+     "text": "slowest point"
+    },
+    {
+     "x": 200,
+     "text": "200 m after"
+    },
+    {
+     "x": 400,
+     "text": "400 m after"
+    }
+   ]
+  },
+  {
+   "name": "speedTicks T7-13",
+   "module": "corner",
+   "fn": "speedTicks",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-13"
+    }
+   ],
+   "expect": [
+    125,
+    150,
+    175,
+    200
+   ]
+  },
+  {
+   "name": "reading T7-13 0",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-13"
+    },
+    0
+   ],
+   "expect": "194 m before the slowest point   Lap 13: 157 km/h, brake 0%, throttle 100%   Lap 6: 158 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "reading T7-13 6",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-13"
+    },
+    6
+   ],
+   "expect": "83 m before the slowest point   Lap 13: 174 km/h, brake 52%, throttle 0%   Lap 6: 171 km/h, brake 41%, throttle 0%"
+  },
+  {
+   "name": "reading T7-13 12",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-13"
+    },
+    12
+   ],
+   "expect": "28 m after the slowest point   Lap 13: 118 km/h, brake 0%, throttle 70%   Lap 6: 127 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "reading T7-13 18",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-13"
+    },
+    18
+   ],
+   "expect": "139 m after the slowest point   Lap 13: 163 km/h, brake 0%, throttle 100%   Lap 6: 167 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "reading T7-13 24",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-13"
+    },
+    24
+   ],
+   "expect": "249 m after the slowest point   Lap 13: 185 km/h, brake 0%, throttle 100%   Lap 6: 173 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "reading T7-13 30",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-13"
+    },
+    30
+   ],
+   "expect": "360 m after the slowest point   Lap 13: 199 km/h, brake 0%, throttle 100%   Lap 6: 193 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "reading T7-13 36",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-13"
+    },
+    36
+   ],
+   "expect": "472 m after the slowest point   Lap 13: 211 km/h, brake 0%, throttle 100%   Lap 6: 207 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "words T7-8",
+   "module": "corner",
+   "fn": "words",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-8"
+    },
+    null
+   ],
+   "expect": [
+    "Campus: you braked twice",
+    "On lap 8 you were on pace, then braked again and dropped to 75 km/h. It cost 2.1 seconds."
+   ]
+  },
+  {
+   "name": "lapBars T7-8",
+   "module": "corner",
+   "fn": "lapBars",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-8"
+    },
+    null
+   ],
+   "expect": [
+    {
+     "lap": 1,
+     "value": "116",
+     "size": 0.9586776859504132,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 1: slowest 116 km/h"
+    },
+    {
+     "lap": 2,
+     "value": "98",
+     "size": 0.8099173553719008,
+     "bad": true,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 2: slowest 98 km/h, 1.9 s lost"
+    },
+    {
+     "lap": 3,
+     "value": "117",
+     "size": 0.9669421487603306,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 3: slowest 117 km/h"
+    },
+    {
+     "lap": 4,
+     "value": "118",
+     "size": 0.9752066115702479,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 4: slowest 118 km/h"
+    },
+    {
+     "lap": 5,
+     "value": "118",
+     "size": 0.9752066115702479,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 5: slowest 118 km/h"
+    },
+    {
+     "lap": 6,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": true,
+     "tip": "Lap 6: slowest 119 km/h"
+    },
+    {
+     "lap": 7,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 7: slowest 121 km/h"
+    },
+    {
+     "lap": 8,
+     "value": "75",
+     "size": 0.6198347107438017,
+     "bad": true,
+     "off": false,
+     "chosen": true,
+     "best": false,
+     "tip": "Lap 8: slowest 75 km/h, 2.1 s lost"
+    },
+    {
+     "lap": 9,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 9: slowest 121 km/h"
+    },
+    {
+     "lap": 10,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 10: slowest 119 km/h"
+    },
+    {
+     "lap": 11,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 11: slowest 119 km/h"
+    },
+    {
+     "lap": 12,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 12: slowest 119 km/h"
+    },
+    {
+     "lap": 13,
+     "value": "116",
+     "size": 0.9586776859504132,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 13: slowest 116 km/h"
+    },
+    {
+     "lap": 14,
+     "value": "118",
+     "size": 0.9752066115702479,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 14: slowest 118 km/h"
+    },
+    {
+     "lap": 15,
+     "value": "116",
+     "size": 0.9586776859504132,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 15: slowest 116 km/h"
+    },
+    {
+     "lap": 16,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 16: slowest 121 km/h"
+    },
+    {
+     "lap": 17,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 17: slowest 121 km/h"
+    }
+   ]
+  },
+  {
+   "name": "words T7-8, ran wide",
+   "module": "corner",
+   "fn": "words",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-8"
+    },
+    {
+     "cells": [
+      {
+       "lap": 8,
+       "tone": "off"
+      }
+     ]
+    }
+   ],
+   "expect": [
+    "Campus: you braked twice",
+    "On lap 8 you were on pace, then braked again and dropped to 75 km/h. It cost 2.1 seconds."
+   ]
+  },
+  {
+   "name": "lapBars T7-8, ran wide",
+   "module": "corner",
+   "fn": "lapBars",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-8"
+    },
+    {
+     "cells": [
+      {
+       "lap": 8,
+       "tone": "off"
+      }
+     ]
+    }
+   ],
+   "expect": [
+    {
+     "lap": 1,
+     "value": "116",
+     "size": 0.9586776859504132,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 1: slowest 116 km/h"
+    },
+    {
+     "lap": 2,
+     "value": "98",
+     "size": 0.8099173553719008,
+     "bad": true,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 2: slowest 98 km/h, 1.9 s lost"
+    },
+    {
+     "lap": 3,
+     "value": "117",
+     "size": 0.9669421487603306,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 3: slowest 117 km/h"
+    },
+    {
+     "lap": 4,
+     "value": "118",
+     "size": 0.9752066115702479,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 4: slowest 118 km/h"
+    },
+    {
+     "lap": 5,
+     "value": "118",
+     "size": 0.9752066115702479,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 5: slowest 118 km/h"
+    },
+    {
+     "lap": 6,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": true,
+     "tip": "Lap 6: slowest 119 km/h"
+    },
+    {
+     "lap": 7,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 7: slowest 121 km/h"
+    },
+    {
+     "lap": 8,
+     "value": "75",
+     "size": 0.6198347107438017,
+     "bad": true,
+     "off": true,
+     "chosen": true,
+     "best": false,
+     "tip": "Lap 8: slowest 75 km/h, 2.1 s lost, ran wide"
+    },
+    {
+     "lap": 9,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 9: slowest 121 km/h"
+    },
+    {
+     "lap": 10,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 10: slowest 119 km/h"
+    },
+    {
+     "lap": 11,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 11: slowest 119 km/h"
+    },
+    {
+     "lap": 12,
+     "value": "119",
+     "size": 0.9834710743801653,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 12: slowest 119 km/h"
+    },
+    {
+     "lap": 13,
+     "value": "116",
+     "size": 0.9586776859504132,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 13: slowest 116 km/h"
+    },
+    {
+     "lap": 14,
+     "value": "118",
+     "size": 0.9752066115702479,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 14: slowest 118 km/h"
+    },
+    {
+     "lap": 15,
+     "value": "116",
+     "size": 0.9586776859504132,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 15: slowest 116 km/h"
+    },
+    {
+     "lap": 16,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 16: slowest 121 km/h"
+    },
+    {
+     "lap": 17,
+     "value": "121",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 17: slowest 121 km/h"
+    }
+   ]
+  },
+  {
+   "name": "ticks T7-8",
+   "module": "corner",
+   "fn": "ticks",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-8"
+    }
+   ],
+   "expect": [
+    {
+     "x": 0,
+     "text": "slowest point"
+    },
+    {
+     "x": 200,
+     "text": "200 m after"
+    },
+    {
+     "x": 400,
+     "text": "400 m after"
+    }
+   ]
+  },
+  {
+   "name": "speedTicks T7-8",
+   "module": "corner",
+   "fn": "speedTicks",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-8"
+    }
+   ],
+   "expect": [
+    100,
+    125,
+    150,
+    175,
+    200
+   ]
+  },
+  {
+   "name": "reading T7-8 0",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-8"
+    },
+    0
+   ],
+   "expect": "194 m before the slowest point   Lap 8: 157 km/h, brake 0%, throttle 100%   Lap 6: 158 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "reading T7-8 6",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-8"
+    },
+    6
+   ],
+   "expect": "83 m before the slowest point   Lap 8: 163 km/h, brake 44%, throttle 27%   Lap 6: 171 km/h, brake 41%, throttle 0%"
+  },
+  {
+   "name": "reading T7-8 12",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-8"
+    },
+    12
+   ],
+   "expect": "28 m after the slowest point   Lap 8: 117 km/h, brake 47%, throttle 0%   Lap 6: 127 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "reading T7-8 18",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-8"
+    },
+    18
+   ],
+   "expect": "139 m after the slowest point   Lap 8: 129 km/h, brake 0%, throttle 100%   Lap 6: 167 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "reading T7-8 24",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-8"
+    },
+    24
+   ],
+   "expect": "249 m after the slowest point   Lap 8: 161 km/h, brake 0%, throttle 100%   Lap 6: 173 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "reading T7-8 30",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-8"
+    },
+    30
+   ],
+   "expect": "360 m after the slowest point   Lap 8: 184 km/h, brake 0%, throttle 100%   Lap 6: 193 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "reading T7-8 36",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "T7-8"
+    },
+    36
+   ],
+   "expect": "472 m after the slowest point   Lap 8: 201 km/h, brake 0%, throttle 100%   Lap 6: 207 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "words to-T8-5",
+   "module": "corner",
+   "fn": "words",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "to-T8-5"
+    },
+    null
+   ],
+   "expect": [
+    "Run to Chicane: you came off the throttle",
+    "On lap 5 you were off full throttle for 355 metres, against 125 on lap 6, your best. You were 4 km/h slower on average. It cost 0.2 seconds."
+   ]
+  },
+  {
+   "name": "lapBars to-T8-5",
+   "module": "corner",
+   "fn": "lapBars",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "to-T8-5"
+    },
+    null
+   ],
+   "expect": [
+    {
+     "lap": 1,
+     "value": "221",
+     "size": 0.9866071428571429,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 1: slowest 221 km/h"
+    },
+    {
+     "lap": 2,
+     "value": "215",
+     "size": 0.9598214285714286,
+     "bad": true,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 2: slowest 215 km/h, 0.5 s lost"
+    },
+    {
+     "lap": 3,
+     "value": "223",
+     "size": 0.9955357142857143,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 3: slowest 223 km/h"
+    },
+    {
+     "lap": 4,
+     "value": "223",
+     "size": 0.9955357142857143,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 4: slowest 223 km/h"
+    },
+    {
+     "lap": 5,
+     "value": "223",
+     "size": 0.9955357142857143,
+     "bad": false,
+     "off": false,
+     "chosen": true,
+     "best": false,
+     "tip": "Lap 5: slowest 223 km/h"
+    },
+    {
+     "lap": 6,
+     "value": "221",
+     "size": 0.9866071428571429,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": true,
+     "tip": "Lap 6: slowest 221 km/h"
+    },
+    {
+     "lap": 7,
+     "value": "222",
+     "size": 0.9910714285714286,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 7: slowest 222 km/h"
+    },
+    {
+     "lap": 8,
+     "value": "215",
+     "size": 0.9598214285714286,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 8: slowest 215 km/h"
+    },
+    {
+     "lap": 9,
+     "value": "221",
+     "size": 0.9866071428571429,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 9: slowest 221 km/h"
+    },
+    {
+     "lap": 10,
+     "value": "221",
+     "size": 0.9866071428571429,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 10: slowest 221 km/h"
+    },
+    {
+     "lap": 11,
+     "value": "221",
+     "size": 0.9866071428571429,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 11: slowest 221 km/h"
+    },
+    {
+     "lap": 12,
+     "value": "222",
+     "size": 0.9910714285714286,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 12: slowest 222 km/h"
+    },
+    {
+     "lap": 13,
+     "value": "224",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 13: slowest 224 km/h"
+    },
+    {
+     "lap": 14,
+     "value": "222",
+     "size": 0.9910714285714286,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 14: slowest 222 km/h"
+    },
+    {
+     "lap": 15,
+     "value": "224",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 15: slowest 224 km/h"
+    },
+    {
+     "lap": 16,
+     "value": "221",
+     "size": 0.9866071428571429,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 16: slowest 221 km/h"
+    },
+    {
+     "lap": 17,
+     "value": "222",
+     "size": 0.9910714285714286,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 17: slowest 222 km/h"
+    }
+   ]
+  },
+  {
+   "name": "words to-T8-5, ran wide",
+   "module": "corner",
+   "fn": "words",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "to-T8-5"
+    },
+    {
+     "cells": [
+      {
+       "lap": 5,
+       "tone": "off"
+      }
+     ]
+    }
+   ],
+   "expect": [
+    "Run to Chicane: you came off the throttle",
+    "On lap 5 you were off full throttle for 355 metres, against 125 on lap 6, your best. You were 4 km/h slower on average. It cost 0.2 seconds."
+   ]
+  },
+  {
+   "name": "lapBars to-T8-5, ran wide",
+   "module": "corner",
+   "fn": "lapBars",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "to-T8-5"
+    },
+    {
+     "cells": [
+      {
+       "lap": 5,
+       "tone": "off"
+      }
+     ]
+    }
+   ],
+   "expect": [
+    {
+     "lap": 1,
+     "value": "221",
+     "size": 0.9866071428571429,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 1: slowest 221 km/h"
+    },
+    {
+     "lap": 2,
+     "value": "215",
+     "size": 0.9598214285714286,
+     "bad": true,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 2: slowest 215 km/h, 0.5 s lost"
+    },
+    {
+     "lap": 3,
+     "value": "223",
+     "size": 0.9955357142857143,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 3: slowest 223 km/h"
+    },
+    {
+     "lap": 4,
+     "value": "223",
+     "size": 0.9955357142857143,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 4: slowest 223 km/h"
+    },
+    {
+     "lap": 5,
+     "value": "223",
+     "size": 0.9955357142857143,
+     "bad": false,
+     "off": true,
+     "chosen": true,
+     "best": false,
+     "tip": "Lap 5: slowest 223 km/h, ran wide"
+    },
+    {
+     "lap": 6,
+     "value": "221",
+     "size": 0.9866071428571429,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": true,
+     "tip": "Lap 6: slowest 221 km/h"
+    },
+    {
+     "lap": 7,
+     "value": "222",
+     "size": 0.9910714285714286,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 7: slowest 222 km/h"
+    },
+    {
+     "lap": 8,
+     "value": "215",
+     "size": 0.9598214285714286,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 8: slowest 215 km/h"
+    },
+    {
+     "lap": 9,
+     "value": "221",
+     "size": 0.9866071428571429,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 9: slowest 221 km/h"
+    },
+    {
+     "lap": 10,
+     "value": "221",
+     "size": 0.9866071428571429,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 10: slowest 221 km/h"
+    },
+    {
+     "lap": 11,
+     "value": "221",
+     "size": 0.9866071428571429,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 11: slowest 221 km/h"
+    },
+    {
+     "lap": 12,
+     "value": "222",
+     "size": 0.9910714285714286,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 12: slowest 222 km/h"
+    },
+    {
+     "lap": 13,
+     "value": "224",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 13: slowest 224 km/h"
+    },
+    {
+     "lap": 14,
+     "value": "222",
+     "size": 0.9910714285714286,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 14: slowest 222 km/h"
+    },
+    {
+     "lap": 15,
+     "value": "224",
+     "size": 1.0,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 15: slowest 224 km/h"
+    },
+    {
+     "lap": 16,
+     "value": "221",
+     "size": 0.9866071428571429,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 16: slowest 221 km/h"
+    },
+    {
+     "lap": 17,
+     "value": "222",
+     "size": 0.9910714285714286,
+     "bad": false,
+     "off": false,
+     "chosen": false,
+     "best": false,
+     "tip": "Lap 17: slowest 222 km/h"
+    }
+   ]
+  },
+  {
+   "name": "ticks to-T8-5",
+   "module": "corner",
+   "fn": "ticks",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "to-T8-5"
+    }
+   ],
+   "expect": [
+    {
+     "x": 0,
+     "text": "start of the run"
+    },
+    {
+     "x": 200,
+     "text": "200 m"
+    },
+    {
+     "x": 400,
+     "text": "400 m"
+    },
+    {
+     "x": 600,
+     "text": "600 m"
+    },
+    {
+     "x": 800,
+     "text": "800 m"
+    }
+   ]
+  },
+  {
+   "name": "speedTicks to-T8-5",
+   "module": "corner",
+   "fn": "speedTicks",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "to-T8-5"
+    }
+   ],
+   "expect": [
+    220,
+    230,
+    240,
+    250
+   ]
+  },
+  {
+   "name": "reading to-T8-5 0",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "to-T8-5"
+    },
+    0
+   ],
+   "expect": "97 m before the run   Lap 5: 214 km/h, brake 0%, throttle 100%   Lap 6: 211 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "reading to-T8-5 10",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "to-T8-5"
+    },
+    10
+   ],
+   "expect": "88 m into the run   Lap 5: 230 km/h, brake 0%, throttle 100%   Lap 6: 228 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "reading to-T8-5 20",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "to-T8-5"
+    },
+    20
+   ],
+   "expect": "273 m into the run   Lap 5: 241 km/h, brake 0%, throttle 100%   Lap 6: 239 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "reading to-T8-5 30",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "to-T8-5"
+    },
+    30
+   ],
+   "expect": "457 m into the run   Lap 5: 241 km/h, brake 0%, throttle 72%   Lap 6: 246 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "reading to-T8-5 40",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "to-T8-5"
+    },
+    40
+   ],
+   "expect": "642 m into the run   Lap 5: 237 km/h, brake 0%, throttle 100%   Lap 6: 246 km/h, brake 0%, throttle 70%"
+  },
+  {
+   "name": "reading to-T8-5 50",
+   "module": "corner",
+   "fn": "reading",
+   "args": [
+    {
+     "$input": "studies",
+     "index": "to-T8-5"
+    },
+    50
+   ],
+   "expect": "827 m into the run   Lap 5: 245 km/h, brake 0%, throttle 100%   Lap 6: 250 km/h, brake 0%, throttle 100%"
+  },
+  {
+   "name": "ticks of nothing",
+   "module": "corner",
+   "fn": "ticks",
+   "args": [
+    {}
+   ],
+   "expect": []
+  },
+  {
+   "name": "speedTicks of nothing",
+   "module": "corner",
+   "fn": "speedTicks",
+   "args": [
+    {}
+   ],
+   "expect": []
+  }
+ ]
+}

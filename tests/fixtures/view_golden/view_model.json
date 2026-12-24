@@ -75,6 +75,7 @@
     "tyres": {
      "available": false,
      "stint_laps": 0,
+     "temps_age": "",
      "corners": [
       {
        "key": "LF",
@@ -129,6 +130,7 @@
    "expect": {
     "available": false,
     "stint_laps": 0,
+    "temps_age": "",
     "corners": [
      {
       "key": "LF",
@@ -278,6 +280,7 @@
     "tyres": {
      "available": true,
      "stint_laps": 5,
+     "temps_age": "",
      "corners": [
       {
        "key": "LF",
@@ -332,6 +335,7 @@
    "expect": {
     "available": true,
     "stint_laps": 5,
+    "temps_age": "",
     "corners": [
      {
       "key": "LF",
@@ -481,6 +485,7 @@
     "tyres": {
      "available": true,
      "stint_laps": 5,
+     "temps_age": "",
      "corners": [
       {
        "key": "LF",
@@ -535,6 +540,7 @@
    "expect": {
     "available": true,
     "stint_laps": 5,
+    "temps_age": "",
     "corners": [
      {
       "key": "LF",
@@ -684,6 +690,7 @@
     "tyres": {
      "available": true,
      "stint_laps": 5,
+     "temps_age": "",
      "corners": [
       {
        "key": "LF",
@@ -738,6 +745,7 @@
    "expect": {
     "available": true,
     "stint_laps": 5,
+    "temps_age": "",
     "corners": [
      {
       "key": "LF",

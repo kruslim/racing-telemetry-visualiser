@@ -8,70 +8,70 @@
 <link rel="stylesheet" href="/css/app.css">
 <link rel="stylesheet" href="/css/live.css">
 <link rel="stylesheet" href="/css/rtv.css">
+<link rel="stylesheet" href="/css/design.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='88'>&#127950;</text></svg>">
 </head>
 <body class="app rtv">
 
-
-
-
-<header class="topbar">
-  <span class="brand">RTV</span>
-  <nav class="screens" aria-label="Screens">
-    <a href="/" aria-current="page">Race</a>
-    <a href="/review/?screen=pitwall">Pitwall</a>
-    <a href="/review/">Debrief</a>
+<header class="bar">
+  <div class="names">
+    <div class="track" data-role="track">RTV</div>
+    <div class="race" data-role="race"></div>
+  </div>
+  <nav class="tabs" aria-label="Screens">
+    <a href="/" id="tab-race" aria-current="page">Race</a>
+    <a href="/review/" data-page="review">After the race</a>
   </nav>
-  <span class="spacer"></span>
-  <span class="context" data-role="race-context">&mdash;</span>
   <div class="tools">
-          <button id="radio-enable" class="btn primary">&#128264; Enable audio</button>
-          <button id="radio-master" class="btn">&#128266; Radio on</button>
-    <button id="diagnostics" class="btn quiet" aria-expanded="false" aria-controls="drawer">Diagnostics</button>
+    <button id="night" class="btn plain" type="button">Night</button>
+    <button id="more" class="btn plain" type="button">More</button>
   </div>
 </header>
-<p id="app-notice" hidden></p>
-    <div class="replay-bar race-replay" id="replay-bar" hidden>
-      <span class="k">replay</span>
-      <select id="replay-session" aria-label="recorded session to replay">
-        <option value="">loading sessions&hellip;</option>
-      </select>
-      <select id="replay-speed" aria-label="replay speed">
-        <option value="1">1&times;</option>
-        <option value="2">2&times;</option>
-        <option value="4" selected>4&times;</option>
-        <option value="8">8&times;</option>
-        <option value="0">max</option>
-      </select>
-      <button id="replay-start" class="primary">&#9654; Start</button>
-      <button id="replay-stop">&#9632; Stop</button>
-      <span class="sub" id="replay-progress">idle</span>
-    </div>
+<p class="notice" id="app-notice" role="status" hidden></p>
+<p class="notice" id="connection" role="status" hidden>Connection lost, trying again. The numbers are the last ones received.</p>
 
-<!-- RACE: what matters now ------------------------------------------------ -->
-<main class="screen" id="screen-race">
-  <div class="figures race-head" data-role="race-header"></div>
-  <div class="race-grid">
-    <div class="race-left">
-      <section class="next-action" data-role="next-action"></section>
-      <div class="race-cards" data-role="race-cards"></div>
-      <section class="card" data-role="watch-card">
-        <span class="kicker">Watch</span>
-        <div data-role="watch"></div>
-      </section>
-      <p class="race-note" data-role="field-note"></p>
-      <!-- 3. TIMING TOWER --------------------------------------------- -->
-      <section class="panel panel-tower" id="panel-tower">
-        <h2>Timing tower <button class="ghost" data-role="tower-toggle">&#9660; full field</button></h2>
-        <div class="tower-head">
-          <span class="pos">pos</span><span class="car">car</span>
-          <span class="gap">gap</span><span class="last">last lap</span><span class="status"></span>
-        </div>
-        <div class="tower-body" data-role="tower-body"></div>
-        <div class="meta" data-role="tower-note">&mdash;</div>
-      </section>
+<!-- RACE: one instruction, the facts beside it, and the race sheet -->
+<main class="page live" id="screen-race">
+  <div class="now-row">
+    <section class="board" id="board" aria-label="What to do now"></section>
+    <div class="beside" id="facts"></div>
+  </div>
+
+  <section class="start" id="start" aria-label="Replay or go live" hidden>
+    <div class="sheet-card">
+      <h2>Replay a race</h2>
+      <p class="quiet">The pit wall works as it would in the race.</p>
+      <select id="replay-session" aria-label="Race to replay"></select>
+      <div class="speeds" id="replay-speeds" role="group" aria-label="Replay speed"><span class="quiet">Speed</span></div>
+      <button id="replay-start" class="btn say" type="button">Start the replay</button>
+      <button id="replay-stop" class="btn" type="button" hidden>Stop the replay</button>
+      <progress id="replay-progress" max="1" value="0" aria-label="Replay progress" hidden></progress>
+      <p class="small quiet" id="replay-text"></p>
+    </div>
+    <div class="sheet-card">
+      <h2>Go live</h2>
+      <p class="quiet" id="live-text">Reads from iRacing while you drive on this computer.</p>
+      <button id="live-toggle" class="btn" type="button">Go live</button>
+    </div>
+  </section>
+
+  <div class="whole" id="whole">
+    <section id="sheet" aria-label="Race sheet"></section>
+    <aside class="side" id="side">
+      <div class="story-host" id="story"></div>
+      <div class="sheet-card ask">
+        <p class="small quiet" id="ask-note" role="status" hidden></p>
+        <label for="driver-text">Ask the pit wall</label>
+        <form id="ask-form">
+          <input id="driver-text" type="text" maxlength="500" autocomplete="off" placeholder="Where am I losing time?">
+          <button id="driver-send" class="btn say" type="submit">Ask</button>
+        </form>
+        <button id="driver-ptt" class="btn" type="button">Hold to talk</button>
+      </div>
+    </aside>
+  </div>
     <!-- 0. ONBOARD ---------------------------------------------------- -->
-    <section class="panel panel-onboard" id="panel-onboard">
+    <section class="panel panel-onboard" id="panel-onboard" hidden>
       <h2>Onboard <span class="sub" data-role="onboard-source">&mdash;</span>
         <button class="ghost" data-role="onboard-capture">&#9679; Start capture</button></h2>
       <div class="onboard-frame">
@@ -84,40 +84,21 @@
       <div class="meta" data-role="onboard-vlm">&mdash;</div>
       <div class="onboard-notes" data-role="onboard-notes"></div>
     </section>
-    </div>
-    <aside class="side" aria-label="Pitwall">
-      <div class="head">
-        <div class="row"><h2 class="card-title">Pitwall</h2>
-          <a class="link-btn" href="/review/?screen=pitwall">Why they said it &rarr;</a></div>
-        <div class="chips" data-role="agent-chips"></div>
-        <div class="muted" data-role="agents-off"></div>
-      </div>
-      <div class="working-list" data-role="working"></div>
-      <div class="on-air">
-        <span class="kicker">On air</span>
-        <div data-role="on-air-list"></div>
-      </div>
-        <div class="ask">
-          <input id="driver-text" type="text" placeholder="Ask the pitwall: fuel, tyres, lap times&hellip;" aria-label="driver message">
-          <button id="driver-send" class="btn primary">Ask</button>
-        </div>
-        <div class="ask-ptt" id="driver-ptt-row">
-          <button id="driver-ptt">&#127908; Hold to talk</button>
-          <span class="sub">your questions go to the agent that owns the topic</span>
-        </div>
-    </aside>
-  </div>
 </main>
 
-<!-- DIAGNOSTICS: the engineering panels ----------------------------------- -->
+<!-- opened from the sheet or a call -->
+<main class="page loop" id="screen-loop" hidden></main>
+<main class="page corner" id="screen-corner" hidden></main>
+
+<!-- DIAGNOSTICS: the engineering panels -->
 <aside class="drawer wide" id="drawer" hidden aria-label="Diagnostics">
   <div class="drawer-head">
     <div>
       <h2>Diagnostics</h2>
-      <p>How the pitwall is wired, the raw telemetry, the radio controls, the strategy detail and the event ticker. Not needed to race.</p>
+      <p>How the pit wall is wired, the raw telemetry, the radio controls, the strategy detail and the event ticker. Not needed to race.</p>
       <p><a href="/radio.html">Pitwall radio</a> (radio only, for a tablet) · <a href="/pitwall-test.html">self-test</a> · <a href="/docs">API docs</a></p>
     </div>
-    <button class="btn quiet" id="drawer-close">Close</button>
+    <button class="btn" id="drawer-close">Close</button>
   </div>
 <section id="live-view" class="diagnostics-live">
 
@@ -190,6 +171,16 @@
     </div>
 
     <div class="right-column">
+      <!-- 3. TIMING TOWER --------------------------------------------- -->
+      <section class="panel panel-tower" id="panel-tower">
+        <h2>Timing tower <button class="ghost" data-role="tower-toggle">&#9660; full field</button></h2>
+        <div class="tower-head">
+          <span class="pos">pos</span><span class="car">car</span>
+          <span class="gap">gap</span><span class="last">last lap</span><span class="status"></span>
+        </div>
+        <div class="tower-body" data-role="tower-body"></div>
+        <div class="meta" data-role="tower-note">&mdash;</div>
+      </section>
 
 
     <!-- 1. RADIO FEED ------------------------------------------------- -->
@@ -251,6 +242,7 @@
           <span class="sub" data-field="tyre-laps">&mdash;</span>
         </div>
         <div class="tyre-grid" data-role="tyre-grid"></div>
+        <p class="sub" data-field="tyre-age"></p>
       </section>
 
 

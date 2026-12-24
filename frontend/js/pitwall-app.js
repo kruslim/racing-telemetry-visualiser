@@ -1,7 +1,8 @@
 /**
- * The live pitwall: the Race screen of the December 2026 redesign on top (what
- * matters now: shared/race-model.js over the snapshot, the events and the call
- * strips), and the engineering panels below it in the Diagnostics drawer.
+ * The live page: one instruction and the race sheet (shared/board-model.js and
+ * sheet-model.js over the snapshot, the calls and `/sessions/{id}/race-sheet`), with
+ * "How this call was made" and one corner opening from it (views/screens.js), and the
+ * engineering panels in the Diagnostics drawer.
  *
  * Architecture, such as it is:
  *
@@ -20,7 +21,7 @@
  * split is the same one `audio-manager.js` / `speech.js` made in stage 4, for the
  * same reason.
  *
- * No storage APIs anywhere: mode, volume and mutes live in the URL, so a link is
+ * No storage APIs anywhere: colours, volume and mutes live in the URL, so a link is
  * shareable and a mute you cannot see cannot exist.
  */
 
@@ -28,7 +29,7 @@ import { RadioAudioManager } from './audio-manager.js';
 import { PushToTalk, RadioSpeaker } from './speech.js';
 import { DEFAULT_VOICES } from './radio-voices.js';
 
-import { NA, humanise } from './pitwall/format.js';
+import { humanise } from './pitwall/format.js';
 import {
   FuelHistory,
   GapTrendTracker,
@@ -51,8 +52,15 @@ import { Timeline } from './shared/timeline.js';
 import { RunsPanel } from './live/runs-panel.js';
 import { TelemetryStrip } from './live/telemetry-strip.js';
 import { OnboardPanel } from './live/onboard-panel.js';
-import { renderRace } from './live/race-screen.js';
+import { raceLabel } from './shared/after-model.js';
+import { board, cars, facts, offNote } from './shared/board-model.js';
 import { build as buildCalls, mergeLive } from './shared/call-model.js';
+import { FUEL, build as buildSheet, rounds, topics } from './shared/sheet-model.js';
+import { currentLap, header } from './shared/shell-model.js';
+import { renderBoard, renderFacts } from './views/board.js';
+import { button, wireMenu, wireNight } from './views/page.js';
+import { RaceSheet, RowStory } from './views/race-sheet.js';
+import { CornerScreen, LoopScreen } from './views/screens.js';
 
 const API = '/api/v1';
 /** The screen is redrawn at most this often, whatever the socket does. */
@@ -77,7 +85,7 @@ function saveSettings() {
   next.set('master', settings.master ? '1' : '0');
   if (settings.muted.size) next.set('muted', [...settings.muted].join(','));
   else next.delete('muted');
-  window.history.replaceState({}, '', `${window.location.pathname}?${next}`);
+  window.history.replaceState(window.history.state, '', `${window.location.pathname}?${next}`);
 }
 
 // --------------------------------------------------------------------------
@@ -115,15 +123,6 @@ const speaker = new RadioSpeaker({
   onNotice: (text) => notice(text),
 });
 
-const manager = new RadioAudioManager({
-  speaker,
-  volume: settings.volume,
-  onChange: (snapshot) => radioPanel.setSpeaking(snapshot),
-});
-manager.setMasterMuted(!settings.master);
-settings.muted.forEach((agent) => manager.setAgentMuted(agent, true));
-setInterval(() => manager.tick(), 500);
-
 const trends = new GapTrendTracker();
 const warnings = new TowerWarnings();
 const fuelHistory = new FuelHistory();
@@ -131,6 +130,12 @@ const fuelHistory = new FuelHistory();
 /** The three live feeds the call strips are built from (mergeLive), and how many to keep. */
 const FEED_LIMIT = { activity: 4000, events: 500, radio: 500 };
 const CALLS_MS = 500;
+/** A finished lap reaches the store a moment after the line, so the sheet is asked for again. */
+const SHEET_WAITS_MS = [1000, 2000, 4000, 8000];
+/** Events that change the fuel row between two laps. */
+const SHEET_EVENTS = ['plan_revised', 'pit_entry', 'pit_exit', 'session_checkered'];
+/** Replay speeds; 0 is as fast as it goes. */
+const SPEEDS = [[1, '1x'], [2, '2x'], [4, '4x'], [8, '8x'], [0, 'Fastest']];
 
 const app = {
   feeds: { activity: [], events: [], radio: [] },
@@ -138,6 +143,17 @@ const app = {
   callsDirty: false,
   callsAt: 0,
   state: null,
+  sheetData: null, // GET /sessions/{id}/race-sheet
+  sheetFor: null, // {session, lap} it was last asked for
+  speakingId: null,
+  screen: 'race',
+  primed: false, // the browser lets this page make a sound
+  speed: 2,
+  startOpen: false,
+  unheard: '',
+  pickedLap: undefined, // the lap on which the driver chose a row
+  cell: null, // {row, lap} last chosen on the sheet
+  topic: '',
   dirty: false,
   socket: null,
   socketOpen: false,
@@ -152,6 +168,19 @@ const app = {
   framesPerS: null,
   eventsSeen: 0,
 };
+
+const manager = new RadioAudioManager({
+  speaker,
+  volume: settings.volume,
+  onChange: (snapshot) => {
+    radioPanel.setSpeaking(snapshot);
+    app.speakingId = snapshot.speaking?.message_id ?? null;
+    app.dirty = true;
+  },
+});
+manager.setMasterMuted(!settings.master);
+settings.muted.forEach((agent) => manager.setAgentMuted(agent, true));
+setInterval(() => manager.tick(), 500);
 
 // --------------------------------------------------------------------------
 // the socket
@@ -172,6 +201,7 @@ function connect() {
     renderNow();
   };
   app.socket.onclose = () => {
+    if (app.state) $('connection').hidden = false;
     app.socketOpen = false;
     app.socketDetail = 'reconnecting';
     renderNow();
@@ -208,6 +238,7 @@ function onState(state) {
     app.lastPulse = now;
   }
   if (state) app.lastTick = state.tick;
+  $('connection').hidden = true;
   if (state && Number.isFinite(state.session_time)) timeline.setNow(state.session_time);
   app.state = state;
   trends.update(state);
@@ -242,6 +273,7 @@ function onEvent(event) {
   tickerPanel.push(eventLine(event));
   flow.pulse({ from: 'detectors', to: 'bus' });
   app.eventsSeen += 1;
+  if (SHEET_EVENTS.includes(event.event_type) && app.sheetFor) askSheet(SHEET_WAITS_MS[0]);
   timeline.addItem('events', {
     t0: event.session_time,
     label: `${event.key || event.event_type} · lap ${event.lap ?? '—'}`,
@@ -306,26 +338,231 @@ function render() {
   renderRaceScreen(state);
 }
 
-/** The Race screen. The call strips are rebuilt at most twice a second. */
+/** The Race screen. The calls and the sheet are rebuilt at most twice a second. */
 function renderRaceScreen(state) {
   const now = performance.now();
   if (app.callsDirty && now - app.callsAt > CALLS_MS) {
     app.calls = buildCalls(mergeLive(app.feeds.activity, app.feeds.events, app.feeds.radio));
     app.callsDirty = false;
     app.callsAt = now;
+    app.sheet = null;
   } else if (app.callsDirty) {
     app.dirty = true; // come back on the next tick for the rebuild
   }
-  const events = [...app.feeds.events].sort((a, b) => (b.session_time || 0) - (a.session_time || 0));
-  renderRace({
-    state,
-    events,
-    calls: app.calls,
-    status: app.status,
-    now: Number.isFinite(state.session_time) ? state.session_time : null,
-  });
+  followSheet(state);
+  app.sheet ??= buildSheet(app.sheetData, app.calls, currentLap(state));
   $('panel-tower').hidden = !(state.capabilities && state.capabilities.standings);
+  const [track, race] = header(state, app.sheetData);
+  setText(document.querySelector('[data-role="track"]'), track);
+  setText(document.querySelector('[data-role="race"]'), race);
+
+  const view = board(app.sheetData, state, app.calls, app.sheet, {
+    now: state.session_time, speakingId: app.speakingId,
+  });
+  const empty = view.kind === 'empty';
+  if (empty) starting(view);
+  renderBoard($('board'), view, openCall);
+  $('facts').hidden = empty;
+  $('whole').hidden = empty;
+  $('start').hidden = !(empty || app.startOpen);
+  if (empty) return;
+  renderFacts($('facts'), facts(app.sheetData, state), cars(state, (idx) => trends.trend(idx)));
+  sheetView.setSheet(app.sheet);
+  followInstruction(view);
+  showStory();
+  const note = app.unheard || offNote(app.status);
+  setText($('ask-note'), note);
+  $('ask-note').hidden = !note;
+  if (app.screen === 'loop') loopScreen.follow(source());
 }
+
+/** The empty page while something is already on its way. */
+function starting(view) {
+  if (app.health?.live?.running) {
+    view.head = 'Waiting for iRacing';
+    view.sub = 'The race shows up here once you are in the car.';
+  } else if (app.replay?.running) {
+    view.head = 'Starting the replay';
+    view.sub = '';
+  }
+}
+
+// --------------------------------------------------------------------------
+// the race sheet
+// --------------------------------------------------------------------------
+const story = new RowStory({ onCall: openCall });
+const sheetView = new RaceSheet($('sheet'), {
+  onRow: (id, lap) => {
+    app.pickedLap = app.sheet.lap;
+    app.cell = lap ? { row: id, lap } : null;
+    showStory();
+  },
+  onLap: null,
+});
+sheetView.attach(story, $('story'));
+
+let sheetTimer = null;
+let sheetTry = 0;
+let sheetAsked = null;
+
+function askSheet(wait) {
+  clearTimeout(sheetTimer);
+  sheetTimer = setTimeout(loadSheet, wait);
+}
+
+/** Ask for a new sheet when the session or the lap changes. */
+function followSheet(state) {
+  const session = state.session?.session_id;
+  if (!session) return;
+  const lap = currentLap(state);
+  const was = app.sheetFor;
+  if (was && was.session === session && was.lap === lap) return;
+  if (was?.session !== session) app.sheetData = null;
+  app.sheet = null;
+  app.sheetFor = { session, lap };
+  sheetTry = 0;
+  askSheet(0);
+}
+
+/**
+ * One request at a time: in a fast replay the next lap can start before the answer is here,
+ * and an answer that is a lap behind is still better than none.
+ */
+async function loadSheet() {
+  const asked = app.sheetFor;
+  if (!asked || sheetAsked === asked.session) return;
+  sheetAsked = asked.session;
+  let data = null;
+  try {
+    data = await getJson(`/sessions/${encodeURIComponent(asked.session)}/race-sheet`);
+  } catch (_) {
+    /* no lap is stored yet: ask again below */
+  }
+  if (sheetAsked === asked.session) sheetAsked = null;
+  if (app.sheetFor?.session !== asked.session) return;
+  if (data) {
+    app.sheetData = data;
+    app.sheet = null;
+    app.dirty = true;
+  }
+  if (app.sheetFor !== asked) {
+    askSheet(0); // the lap moved on
+    return;
+  }
+  const done = (data?.laps || []).filter((r) => r.time_s).map((r) => r.lap);
+  const last = asked.lap ? asked.lap - 1 : 0;
+  if ((!data || (last >= 1 && !done.includes(last))) && sheetTry < SHEET_WAITS_MS.length) {
+    askSheet(SHEET_WAITS_MS[sheetTry]);
+    sheetTry += 1;
+  }
+}
+
+/** Choose the row the instruction is about, unless the driver chose one this lap. */
+function followInstruction(view) {
+  const topic = `${view.kind} ${view.head}`;
+  if (topic === app.topic) return;
+  app.topic = topic;
+  if (app.sheet.lap === app.pickedLap) return;
+  let subject = view.kind === 'stop' ? FUEL : null;
+  if (view.kind === 'driving') {
+    subject = topics(app.sheetData || {}, app.calls).find((t) => t.call.id === view.callId)?.subject;
+  }
+  if (subject && sheetView.row(subject)) {
+    sheetView.select(subject);
+    app.cell = null;
+  }
+}
+
+function showStory() {
+  const row = sheetView.row();
+  story.setStory(row, row ? rounds(app.sheetData, app.calls, row.id, app.sheet.lap) : []);
+  cornerButton.hidden = !row || !['corner', 'run'].includes(row.kind);
+}
+const cornerButton = button('Look at this part of the track', 'btn', () => {
+  const row = sheetView.row();
+  if (row) go({ screen: 'corner', segment: row.id, lap: app.cell?.row === row.id ? app.cell.lap : null });
+});
+story.foot.append(cornerButton);
+
+// --------------------------------------------------------------------------
+// the screens that open from this one
+// --------------------------------------------------------------------------
+async function getJson(path) {
+  const response = await fetch(`${API}${path}`);
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.detail || `The server answered ${response.status}.`);
+  return body;
+}
+
+/** Where the calls on this page come from (views/screens.js). */
+function source() {
+  return {
+    sessionId: app.sheetFor?.session ?? null,
+    runId: app.sheetData?.run_id ?? null,
+    sheet: app.sheetData,
+    calls: app.calls,
+    lap: currentLap(app.state || {}),
+  };
+}
+
+const back = () => button('Back', 'btn', () => window.history.back());
+const loopScreen = new LoopScreen($('screen-loop'), {
+  getJson,
+  tools: () => {
+    const { sessionId, runId } = source();
+    const out = [back()];
+    if (runId) {
+      out.unshift(button('Every technical detail', 'btn plain', () => {
+        window.location.href = reviewUrl({ screen: 'calls', session: sessionId, run: runId });
+      }));
+    }
+    return out;
+  },
+});
+const cornerScreen = new CornerScreen($('screen-corner'), {
+  getJson,
+  tools: () => [back()],
+  onLap: (segment, lap) => {
+    const to = { screen: 'corner', segment, lap };
+    window.history.replaceState(to, '');
+    cornerScreen.show(source(), segment, lap);
+  },
+});
+
+function reviewUrl(query) {
+  const url = new URLSearchParams(query);
+  if (document.documentElement.classList.contains('night')) url.set('night', '1');
+  return `/review/?${url}`;
+}
+
+/** Open a screen on top of this one; the browser's own Back closes it again. */
+function go(to) {
+  window.history.pushState(to, '');
+  show(to);
+}
+
+function openCall(id) {
+  const call = app.calls.find((c) => c.id === id);
+  if (call) go({ screen: 'loop', eventKey: call.eventKey, sessionTime: call.sessionTime });
+}
+
+function show(to) {
+  const wanted = to?.screen || 'race';
+  let call = null;
+  if (wanted === 'loop') {
+    call = app.calls.find((c) => c.eventKey === to.eventKey && c.sessionTime === to.sessionTime);
+  }
+  app.screen = (wanted === 'loop' && !call) || (wanted === 'corner' && !app.sheetData) ? 'race' : wanted;
+  for (const name of ['race', 'loop', 'corner']) $(`screen-${name}`).hidden = name !== app.screen;
+  if (app.screen === 'loop') loopScreen.show(call, source());
+  if (app.screen === 'corner') cornerScreen.show(source(), to.segment, to.lap);
+  if (app.screen !== 'race') window.scrollTo(0, 0);
+}
+window.addEventListener('popstate', (event) => show(event.state));
+$('tab-race').addEventListener('click', (event) => {
+  event.preventDefault();
+  if (app.screen !== 'race') go({ screen: 'race' });
+});
 
 function renderActivity() {
   if (!app.activityDirty) return;
@@ -433,67 +670,51 @@ async function loadSessions() {
   const select = $('replay-session');
   let sessions = [];
   try {
-    const response = await fetch(`${API}/sessions?limit=50`);
-    const body = await response.json();
-    sessions = (body && body.sessions) || [];
+    sessions = (await getJson('/sessions?limit=50')).sessions || [];
   } catch (_) {
     sessions = [];
   }
   const keep = select.value;
   clear(select);
   if (!sessions.length) {
-    const option = el('option', '', 'no recorded sessions: import an .ibt first');
+    const option = el('option', '', 'No recorded races yet');
     option.value = '';
     select.append(option);
-    return;
   }
   for (const session of sessions) {
-    const when = (session.started_at || session.created_at || '').slice(0, 16).replace('T', ' ');
-    const label = [session.label, session.track_name || session.track_id, session.kind, when]
-      .filter(Boolean)
-      .join(' · ');
-    const option = el('option', '', label || NA);
+    const option = el('option', '', raceLabel(session));
     option.value = session.session_id;
     select.append(option);
   }
   if (keep && sessions.some((s) => s.session_id === keep)) select.value = keep;
+  renderStart();
 }
 
 // --------------------------------------------------------------------------
-// replay controls (and the demo)
+// replay a race, or go live
 // --------------------------------------------------------------------------
 async function startReplay(sessionId) {
   if (!sessionId) {
-    notice('Pick a recorded session to replay (import an .ibt first).');
+    notice('There is no recorded race to replay. Import one under After the race.');
     return;
   }
-  const speed = Number($('replay-speed').value) || 1;
   try {
     const response = await fetch(`${API}/replay/start`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ session_id: sessionId, speed }),
+      body: JSON.stringify({ session_id: sessionId, speed: app.speed }),
     });
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
-      notice(`replay refused: ${body.detail || response.status}`);
+      notice(`The replay did not start: ${body.detail || response.status}`);
       return;
     }
     resetDerived();
     await poll();
-    // Say why the radio column will stay empty, rather than letting a quiet
-    // channel read as a broken one. Nothing here plays canned calls: a scripted
-    // line drawn as an agent's call would be the ungrounded claim this codebase
-    // refuses everywhere else.
-    const live = app.status && app.status.available && app.status.enabled !== false;
-    notice(
-      live
-        ? ''
-        : 'Agents are not mounted (RTV_PITWALL_AGENTS + KIMI_CODE_API_KEY), so the ' +
-          'agents and the radio stay idle. Telemetry, the engine and the detectors are live.'
-    );
+    app.startOpen = false;
+    notice('');
   } catch (error) {
-    notice('could not reach the replay API');
+    notice('The replay did not start: the server cannot be reached.');
   }
 }
 
@@ -526,36 +747,68 @@ function resetDerived() {
   app.callsDirty = true;
 }
 
-function wireReplay() {
+async function toggleLive() {
+  const running = Boolean(app.health?.live?.running);
+  try {
+    const response = await fetch(running ? `${API}/live/stop` : `${API}/live/start`, {
+      method: 'POST',
+    });
+    const body = await response.json().catch(() => ({}));
+    notice(response.ok ? '' : body.detail || 'Going live did not work.');
+  } catch (_) {
+    notice('The server cannot be reached.');
+  }
+  await poll();
+}
+
+function wireStart() {
+  for (const [speed, text] of SPEEDS) {
+    const pick = button(text, 'btn plain', () => {
+      app.speed = speed;
+      renderStart();
+    });
+    pick.dataset.speed = String(speed);
+    pick.setAttribute('aria-label', `Replay speed ${text}`);
+    $('replay-speeds').append(pick);
+  }
   $('replay-start').onclick = () => {
-    speaker.prime();
+    prime();
     startReplay($('replay-session').value.trim());
   };
   $('replay-stop').onclick = () => stopReplay();
-  $('replay-speed').onchange = () => {
-    if (app.replay && app.replay.running) notice('speed applies to the next replay');
+  $('live-toggle').onclick = () => {
+    prime();
+    toggleLive();
   };
 }
 
-function renderReplayBar() {
-  const replay = app.replay;
-  const live = app.health && app.health.live;
-  // The controls exist when a replay is running, and when nothing else is
-  // feeding the engine -- which is the same state the demo is started from.
-  const relevant = !!(replay && replay.running) || !(live && live.running);
-  $('replay-bar').hidden = !relevant;
-  $('replay-stop').disabled = !(replay && replay.running);
-  $('replay-start').disabled = !!(replay && replay.running) || !!(live && live.running);
-  setText(
-    $('replay-progress'),
-    replay && replay.running
-      ? `${replay.session_id} · ${replay.speed || 'max'}× · ${replay.frames}${replay.total ? `/${replay.total}` : ''} frames`
-      : replay && replay.finished
-        ? `finished · ${replay.frames} frames`
-        : live && live.running
-          ? `live poller running (${live.state})`
-          : 'idle'
-  );
+function renderStart() {
+  const replay = app.replay || {};
+  const live = app.health?.live || {};
+  const running = Boolean(replay.running);
+  const ready = Boolean($('replay-session').value) && !live.running && !running;
+  $('replay-session').disabled = !ready;
+  for (const b of $('replay-speeds').querySelectorAll('button')) {
+    b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === app.speed));
+    b.disabled = !ready;
+  }
+  $('replay-start').hidden = running;
+  $('replay-start').disabled = !ready;
+  $('replay-stop').hidden = !running;
+  const { frames = 0, total = 0 } = replay;
+  $('replay-progress').hidden = !(running && total);
+  $('replay-progress').value = total ? frames / total : 0;
+  let text = '';
+  if (running && total) text = `${Math.round((frames / total) * 100)}% of the race replayed`;
+  else if (replay.error) text = `The replay failed: ${replay.error}`;
+  else if (replay.finished) text = 'The replay is finished.';
+  setText($('replay-text'), text);
+  setText($('live-toggle'), live.running ? 'Stop' : 'Go live');
+  $('live-toggle').disabled = running;
+  let state = 'Reads from iRacing while you drive on this computer.';
+  if (live.running) state = live.state === 'connected' ? 'Reading from iRacing.' : 'Waiting for iRacing.';
+  else if (running) state = 'Stop the replay first.';
+  setText($('live-text'), state);
 }
 
 // --------------------------------------------------------------------------
@@ -571,7 +824,8 @@ async function sendDriverMessage(text, source) {
       body: JSON.stringify({ text: trimmed, source: source || 'text' }),
     });
     if (response.ok) {
-      notice('');
+      app.unheard = '';
+      renderNow();
       return;
     }
     const body = await response.json().catch(() => ({}));
@@ -590,9 +844,10 @@ async function sendDriverMessage(text, source) {
       },
       { action: 'not sent', reason: String(response.status) }
     );
-    notice(body.detail || 'The pitwall agent layer is not mounted, so nobody heard that.');
+    app.unheard = `Nobody heard \u201c${trimmed}\u201d: the pit wall is not running.`;
+    renderNow();
   } catch (error) {
-    notice('could not reach the pitwall');
+    notice('Your question was not sent: the server cannot be reached.');
   }
 }
 
@@ -602,52 +857,52 @@ function wireDriverInput() {
     sendDriverMessage(field.value, 'text');
     field.value = '';
   };
-  $('driver-send').onclick = send;
-  field.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') send();
+  $('ask-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    send();
   });
 
-  const button = $('driver-ptt');
+  const talk = $('driver-ptt');
   const ptt = new PushToTalk({
     onResult: (text) => sendDriverMessage(text, 'voice'),
     onState: (state, detail) => {
-      button.classList.toggle('listening', state === 'listening');
-      setText(button, state === 'listening' ? '🎙 listening…' : '🎙 Hold to talk');
-      if (state === 'error') notice(`microphone: ${detail}`);
+      talk.classList.toggle('listening', state === 'listening');
+      setText(talk, state === 'listening' ? 'Listening' : 'Hold to talk');
+      if (state === 'error') notice(`The microphone did not work: ${detail}`);
     },
   });
   if (!ptt.supported) {
     // No recognition API in this browser: hide the control rather than offer one
     // that cannot work. The text box is always there.
-    $('driver-ptt-row').hidden = true;
+    talk.hidden = true;
     return;
   }
   const start = (event) => {
     event.preventDefault();
     ptt.start();
   };
-  button.addEventListener('mousedown', start);
-  button.addEventListener('touchstart', start, { passive: false });
+  talk.addEventListener('mousedown', start);
+  talk.addEventListener('touchstart', start, { passive: false });
   ['mouseup', 'mouseleave', 'touchend'].forEach((type) =>
-    button.addEventListener(type, () => ptt.stop())
+    talk.addEventListener(type, () => ptt.stop())
   );
 }
 
 // --------------------------------------------------------------------------
-// radio controls (mutes + master volume live in the feed column)
+// radio controls (mutes and volume are in Diagnostics, on and off in the More menu)
 // --------------------------------------------------------------------------
 function buildMutes() {
   const host = $('radio-mutes');
   clear(host);
   AGENTS.forEach((agent) => {
-    const button = el('button', `mute agent-${agent}`);
-    button.dataset.agent = agent;
+    const mute = el('button', `mute agent-${agent}`);
+    mute.dataset.agent = agent;
     const sync = () => {
       const muted = manager.mutedAgents().includes(agent);
-      button.classList.toggle('off', muted);
-      setText(button, `${muted ? '🔇' : '🔊'} ${agentLabel(agent)}`);
+      mute.classList.toggle('off', muted);
+      setText(mute, `${agentLabel(agent)}: ${muted ? 'muted' : 'on'}`);
     };
-    button.onclick = () => {
+    mute.onclick = () => {
       const muted = manager.mutedAgents().includes(agent);
       manager.setAgentMuted(agent, !muted);
       if (muted) settings.muted.delete(agent);
@@ -656,7 +911,7 @@ function buildMutes() {
       sync();
     };
     sync();
-    host.append(button);
+    host.append(mute);
   });
 }
 
@@ -672,25 +927,24 @@ function wireRadioControls() {
   };
   syncVolume();
 
-  const master = $('radio-master');
-  const syncMaster = () => {
-    setText(master, settings.master ? '🔊 Radio on' : '🔇 Radio muted');
-    master.classList.toggle('off', !settings.master);
-  };
-  master.onclick = () => {
-    settings.master = !settings.master;
-    manager.setMasterMuted(!settings.master);
-    saveSettings();
-    syncMaster();
-  };
-  syncMaster();
+}
 
-  $('radio-enable').onclick = () => {
-    speaker.prime();
-    $('radio-enable').hidden = true;
-    const engine = speaker.describe();
-    notice(engine.webSpeech ? '' : 'This browser has no Web Speech API; radio is shown, not spoken.');
-  };
+/** Browsers only make a sound after a tap, so this runs in the handler of one. */
+function prime() {
+  speaker.prime();
+  app.primed = true;
+  if (!speaker.describe().webSpeech) {
+    notice('This browser cannot speak, so the calls are only shown.');
+  }
+}
+
+const speaking = () => settings.master && app.primed;
+
+function toggleSpeech() {
+  settings.master = !speaking();
+  if (settings.master) prime();
+  manager.setMasterMuted(!settings.master);
+  saveSettings();
 }
 
 // --------------------------------------------------------------------------
@@ -698,7 +952,7 @@ function wireRadioControls() {
 // --------------------------------------------------------------------------
 async function poll() {
   await Promise.all([pollHealth(), pollStatus()]);
-  renderReplayBar();
+  renderStart();
   renderNow();
 }
 
@@ -798,24 +1052,51 @@ function clamp01(value) {
 // --------------------------------------------------------------------------
 wireRadioControls();
 wireDriverInput();
-$('diagnostics').onclick = () => {
-  const open = $('drawer').hidden;
-  $('drawer').hidden = !open;
-  $('diagnostics').setAttribute('aria-expanded', String(open));
-  if (open) renderNow();
-};
+wireMenu($('more'), () => [
+  {
+    text: 'Replay or go live',
+    checked: !$('start').hidden,
+    run: () => {
+      app.startOpen = $('start').hidden;
+      if (app.screen !== 'race') go({ screen: 'race' });
+      renderNow();
+      if (app.startOpen) $('start').scrollIntoView({ block: 'nearest' });
+    },
+  },
+  { text: 'Speak calls aloud', checked: speaking(), run: toggleSpeech },
+  {
+    text: 'Onboard camera',
+    checked: !$('panel-onboard').hidden,
+    run: () => {
+      $('panel-onboard').hidden = !$('panel-onboard').hidden;
+      if (!$('panel-onboard').hidden) $('panel-onboard').scrollIntoView({ block: 'nearest' });
+    },
+  },
+  null,
+  { text: 'Every call', run: () => { window.location.href = reviewUrl({ screen: 'calls' }); } },
+  {
+    text: 'Diagnostics',
+    run: () => {
+      $('drawer').hidden = false;
+      $('drawer-close').focus();
+      renderNow();
+    },
+  },
+]);
+wireNight($('night'), () => renderNow());
 $('drawer-close').onclick = () => {
   $('drawer').hidden = true;
-  $('diagnostics').setAttribute('aria-expanded', 'false');
+  $('more').focus();
 };
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !$('drawer').hidden) $('drawer-close').click();
 });
-wireReplay();
+wireStart();
 buildMutes();
 strategyPanel.renderRecommendation(null);
 radioPanel.setSpeaking(manager.snapshot());
 saveSettings();
+window.history.replaceState(null, '');
 loadVoices();
 loadSessions();
 seedHistory();

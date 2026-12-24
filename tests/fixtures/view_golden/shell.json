@@ -1,0 +1,351 @@
+{
+ "module": "shell",
+ "cases": [
+  {
+   "name": "recorded",
+   "module": "shell",
+   "fn": "recorded",
+   "args": [
+    {
+     "$input": "race_sheet"
+    }
+   ],
+   "expect": [
+    "Circuit de Spa-Francorchamps",
+    "Audi R8 LMS EVO II GT3, 17 recorded laps"
+   ]
+  },
+  {
+   "name": "recorded nothing",
+   "module": "shell",
+   "fn": "recorded",
+   "args": [
+    null
+   ],
+   "expect": [
+    "RTV",
+    ""
+   ]
+  },
+  {
+   "name": "shell header recorded",
+   "module": "shell",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "recorded"
+    },
+    {
+     "$input": "race_sheet"
+    }
+   ],
+   "expect": [
+    "Circuit de Spa-Francorchamps",
+    "Audi R8 LMS EVO II GT3, race replay, lap 12 of 17"
+   ]
+  },
+  {
+   "name": "shell header recorded, live",
+   "module": "shell",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "recorded"
+    },
+    {
+     "$input": "sheet_live"
+    }
+   ],
+   "expect": [
+    "Circuit de Spa-Francorchamps",
+    "Audi R8 LMS EVO II GT3, race replay, lap 12 of 17"
+   ]
+  },
+  {
+   "name": "shell header recorded, no sheet",
+   "module": "shell",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "recorded"
+    },
+    null
+   ],
+   "expect": [
+    "Circuit de Spa-Francorchamps",
+    "Race replay, lap 12"
+   ]
+  },
+  {
+   "name": "currentLap recorded",
+   "module": "shell",
+   "fn": "currentLap",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "recorded"
+    }
+   ],
+   "expect": 12
+  },
+  {
+   "name": "shell header nothing",
+   "module": "shell",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "nothing"
+    },
+    {
+     "$input": "race_sheet"
+    }
+   ],
+   "expect": [
+    "Circuit de Spa-Francorchamps",
+    "Audi R8 LMS EVO II GT3, session"
+   ]
+  },
+  {
+   "name": "shell header nothing, live",
+   "module": "shell",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "nothing"
+    },
+    {
+     "$input": "sheet_live"
+    }
+   ],
+   "expect": [
+    "Circuit de Spa-Francorchamps",
+    "Audi R8 LMS EVO II GT3, session"
+   ]
+  },
+  {
+   "name": "shell header nothing, no sheet",
+   "module": "shell",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "nothing"
+    },
+    null
+   ],
+   "expect": [
+    "RTV",
+    "No session yet"
+   ]
+  },
+  {
+   "name": "currentLap nothing",
+   "module": "shell",
+   "fn": "currentLap",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "nothing"
+    }
+   ],
+   "expect": 0
+  },
+  {
+   "name": "shell header before lap 1",
+   "module": "shell",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "before lap 1"
+    },
+    {
+     "$input": "race_sheet"
+    }
+   ],
+   "expect": [
+    "Circuit de Spa-Francorchamps",
+    "Audi R8 LMS EVO II GT3, race replay"
+   ]
+  },
+  {
+   "name": "shell header before lap 1, live",
+   "module": "shell",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "before lap 1"
+    },
+    {
+     "$input": "sheet_live"
+    }
+   ],
+   "expect": [
+    "Circuit de Spa-Francorchamps",
+    "Audi R8 LMS EVO II GT3, race replay"
+   ]
+  },
+  {
+   "name": "shell header before lap 1, no sheet",
+   "module": "shell",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "before lap 1"
+    },
+    null
+   ],
+   "expect": [
+    "Circuit de Spa-Francorchamps",
+    "Race replay"
+   ]
+  },
+  {
+   "name": "currentLap before lap 1",
+   "module": "shell",
+   "fn": "currentLap",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "before lap 1"
+    }
+   ],
+   "expect": 0
+  },
+  {
+   "name": "shell header practice",
+   "module": "shell",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "practice"
+    },
+    {
+     "$input": "race_sheet"
+    }
+   ],
+   "expect": [
+    "Circuit de Spa-Francorchamps",
+    "Audi R8 LMS EVO II GT3, practice replay, lap 12 of 17"
+   ]
+  },
+  {
+   "name": "shell header practice, live",
+   "module": "shell",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "practice"
+    },
+    {
+     "$input": "sheet_live"
+    }
+   ],
+   "expect": [
+    "Circuit de Spa-Francorchamps",
+    "Audi R8 LMS EVO II GT3, practice replay, lap 12 of 17"
+   ]
+  },
+  {
+   "name": "shell header practice, no sheet",
+   "module": "shell",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "practice"
+    },
+    null
+   ],
+   "expect": [
+    "Circuit de Spa-Francorchamps",
+    "Practice replay, lap 12"
+   ]
+  },
+  {
+   "name": "currentLap practice",
+   "module": "shell",
+   "fn": "currentLap",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "practice"
+    }
+   ],
+   "expect": 12
+  },
+  {
+   "name": "shell header over",
+   "module": "shell",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "over"
+    },
+    {
+     "$input": "race_sheet"
+    }
+   ],
+   "expect": [
+    "Circuit de Spa-Francorchamps",
+    "Audi R8 LMS EVO II GT3, race replay, finished"
+   ]
+  },
+  {
+   "name": "shell header over, live",
+   "module": "shell",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "over"
+    },
+    {
+     "$input": "sheet_live"
+    }
+   ],
+   "expect": [
+    "Circuit de Spa-Francorchamps",
+    "Audi R8 LMS EVO II GT3, race replay, finished"
+   ]
+  },
+  {
+   "name": "shell header over, no sheet",
+   "module": "shell",
+   "fn": "header",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "over"
+    },
+    null
+   ],
+   "expect": [
+    "Circuit de Spa-Francorchamps",
+    "Race replay, finished"
+   ]
+  },
+  {
+   "name": "currentLap over",
+   "module": "shell",
+   "fn": "currentLap",
+   "args": [
+    {
+     "$input": "board_states",
+     "index": "over"
+    }
+   ],
+   "expect": null
+  }
+ ]
+}

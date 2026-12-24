@@ -55,10 +55,12 @@ files that were already formatted and sorts imports in every edited file.
   Code client), `config.py`, `services.py`, `main.py`, and `desktop/` (RTV Desktop, the
   PySide6 client: `model/` holds pure Python ports of the frontend's tested view
   models, the rest is Qt; PySide6 is imported only inside `rtv.desktop`).
-- `frontend/` (frozen web pages, see Conventions) served by FastAPI at `/`: the live view (`index.html`, `css/`, `js/`), the
+- `frontend/` (frozen web pages, see Conventions) served by FastAPI at `/`: the live view (`index.html`), the
   post-race review at `/review/` (`review/index.html`, `js/review/`), `radio.html` and
-  two self-test pages; `js/shared/` is used by both views. `docs/*.md` are hand-written
-  docs. GitHub Pages serves `docs/`: `docs/review`, `docs/css`, `docs/js` are copies
+  two self-test pages. Both views draw the race sheet design with phone layouts:
+  `css/design.css` and `fonts/`, rules in `js/shared/*-model.js`, drawing in `js/views/`
+  (`css/rtv.css` only recolours the older panels). `docs/*.md` are hand-written
+  docs. GitHub Pages serves `docs/`: `docs/review`, `docs/css`, `docs/fonts`, `docs/js` are copies
   made by `scripts/build_pages.py`, `docs/data/<name>/` is a session exported by
   `scripts/export_session.py`, read by the review's static mode (`?static=`). See the
   `publish-pages` skill.

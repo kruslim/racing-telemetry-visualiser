@@ -3,11 +3,12 @@
 
 ``frontend/`` is the source of truth; ``docs/`` holds copies GitHub Pages serves
 (Settings > Pages: deploy from the ``main`` branch, folder ``/docs``). This copies the
-review page, the stylesheets it links and every JS module it imports, then writes
+review page, the stylesheets it links, their fonts and every JS module it imports, then writes
 ``docs/index.html``, which opens the review on an exported session::
 
     docs/review/index.html     <- frontend/review/index.html
     docs/css/*.css             <- the stylesheets the page links
+    docs/fonts/*               <- the fonts those stylesheets name, and their licence
     docs/js/**.js              <- review-app.js and everything it imports
     docs/data/<name>/          <- scripts/export_session.py (left alone here)
     docs/index.html            -> review/?static=../data/<name>/
@@ -17,8 +18,8 @@ Export the session first, then build::
     python scripts/export_session.py --ibt race.ibt --journal run.jsonl --out docs/data/spa
     python scripts/build_pages.py
 
-``docs/review``, ``docs/css`` and ``docs/js`` are rebuilt from scratch each time, so a
-file deleted from ``frontend/`` disappears from them too. The hand-written
+``docs/review``, ``docs/css``, ``docs/fonts`` and ``docs/js`` are rebuilt from scratch each
+time, so a file deleted from ``frontend/`` disappears from them too. The hand-written
 ``docs/*.md`` and anything else in ``docs/`` are not touched.
 """
 
@@ -35,13 +36,15 @@ SRC = ROOT / "frontend"
 DST = ROOT / "docs"
 PAGE = "review/index.html"
 #: The folders this script owns inside docs/.
-OWNED = ("review", "css", "js")
+OWNED = ("review", "css", "js", "fonts")
 
 _IMPORT = re.compile(
     r"""^\s*(?:import|export)[^'"]*?from\s*['"]([^'"]+)['"]|^\s*import\s*['"]([^'"]+)['"]""",
     re.M,
 )
 _ASSET = re.compile(r"""(?:href|src)=["']([^"':]+\.(?:css|js))["']""")
+
+_URL = re.compile(r"""url\(\s*["']?([^"')]+)["']?\s*\)""")
 
 
 def page_assets(page: Path) -> list[Path]:
@@ -77,6 +80,28 @@ def module_graph(entries: list[Path]) -> list[Path]:
     return sorted(seen)
 
 
+def sheet_assets(sheets: list[Path]) -> list[Path]:
+    """The files ``sheets`` name with ``url()``, and the licences beside them."""
+    out: dict[Path, None] = {}
+    for sheet in sheets:
+        for ref in _URL.findall(sheet.read_text("utf-8")):
+            if ref.startswith("data:"):
+                continue
+            path = (sheet.parent / ref).resolve()
+            if ref.startswith("/") or not path.is_file():
+                raise SystemExit(f"{sheet}: url({ref}) cannot be served from the Pages copy")
+            out[path] = None
+            out.update(dict.fromkeys(sorted(path.parent.glob("*.txt"))))
+    return list(out)
+
+
+def page_files(page: Path) -> list[Path]:
+    """Everything the published ``page`` needs from frontend/."""
+    assets = page_assets(page)
+    sheets = [a for a in assets if a.suffix == ".css"]
+    return [page, *sheets, *sheet_assets(sheets), *module_graph(assets)]
+
+
 def exports(dst: Path) -> list[str]:
     data = dst / "data"
     return sorted(p.parent.name for p in data.glob("*/export.json")) if data.is_dir() else []
@@ -103,9 +128,7 @@ def build(src: Path = SRC, dst: Path = DST, default: str | None = None) -> list[
     page = src / PAGE
     if not page.is_file():
         raise SystemExit(f"{page} not found")
-    assets = page_assets(page)
-    files = [page, *[a for a in assets if a.suffix == ".css"], *module_graph(assets)]
-
+    files = page_files(page)
     names = exports(dst)
     if not names:
         raise SystemExit(

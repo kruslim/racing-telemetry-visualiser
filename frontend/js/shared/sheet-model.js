@@ -28,7 +28,7 @@ export const LOSS_S = 0.45;
 /** A bigger loss fills more of the cell, up to this much above `LOSS_S` (s). */
 const FULL_AT_S = 1.65;
 /** A total below this is "no time lost" (s). */
-const COST_S = 0.25;
+export const COST_S = 0.25;
 /** A row with nothing marked on it is still shown when it cost this much in total (s). */
 const BIG_COST_S = 1.0;
 /** "Told" this often about something that cost under `BIG_COST_S` is too much talk. */
@@ -38,8 +38,8 @@ const JUDGE_LAPS = 2;
 /** Dots drawn in one cell at most. */
 const MAX_DOTS = 3;
 
-const PLACED = ['offtrack', 'incident', 'lockup', 'recurring_issue', 'track_limits'];
-const FUEL_EVENTS = [
+export const PLACED = ['offtrack', 'incident', 'lockup', 'recurring_issue', 'track_limits'];
+export const FUEL_EVENTS = [
   'fuel_margin_low',
   'fuel_critical',
   'pit_window_open',
@@ -47,18 +47,18 @@ const FUEL_EVENTS = [
   'pit_entry',
   'pit_exit',
 ];
-const CAR_EVENTS = ['tyre_out_of_band', 'car_health_warning'];
+export const CAR_EVENTS = ['tyre_out_of_band', 'car_health_warning'];
 const VOICE_SUBJECT = { strategist: FUEL, vehicle_engineer: CAR };
 const WHEELS = { LF: 'Front left', RF: 'Front right', LR: 'Rear left', RR: 'Rear right' };
 const ISSUES = { offtrack: 'Ran wide', lockup: 'Locked up', wheelspin: 'Spun the wheels' };
-const NO_RULE = 'No rule was watching for this, so no engineer was asked';
+export const NO_RULE = 'No rule was watching for this, so no engineer was asked';
 
 // --- small helpers -------------------------------------------------------------------
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const times = (n) => plural(n, 'time');
 const sum = (values) => values.reduce((a, v) => a + v, 0);
-const list = (items) =>
+export const list = (items) =>
   items.length === 1 ? items[0] : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 const size = (delta) => (isNum(delta) ? Math.trunc(delta) : 1);
 
@@ -171,7 +171,7 @@ export function bestLap(data, lap = null) {
 }
 
 /** Seconds lost to the best lap so far: segment id -> Map(lap -> seconds). */
-function lossesOf(data, lap) {
+export function lossesOf(data, lap) {
   const segments = data.segments || [];
   const out = new Map(segments.map((s) => [s.id, new Map()]));
   const best = bestLap(data, lap);
@@ -484,7 +484,7 @@ export function happened(call) {
 }
 
 /** Why nobody spoke about an event. */
-function heldBack(call, topicList) {
+export function heldBack(call, topicList) {
   if (call.status === 'working') return 'The pit wall is working on it';
   for (const a of call.agents) {
     const who = voice(a.agent).toLowerCase();
