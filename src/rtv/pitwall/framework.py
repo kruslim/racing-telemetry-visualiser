@@ -63,8 +63,10 @@ def word_slack(limit: int) -> int:
     return max(1, limit // 5)
 
 
-#: Shown on the pitwall screen when no sentence of ``detail_text`` could be traced.
-DETAIL_WITHHELD = "Detail withheld: its figures are not traceable to the data."
+#: Free text the pitwall screen shows and the radio never says.
+SCREEN_ONLY_FIELDS = ("detail_text", "rationale")
+#: Shown on the pitwall screen when no sentence of one of them could be traced.
+DETAIL_WITHHELD = "Detail withheld: it is not traceable to the data."
 
 
 class RadioPriority(StrEnum):
@@ -733,22 +735,32 @@ class AgentRuntime:
     def _drop_untraceable_detail(
         self, output: AgentOutput, facts: FactSet
     ) -> tuple[AgentOutput, GroundingReport] | None:
-        """The answer without the ``detail_text`` sentences the validator rejects.
+        """The answer without the screen-only sentences the validator rejects.
 
-        A bad figure in the screen text is no reason to hold up a radio call that is
-        itself sound: the sentence is dropped, which asserts less, never more. The
-        whole answer is validated again, so a fault in the spoken words, the payload
-        or the call as a whole returns ``None`` and goes to the repair turn. The
-        original text stays in the journal (the ``validate`` record's ``output_full``).
+        ``detail_text`` and ``rationale`` are never spoken. A fault there is no reason
+        to hold up, or lose, a radio call that is itself sound: the sentence is dropped,
+        which asserts less, never more. The whole answer is validated again, so a fault
+        in the spoken words, the other fields or the call as a whole returns ``None``
+        and goes to the repair turn. The original text stays in the journal (the
+        ``validate`` record's ``output_full``).
         """
-        kept = []
-        for sentence in split_sentences(output.detail_text):
-            alone = self._validate(
-                output.model_copy(update={"spoken_text": "", "detail_text": sentence}), facts
-            )
-            if not alone.unsupported and not alone.contradictions:
-                kept.append(sentence)
-        trimmed = output.model_copy(update={"detail_text": " ".join(kept) or DETAIL_WITHHELD})
+        fields = [
+            name for name in SCREEN_ONLY_FIELDS if isinstance(getattr(output, name, None), str)
+        ]
+        # Each sentence is judged by itself, so one field's fault never costs another's.
+        bare = output.model_copy(update={"spoken_text": "", **dict.fromkeys(fields, "")})
+        update = {}
+        for name in fields:
+            text = getattr(output, name)
+            if not text.strip():
+                continue
+            kept = []
+            for sentence in split_sentences(text):
+                alone = self._validate(bare.model_copy(update={name: sentence}), facts)
+                if not alone.unsupported and not alone.contradictions:
+                    kept.append(sentence)
+            update[name] = " ".join(kept) or DETAIL_WITHHELD
+        trimmed = output.model_copy(update=update)
         report = self._validate(trimmed, facts)
         if report.unsupported or report.contradictions:
             return None

@@ -314,3 +314,19 @@ async def test_pitwall_coach_repairs_into_the_right_direction(run):
     message = await runtime.invoke(recurrence, state, events=events)
     assert message.grounded and not message.refused
     assert message.spoken_text == "Brake earlier into T4."
+
+
+async def test_a_sound_cue_airs_when_only_the_rationale_misreads_as_the_wrong_way(run):
+    """Spa replay: "forget my earlier brake-later call" in the rationale cost two right calls."""
+    state, events, recurrence = run
+    good = "Brake point is 14 m late at T4."
+    answer = _cue("Brake earlier into T4.").model_copy(
+        update={"rationale": f"{good} Brake later into T4 was my earlier call."}
+    )
+    provider = ScriptedProvider(lambda **_: answer)
+    runtime = AgentRuntime(_coach_with_telemetry(), provider)
+    message = await runtime.invoke(recurrence, state, events=events)
+    assert len(provider.calls) == 1  # no repair turn
+    assert message.grounded and message.spoken_text == "Brake earlier into T4."
+    assert message.data["rationale"] == good
+    assert message.detail_text == "From the corner analysis."

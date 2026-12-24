@@ -338,7 +338,7 @@ text kept in `detail_text`.
 What keeps a call off the late list (a repair turn is a second model call, 10 s or more):
 
 - **Bad screen text is dropped, not repaired.** When the only untraceable figures or
-  contradictions are in `detail_text`, the sentences that hold them go and the call airs
+  contradictions are in `detail_text` or `rationale`, the sentences that hold them go and the call airs
   (`validate` record with `trimmed`, the original in the first record's `output_full`).
   A fault in the spoken words, the payload or the policy still gets the repair turn.
 - **Length.** A call within `word_slack(limit)` (`limit // 5`: 30 words, 16 for the
