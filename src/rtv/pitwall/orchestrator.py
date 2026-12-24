@@ -35,6 +35,7 @@ agent's state slice as ``injected``.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -112,6 +113,7 @@ class PitwallOrchestrator:
         failure_limit: int = DEFAULT_FAILURE_LIMIT,
         max_calls_per_session: int = DEFAULT_MAX_CALLS,
         retry_backoff_s: float | None = None,
+        hedge_after_s: float | None = None,
         activity: ActivityLog | None = None,
         vision_radio: bool = False,
         autonomous: bool = False,
@@ -146,6 +148,8 @@ class PitwallOrchestrator:
         runtime_kwargs: dict[str, Any] = {}
         if retry_backoff_s is not None:
             runtime_kwargs["retry_backoff_s"] = retry_backoff_s
+        if hedge_after_s is not None:
+            runtime_kwargs["hedge_after_s"] = hedge_after_s
         self.runtimes: dict[str, AgentRuntime] = {
             spec.name: AgentRuntime(
                 spec,
@@ -685,28 +689,24 @@ class PitwallOrchestrator:
 
     async def _run_agent(self, name: str, event: RaceEvent) -> RadioMessage | None:
         runtime = self.runtimes[name]
-        state = self.engine.snapshot()
-        events = self.engine.bus.history(EVENT_CONTEXT)
-        history = self.feed.history(RADIO_CONTEXT)
-        # Its last call another agent's call kept off the air, shown once.
-        superseded = self.feed.take_superseded(name)
-        # Its own last call per subject, minus the one that note already covers.
-        skip = {n.get("message_id") for n in superseded}
-        previous = [p for p in self.previous_calls(name) if p["message_id"] not in skip]
-        # The director's scripted conditions (eval rehearsals; empty in the app).
-        injected = self.injected_overlay(state)
-        sem = self._sem
-        if sem is None:  # inline use (tests, smoke) without start()
+        # Inline use (tests, smoke) runs without start(), so without a semaphore.
+        async with self._sem or contextlib.nullcontext():
+            # Read inside the slot: a run that waited for one starts from the race as
+            # it is now, not as it was when the event was queued.
+            state = self.engine.snapshot()
+            events = self.engine.bus.history(EVENT_CONTEXT)
+            history = self.feed.history(RADIO_CONTEXT)
+            # Its last call another agent's call kept off the air, shown once.
+            superseded = self.feed.take_superseded(name)
+            # Its own last call per subject, minus the one that note already covers.
+            skip = {n.get("message_id") for n in superseded}
+            previous = [p for p in self.previous_calls(name) if p["message_id"] not in skip]
+            # The director's scripted conditions (eval rehearsals; empty in the app).
+            injected = self.injected_overlay(state)
             message = await runtime.invoke(
                 event, state, events=events, radio_history=history, superseded=superseded,
                 previous_calls=previous, injected=injected,
             )
-        else:
-            async with sem:
-                message = await runtime.invoke(
-                    event, state, events=events, radio_history=history,
-                    superseded=superseded, previous_calls=previous, injected=injected,
-                )
         self._record_outcome(name, message is not None)
         if message is not None:
             validity.stamp(
