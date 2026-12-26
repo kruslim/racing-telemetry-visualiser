@@ -331,7 +331,8 @@ the any-fact match, and 0-3 are free only when bare. `RTV_PITWALL_TYPED_GROUNDIN
 restores the old any-number check. Spoken text is tolerant (±0.05 or 2 %, rounding, clock
 notation, a fraction as a percentage); structured payload fields are exact. Also the 25-word limit and the
 spec's deterministic `policy`. The coach (`AgentSpec.prose_check`) is also held to the
-Layer-1 prose check whenever a `get_corner_detail` result held a corner (A2). On failure: one
+Layer-1 prose check whenever a `get_corner_detail` result held a corner (A2). "Every lap"
+about a repeated mistake that skipped a lap is a contradiction (`every_lap_issues`). On failure: one
 repair turn naming the figures, then a grounded refusal at `info` priority with the blocked
 text kept in `detail_text`.
 

@@ -135,6 +135,7 @@ def replay_start(
         raise HTTPException(404, str(exc)) from exc
 
     engine.reset()
+    services.forget_race()
     if services.pitwall is not None:
         # A second replay in one server run must not inherit the first one's
         # cooldowns, radio, breakers, director state or spent call budget.

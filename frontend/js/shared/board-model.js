@@ -17,7 +17,7 @@ import { integer, isNum, num } from '../pitwall/format.js';
 import { BLOCK_REASONS, sentence } from './call-model.js';
 import { finished, instruction, lapsToStop, planValue } from './now-model.js';
 import {
-  CAR_EVENTS, FUEL_EVENTS, PLACED, happened, lapAt, segmentName, topics, voice,
+  CAR_EVENTS, FUEL_EVENTS, PLACED, happened, lapAt, offMapName, segmentName, topics, voice,
 } from './sheet-model.js';
 
 /** The radio speaks about this many words a second (`pitwall/radio.py`). */
@@ -136,6 +136,10 @@ export function workingLine(calls, now = null) {
   return '';
 }
 
+/** The calls that can still be the words for a stop: the strategist's own. */
+const stopCalls = (calls) => calls.filter((c) => c.eventType !== 'driver_question'
+  && c.agents.some((a) => a.agent === 'strategist' && a.status === 'took'));
+
 function find(calls, callId, messageId) {
   const call = reversed(calls).find((c) => c.id === callId);
   return call ? [call, call.radio.find((r) => r.messageId === messageId) ?? null] : [null, null];
@@ -192,7 +196,7 @@ function why(call, row, lap) {
 
 function drivingItem(call, entry, segment, row, lap) {
   const place = call.payload?.place || {};
-  const name = segment ? segmentName(segment) : place.name || place.label;
+  const name = offMapName(call) || (segment ? segmentName(segment) : place.name || place.label);
   const asks = cue(entry.text);
   let head;
   let sub;
@@ -332,10 +336,16 @@ function answerOf(calls, now) {
 
 // --- the board -----------------------------------------------------------------------
 
+/** `4 to go`, counting the lap you are on; `last lap` until the flag. */
+function toGoText(finish) {
+  const n = Math.ceil(finish);
+  return n > 1 ? `${n} to go` : 'last lap';
+}
+
 function fuelLine(state) {
   const { laps_remaining: left, laps_to_finish: finish } = state.fuel || {};
   if (!isNum(left)) return '';
-  return `Fuel for ${num(left, 1)} laps${isNum(finish) ? `, ${Math.ceil(finish)} to go` : ''}`;
+  return `Fuel for ${num(left, 1)} laps${isNum(finish) ? `, ${toGoText(finish)}` : ''}`;
 }
 
 /** The newest call of this lap, or that the radio is quiet. */
@@ -360,7 +370,9 @@ function instructionBoard(state, calls, item, start, now, speakingId) {
   if (entry && stop && HEARD.includes(entry.status)) air += saidBefore(calls, entry, start);
   if (!air && inPits) air = QUIET_RADIO;
   else if (!air) {
-    air = workingLine(calls, now) || `${stop ? 'From the race plan. ' : ''}Not said on the radio.`;
+    // Only a call about this instruction: another one is no news under "Box this lap".
+    const mine = stop ? stopCalls(calls) : [call].filter(Boolean);
+    air = workingLine(mine, now) || `${stop ? 'From the race plan. ' : ''}Not said on the radio.`;
   }
   let { note } = item;
   if (stop && !note && !inPits && !state.capabilities?.standings) {
@@ -448,7 +460,7 @@ export function facts(data, raceState) {
   let value = isNum(level) ? `${num(level, 1)} L` : 'Unknown';
   if (isNum(left)) value = `${num(left, 1)} laps`;
   let note = '';
-  if (isNum(finish) && !finished(state)) note = `${Math.ceil(finish)} to go`;
+  if (isNum(finish) && !finished(state)) note = toGoText(finish);
   else if (!isNum(left) && isNum(level)) note = 'learning your use per lap';
   const tank = { key: 'fuel', title: 'Fuel left', value, note };
 

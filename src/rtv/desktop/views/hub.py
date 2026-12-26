@@ -374,21 +374,39 @@ class Hub(QObject):
         pass
 
     # ---- actions -------------------------------------------------------
+    def _forget_race(self) -> None:
+        """Drop everything collected about the race so far: another one starts."""
+        self.fuel_history.reset()
+        self.gaps.reset()
+        self.warnings.reset()
+        self.messages, self.events = [], []
+        self.model = activity.create_model()
+        self.aired, self.run_clock = {}, {}
+        self._call_activity, self._call_events, self._call_radio = [], [], []
+        self._calls = None
+        self._calls_timer.start()
+        self.sheet_data, self._sheet_for = None, None
+        for changed in (self.events_seeded, self.radio_seeded, self.activity_seeded):
+            changed.emit()
+
     def start_replay(self, session_id: str, speed: float, done=None) -> None:
         def ok(data):
             self.replay = data
-            self.fuel_history.reset()
-            self.gaps.reset()
-            self.warnings.reset()
             self.status_changed.emit()
             if done:
                 done()
 
+        def err(_status, detail):
+            self.load()  # the race that was on is still the one on the server
+            self.notice.emit(detail)
+
+        # Before asking: the new race's first events can be here before the answer is.
+        self._forget_race()
         self.api.post(
             "/replay/start",
             {"session_id": session_id, "speed": speed},
             ok=ok,
-            err=lambda _s, d: self.notice.emit(d),
+            err=err,
         )
 
     def stop_replay(self) -> None:

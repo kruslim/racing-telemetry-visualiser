@@ -50,7 +50,15 @@ export const FUEL_EVENTS = [
 export const CAR_EVENTS = ['tyre_out_of_band', 'car_health_warning'];
 const VOICE_SUBJECT = { strategist: FUEL, vehicle_engineer: CAR };
 const WHEELS = { LF: 'Front left', RF: 'Front right', LR: 'Rear left', RR: 'Rear right' };
-const ISSUES = { offtrack: 'Ran wide', lockup: 'Locked up', wheelspin: 'Spun the wheels' };
+export const ISSUES = { offtrack: 'Ran wide', lockup: 'Locked up', wheelspin: 'Spun the wheels' };
+const KINDS = Object.keys(ISSUES);
+/** Words of a call that say which mistake it is about, when its event does not. */
+const MISTAKE_WORDS = {
+  lockup: /\block(?:s|ed|ing|ups?)?\b/i,
+  wheelspin: /\b(?:wheel ?)?spin(?:s|ning)?\b/i,
+};
+/** Whose silence is worth explaining: the agent a subject belongs to; corners are the coach's. */
+const OWNERS = { [FUEL]: 'strategist', [CAR]: 'vehicle_engineer' };
 export const NO_RULE = 'No rule was watching for this, so no engineer was asked';
 
 // --- small helpers -------------------------------------------------------------------
@@ -72,6 +80,15 @@ export function voice(agent) {
 export function segmentName(segment) {
   if (segment.kind === 'corner') return cornerTitle(segment);
   return `Run to ${segment.label ? cornerWords(segment) : 'the line'}`;
+}
+
+/**
+ * `Blanchimont`: a named place the corner map has no corner for. The radio says that name,
+ * but its row is the run it lies on ("Run to Chicane").
+ */
+export function offMapName(call) {
+  const place = call.payload?.place;
+  return place?.off_map && place.name ? String(place.name) : null;
 }
 
 /** The id of the part of the track a lap fraction lies in. */
@@ -125,7 +142,22 @@ function eventSubject(data, call, lastOff) {
   return null;
 }
 
-/** Every call with the subject of its event and of each thing said about it. */
+/** The driving mistake an event is: `offtrack`, `lockup`, `wheelspin` or `null`. */
+function mistake(call) {
+  let kind = call.eventType;
+  if (kind === 'recurring_issue') kind = call.payload?.issue;
+  else if (kind === 'track_limits') kind = 'offtrack';
+  return KINDS.includes(kind) ? kind : null;
+}
+
+/** The mistakes a radio call is about: its event's, and the ones its words name. */
+function mistakesOf(call, text) {
+  const own = mistake(call);
+  return KINDS.filter((k) => k === own || MISTAKE_WORDS[k]?.test(text || ''));
+}
+
+/** Every call with the subject of its event and of each thing said about it. `advice` is
+ * false for a fixed read-out ("Incident, 1 of 17"), which asks for nothing. */
 export function topics(data, calls) {
   const out = [];
   let lastOff = null;
@@ -138,6 +170,7 @@ export function topics(data, calls) {
       const about = (PLACED.includes(call.eventType) ? subject : null)
         || VOICE_SUBJECT[r.agent] || segmentInText(data, r.text);
       said.push({
+        messageId: r.messageId,
         subject: about,
         lap: lapAt(data, r.airTime) ?? call.lap,
         aired: r.airTime,
@@ -145,11 +178,39 @@ export function topics(data, calls) {
         text: r.text,
         status: r.status,
         lateByS: r.lateByS,
+        advice: !r.instant,
+        mistakes: mistakesOf(call, r.text),
       });
     }
     out.push({ call, subject, lap: call.lap, said });
   }
   return out;
+}
+
+/**
+ * The laps a mistake of these kinds was made on one part of the track: Map(lap -> [kind]).
+ * Every single lock-up and wheelspin counts, also the ones that cost no time.
+ */
+export function repeats(data, topicList, subject, kinds) {
+  const out = new Map();
+  for (const { call, lap } of topicList) {
+    const kind = call.eventType;
+    if (!kinds.includes(kind) || !lap) continue;
+    const at = call.payload?.place?.lap_dist_pct;
+    if (segmentAt(data, isNum(at) ? at : call.payload?.lap_dist_pct) !== subject) continue;
+    if (!out.has(lap)) out.set(lap, []);
+    if (!out.get(lap).includes(kind)) out.get(lap).push(kind);
+  }
+  return out;
+}
+
+/** Where every off of a run was, when that place has a name of its own. */
+function offPlace(topicList, subject, lap) {
+  const names = new Set(topicList
+    .filter((t) => t.subject === subject && t.call.eventType === 'offtrack' && t.lap
+      && until(lap, t.lap))
+    .map((t) => offMapName(t.call)));
+  return names.size === 1 ? [...names][0] : null;
 }
 
 // --- the laps ------------------------------------------------------------------------
@@ -341,6 +402,7 @@ export function build(payload, calls = null, shownLap = null) {
     name,
     cost: null,
     offs: 0,
+    offPlace: null, // "Blanchimont": the named place of those offs, when not the row's own
     points: 0,
     told: sum([...told.values()]),
     head: '',
@@ -367,7 +429,9 @@ export function build(payload, calls = null, shownLap = null) {
     const r = newRow(s.id, s.kind, segmentName(s), toldPerLap(topicList, s.id, lap));
     r.cost = sum([...lost.values()]);
     r.offs = sum([...offs.values()]);
+    r.offPlace = offPlace(topicList, s.id, lap);
     r.points = sum([...hits.values()]);
+    const slow = sum([...lost.values()].filter((v) => v >= LOSS_S));
     for (const c of r.cells) {
       const v = lost.get(c.lap);
       if (v !== undefined && v >= LOSS_S) {
@@ -380,9 +444,11 @@ export function build(payload, calls = null, shownLap = null) {
       }
     }
     if (best === null) r.head = 'Not timed yet';
-    else r.head = r.cost >= COST_S ? `${num(r.cost, 1)} s lost` : 'No time lost';
+    else if (r.cost >= COST_S) r.head = `${num(r.cost, 1)} s lost`;
+    // Quicker than the best lap there on some of the others.
+    else r.head = slow ? `${num(slow, 1)} s lost, won back` : 'No time lost';
     const parts = [];
-    if (r.offs) parts.push(plural(r.offs, 'off'));
+    if (r.offs) parts.push(plural(r.offs, 'off') + (r.offPlace ? ` at ${r.offPlace}` : ''));
     if (r.points) parts.push(plural(r.points, 'point'));
     parts.push(toldText(r.told, 'never told'));
     r.sub = parts.join(', ');
@@ -486,6 +552,10 @@ export function happened(call) {
 /** Why nobody spoke about an event. */
 export function heldBack(call, topicList) {
   if (call.status === 'working') return 'The pit wall is working on it';
+  const told = call.agents.find((a) => a.reason === 'already_told');
+  if (told) return `The ${voice(told.agent).toLowerCase()} had already told you about this`;
+  const subject = topicList.find((t) => t.call === call)?.subject;
+  const owner = OWNERS[subject] || 'coach';
   for (const a of call.agents) {
     const who = voice(a.agent).toLowerCase();
     if (a.status === 'skipped' && a.reason === 'cooldown') {
@@ -498,7 +568,10 @@ export function heldBack(call, topicList) {
       const ago = Math.trunc(now - spoke + 0.5);
       return `Held back. The ${who} had spoken ${plural(ago, 'second')} earlier`;
     }
-    if (a.status === 'skipped') return `The ${who} is turned off`;
+    if (a.status === 'skipped' && a.agent === owner) {
+      if (a.reason === 'disabled') return `The ${who} is turned off`;
+      if (a.reason === 'roster') return `The ${who} is not on for this session`;
+    }
     if (a.status === 'dropped') return `Held back. The ${who} answered something newer instead`;
   }
   if (call.blocked) return sentence(BLOCK_REASONS[call.blocked] || humanise(call.blocked));
@@ -521,7 +594,9 @@ export function rounds(payload, calls, subject, shownLap = null) {
   const byLap = new Map();
   const entry = (n) => {
     if (!byLap.has(n)) {
-      byLap.set(n, { offs: 0, points: 0, saw: [], said: [], silent: [], call: null, lost: null });
+      byLap.set(n, {
+        offs: 0, at: new Set(), points: 0, saw: [], said: [], silent: [], call: null, lost: null,
+      });
     }
     return byLap.get(n);
   };
@@ -534,8 +609,10 @@ export function rounds(payload, calls, subject, shownLap = null) {
     );
     if (t.subject !== subject && !said.length) continue;
     const e = entry(n);
-    if (call.eventType === 'offtrack') e.offs += 1;
-    else if (call.eventType === 'incident') e.points += size(call.payload?.delta);
+    if (call.eventType === 'offtrack') {
+      e.offs += 1;
+      e.at.add(offMapName(call));
+    } else if (call.eventType === 'incident') e.points += size(call.payload?.delta);
     else if (!['recurring_issue', 'track_limits'].includes(call.eventType) || !e.offs) {
       const text = happened(call);
       if (!e.saw.includes(text)) e.saw.push(text);
@@ -553,7 +630,10 @@ export function rounds(payload, calls, subject, shownLap = null) {
   return [...byLap.keys()].sort((a, b) => a - b).map((n) => {
     const e = byLap.get(n);
     const saw = [];
-    if (e.offs) saw.push(e.offs === 1 ? 'ran wide' : `ran wide ${times(e.offs)}`);
+    if (e.offs) {
+      const at = e.at.size === 1 ? [...e.at][0] : null;
+      saw.push((e.offs === 1 ? 'ran wide' : `ran wide ${times(e.offs)}`) + (at ? ` at ${at}` : ''));
+    }
     if (e.lost !== null) saw.push(`lost ${num(e.lost, 1)} s`);
     if (e.points) saw.push(plural(e.points, 'incident point'));
     const first = saw.length ? [sentence(saw.join(', '))] : [];
@@ -630,24 +710,30 @@ function fuelVerdict(data, row) {
 }
 
 /** One part of the track; the rules, in order, are in the Python port's docstring. */
-function cornerVerdict(row, lost) {
-  const toldLaps = row.cells.filter((c) => c.told).map((c) => c.lap);
+function cornerVerdict(data, row, lost, topicList) {
+  const columns = new Set(row.cells.map((c) => c.lap));
+  const advice = topicList.flatMap((t) => t.said)
+    .filter((s) => s.subject === row.id && s.advice && columns.has(s.lap));
+  const toldLaps = advice.map((s) => s.lap).sort((a, b) => a - b);
   if (!toldLaps.length) {
     if (row.cost < BIG_COST_S) return null;
-    return verdictOf(row, `Cost ${num(row.cost, 1)} s and nobody said a word`, 'Missed', 'bad');
+    const what = `Cost ${num(row.cost, 1)} s and nobody ${row.told ? 'gave advice' : 'said a word'}`;
+    return verdictOf(row, what, 'Missed', 'bad');
   }
   const first = toldLaps[0];
   const last = toldLaps.at(-1);
   const before = sum([...lost].filter(([n, v]) => n < first && v > 0).map(([, v]) => v));
   if (before >= BIG_COST_S) {
-    const what = `${num(before, 1)} s was gone before the first call, on lap ${first}`;
+    const what = `${num(before, 1)} s was gone before the first advice, on lap ${first}`;
     return verdictOf(row, what, 'Missed', 'bad');
   }
-  const trouble = row.cells.filter((c) => c.tone).map((c) => c.lap);
+  const kinds = KINDS.filter((k) => advice.some((s) => s.mistakes.includes(k)));
+  const made = repeats(data, topicList, row.id, kinds);
+  const trouble = row.cells.filter((c) => c.tone || made.has(c.lap)).map((c) => c.lap);
   if (row.told >= TALK_CALLS && row.cost < BIG_COST_S) {
     const again = trouble.filter((n) => n > first).length;
     const dear = row.cost >= COST_S;
-    const cost = dear ? `It cost ${num(row.cost, 1)} s` : 'It cost no time';
+    const cost = dear ? `It cost ${num(row.cost, 1)} s` : 'It cost no time in all';
     const points = plural(row.points, 'incident point');
     const also = row.points ? `${dear ? ' and' : ', only'} ${points}` : '';
     const did = again ? `Went wrong on ${plural(again, 'more lap')}` : 'Did not happen again';
@@ -655,14 +741,22 @@ function cornerVerdict(row, lost) {
   }
   const after = [...lost.keys()].filter((n) => n > last).length;
   if (after < JUDGE_LAPS) {
-    return verdictOf(row, 'Not enough laps after the last call', 'Too early to tell', 'muted');
+    return verdictOf(row, 'Not enough laps after the last advice', 'Too early to tell', 'muted');
   }
-  const again = trouble.filter((n) => n > last).length;
-  if (!again) {
-    const what = `No problem on the ${plural(after, 'lap')} after the last call`;
+  const again = trouble.filter((n) => n > last);
+  if (!again.length) {
+    // Another mistake there does not undo the advice, but it is not "no problem" either.
+    const rest = repeats(data, topicList, row.id, KINDS.filter((k) => !kinds.includes(k)));
+    let fine = 'No problem';
+    if ([...rest.keys()].some((n) => n > last && columns.has(n))) {
+      fine = kinds.length ? 'It did not happen again' : 'No time lost';
+    }
+    const what = `${fine} on the ${plural(after, 'lap')} after the last advice`;
     return verdictOf(row, what, 'Worked', 'good');
   }
-  const what = `Went wrong again on ${plural(again, 'lap')} after the last call`;
+  const same = kinds.find((k) => again.every((n) => made.get(n)?.includes(k)));
+  const what = `${same ? ISSUES[same] : 'Went wrong'} again on ${plural(again.length, 'lap')} `
+    + 'after the last advice';
   return verdictOf(row, what, 'No change', 'bad');
 }
 
@@ -671,10 +765,12 @@ export function verdicts(payload, calls) {
   const data = payload || {};
   if (!bestLap(data)) return [];
   const losses = lossesOf(data, null);
+  const topicList = topics(data, calls);
   const out = [];
   for (const row of build(data, calls).rows) {
     if (row.kind === CAR) continue; // nothing measured says whether tyre advice changed anything
-    const found = row.kind === FUEL ? fuelVerdict(data, row) : cornerVerdict(row, losses.get(row.id));
+    const found = row.kind === FUEL ? fuelVerdict(data, row)
+      : cornerVerdict(data, row, losses.get(row.id), topicList);
     if (found) out.push(found);
   }
   return out;

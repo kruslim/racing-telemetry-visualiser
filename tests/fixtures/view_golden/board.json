@@ -1564,7 +1564,7 @@
      "key": "fuel",
      "title": "Fuel left",
      "value": "5.4 laps",
-     "note": "1 to go"
+     "note": "last lap"
     },
     {
      "key": "last",
@@ -2042,7 +2042,7 @@
     "kind": "safety",
     "head": "Yellow flag",
     "sub": "No overtaking until it clears. Then: box this lap.",
-    "air": "Spotter, next on the radio",
+    "air": "Not said on the radio.",
     "act": true,
     "call_id": null
    }
@@ -2148,7 +2148,7 @@
     "kind": "safety",
     "head": "Red flag",
     "sub": "Slow down, the race is stopped. Then: box this lap.",
-    "air": "Spotter, next on the radio",
+    "air": "Not said on the radio.",
     "act": true,
     "call_id": null
    }
@@ -2254,7 +2254,7 @@
     "kind": "safety",
     "head": "Engine stopped",
     "sub": "Restart it.",
-    "air": "Spotter, next on the radio",
+    "air": "Not said on the radio.",
     "act": true,
     "call_id": null
    }
@@ -2360,7 +2360,7 @@
     "kind": "safety",
     "head": "Black flag",
     "sub": "Come in and serve the penalty.",
-    "air": "Spotter, next on the radio",
+    "air": "Not said on the radio.",
     "act": true,
     "call_id": null
    }

@@ -104,6 +104,8 @@ def live_start(services: AppServices = Depends(get_services)) -> dict:
         raise HTTPException(
             409, "A replay is running; stop it with POST /api/v1/replay/stop first."
         )
+    if not services.poller.running:
+        services.forget_race()
     services.poller.start()
     return _live_status(services)
 

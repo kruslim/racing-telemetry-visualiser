@@ -150,7 +150,9 @@ export function workOn(payload, calls, limit = TOP) {
     .map(({ id, name, cost }) => {
       const row = rows.get(id);
       const also = [];
-      if (row?.offs) also.push(`ran wide ${often(row.offs)}`);
+      if (row?.offs) {
+        also.push(`ran wide ${often(row.offs)}${row.offPlace ? ` at ${row.offPlace}` : ''}`);
+      }
       if (row?.points) also.push(`took ${plural(row.points, 'incident point')}`);
       const more = also.length ? ` You also ${also.join(' and ')}.` : '';
       return { id, name, cost: `${num(cost, 1)} s`, text: pattern(losses.get(id), cost) + more };

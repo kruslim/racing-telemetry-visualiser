@@ -135,6 +135,8 @@ class FactSet:
         self.place_pct: dict[str, float] = {}
         #: The corner the triggering event happened at, when its place is on the map.
         self.event_corner: str | None = None
+        #: The laps of the triggering repeated mistake when it skipped one: not "every lap".
+        self.broken_run: list[int] = []
         #: Map labels the agent has data *at*: event and tool-result places, not the map
         #: listing in the race state. A call that names its own corner may name these too.
         self.evidence: set[str] = set()
@@ -162,6 +164,9 @@ class FactSet:
             if pct is not None:
                 self.place_pct.setdefault(label, pct)
         if source == "event" and isinstance(payload, dict):
+            laps = sorted({n for n in payload.get("laps") or [] if _is_number(n)})
+            if "occurrences" in payload and laps and laps[-1] - laps[0] >= len(laps):
+                self.broken_run = laps
             place = payload.get("place")
             if isinstance(place, dict) and not place.get("provisional") and place.get("label"):
                 self.event_corner = str(place["label"])
@@ -858,6 +863,18 @@ def prose_contradictions(
     return list(dict.fromkeys(report.issues))
 
 
+_EVERY_LAP_RE = re.compile(r"(?<!nearly )(?<!almost )\b(?:every|each) lap\b", re.IGNORECASE)
+
+
+def every_lap_issues(spoken_text: str, facts: FactSet) -> list[str]:
+    """"Every lap" about a repeated mistake that skipped one: laps 1, 2, 4, 5."""
+    laps = facts.broken_run
+    if not laps or not _EVERY_LAP_RE.search(spoken_text or ""):
+        return []
+    listed = ", ".join(str(n) for n in laps)
+    return [f"spoken_text says 'every lap', but it happened on laps {listed} only"]
+
+
 def validate_output(
     spoken_text: str,
     detail_text: str,
@@ -929,6 +946,7 @@ def validate_output(
         prose_contradictions(spoken_text, detail_text, facts, payload) if prose_check else []
     )
     contradictions += name_issues(spoken_text, detail_text, facts, payload)
+    contradictions += every_lap_issues(spoken_text, facts)
 
     words = len((spoken_text or "").split())
     over = words > word_limit

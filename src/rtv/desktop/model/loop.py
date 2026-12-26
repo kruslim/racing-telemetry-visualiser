@@ -93,8 +93,27 @@ def _whole(seconds: float) -> str:
     return f"{n} second{'' if n == 1 else 's'}"
 
 
+#: ``slip 0.1742``: a share of one, said as a percentage.
+_SHARE = re.compile(r"\b(slip|throttle|brake|worst)( of)? 0?\.(\d+)(?![\d.])")
+_RAW = re.compile(r"(?<![\w.:/])(-?\d+\.\d{2,})(?![\d.])(\s?s\b)?")
+
+
+def figures(text: str) -> str:
+    """The figures of a written reason, rounded the way the screens show them."""
+    def share(m: re.Match) -> str:
+        return f"{m.group(1)}{m.group(2) or ''} {num(float(f'0.{m.group(3)}') * 100, 0)}%"
+
+    def rounded(m: re.Match) -> str:
+        value = float(m.group(1))
+        tenths = abs(value) >= (0.1 if m.group(2) else 1)
+        return f"{num(value, 1 if tenths else 2)}{m.group(2) or ''}"
+
+    return _RAW.sub(rounded, _SHARE.sub(share, text))
+
+
 def plain(text: Any) -> str:
-    """An agent's written reason without tool names, payload keys and corner numbers."""
+    """An agent's written reason without tool names, payload keys, corner numbers and raw
+    figures."""
     def words(m: re.Match) -> str:
         name = m.group(0).split(".")[-1]
         return tool_label(name) if name.startswith(("get_", "simulate_")) else humanise(
@@ -104,7 +123,7 @@ def plain(text: Any) -> str:
     out = re.sub(r"\b(?:[a-z]+_?)+\.(?:[a-z]+_)*[a-z]+\b(?=[^\w]|$)|\b[a-z]+(?:_[a-z]+)+\b", words,
                  str(text or ""))
     out = re.sub(r"\bT\d+ (?=[A-Z])", "", out)
-    return sentence(re.sub(r"\s+", " ", out).strip())
+    return sentence(figures(re.sub(r"\s+", " ", out).strip()))
 
 
 # --- which part of a call is shown ----------------------------------------------------
@@ -167,7 +186,9 @@ def _car_step(data: dict, call: Call) -> list[dict]:
         (s for s in data.get("segments") or []
          if call.event_type in sm.PLACED and s["id"] == sm.segment_at(data, _pct(call))), None,
     )
-    where = sm.segment_name(segment) if segment else place.get("name")
+    where = sm.off_map_name(call) or (
+        sm.segment_name(segment) if segment else place.get("name")
+    )
     at = [str(where)] if where else []
     if is_num(call.lap) and call.lap >= 1:
         at.append(f"lap {call.lap}")
@@ -197,6 +218,10 @@ def _who_step(call: Call) -> list[dict]:
             why = sentence(BLOCK_REASONS.get(call.blocked) or humanise(call.blocked))
             return [*lines, line(f"{why}, so nobody was asked.")]
         away = [a for a in call.agents if a["status"] in ("skipped", "dropped")]
+        told = next((a for a in away if a["reason"] == "already_told"), None)
+        if told:
+            return [*lines, line(f"The {sm.voice(told['agent']).lower()} had already told you "
+                                 "about this, so nobody took it.")]
         return [*lines, line("Nobody took it." if away else "This needs no words, so nobody was "
                                                           "asked.")]
     if len(took) == 1:
@@ -342,6 +367,8 @@ def reason(detail: Any) -> str:
     text = str(detail or "")
     what = re.split(r"\s\((?!s\))", text, maxsplit=1)[0].strip()
     what = re.sub(r"(\d)\.0\b", r"\1", what)
+    if "every lap" in text:
+        return "It did not happen on every lap."
     if "figure from the radio" in text:
         return f"{what} is the strategist's number, not one it looked up itself."
     named = re.search(r"names '(.+?)', which is", text)
@@ -477,38 +504,66 @@ def _did_step(data: dict, calls: list[Call], call: Call, entry: dict | None, lap
     if entry is None or entry["status"] not in HEARD:
         return [line("Nothing to act on, because nothing was said.", "quiet")]
     heard = sm.lap_at(data, entry["air_time"]) or call.lap
-    topic = next((t for t in sm.topics(data, calls) if t["call"].id == call.id), None)
-    subject = topic["subject"] if topic else None
+    topic_list = sm.topics(data, calls)
+    topic = next((t for t in topic_list if t["call"].id == call.id), None)
+    said = next(
+        (s for s in (topic or {}).get("said") or [] if s["message_id"] == entry["message_id"]),
+        None,
+    )
     if not is_num(heard):
         return [line("Too early to tell.", "quiet")]
     sheet = sm.build(data, calls, lap)
     if re.match(r"\W*box\b", entry["text"] or "", re.IGNORECASE):
         return _stopped(data, calls, sheet, int(heard), lap)
-    row = next((r for r in sheet["rows"] if r["id"] == subject), None)
-    if call.event_type in sm.PLACED and row and row["kind"] in ("corner", "run"):
+    # What the call is about: where its event happened, else the corner its words name.
+    row = next((r for r in sheet["rows"] if said and r["id"] == said["subject"]), None)
+    if said and said["advice"] and row and row["kind"] in ("corner", "run"):
         known = {item["lap"] for item in sheet["laps"] if item["known"]}
         after = [c for c in row["cells"] if c["lap"] > heard and c["lap"] in known]
         if not after:
             text = "The race ended before you came back here." if lap is None else (
                 "The next lap will show whether it helped.")
             return [line(text, "quiet")]
-        lines = [line(_next_time(after[0], row["name"]), "strong")]
-        again = [c for c in after[1:] if c["tone"]]
+        made = sm.repeats(data, topic_list, row["id"], said["mistakes"])
+        about = said["mistakes"]
+        rest = sm.repeats(data, topic_list, row["id"], [k for k in sm.ISSUES if k not in about])
+        first = after[0]["lap"]
+        lines = [line(_next_time(after[0], row["name"], made.get(first, []), rest.get(first, []),
+                                 bool(about)), "strong")]
+        again = [c for c in after[1:] if c["tone"] or c["lap"] in made]
+        since = "It has not gone wrong there since."
+        if any(c["lap"] in rest for c in after[1:]):
+            since = ("That has not happened there since." if about
+                     else "No time was lost there since.")
         if len(after) > 1:
             lines.append(line(
                 f"It went wrong again on {len(again)} of the {len(after) - 1} laps after that."
-                if again else "It has not gone wrong there since."
+                if again else since
             ))
         return lines
     return [line("Nothing to measure.", "strong"),
             line("This call did not ask you to change how you drive.")]
 
 
-def _next_time(cell: dict, where: str) -> str:
+def _did(kinds: list[str]) -> list[str]:
+    """``["locked up", "spun the wheels"]``."""
+    return [sm.ISSUES[k][:1].lower() + sm.ISSUES[k][1:] for k in sm.ISSUES if k in kinds]
+
+
+def _next_time(cell: dict, where: str, made: list[str], rest: list[str], about: bool) -> str:
+    """The first lap after a call. ``made``: the mistakes the call was about (``about``: it was
+    about any) that happened on it; ``rest``: the other ones that did."""
+    again = _did(made)
+    if cell["tone"] == "off" and "offtrack" not in made:
+        again.insert(0, "ran wide")
     if cell["tone"] == "loss":
-        return f"Lap {cell['lap']}: lost {cell['mark'].lstrip('+')} seconds there."
-    if cell["tone"] == "off":
-        return f"Lap {cell['lap']}: ran wide there again."
+        lost = f"lost {cell['mark'].lstrip('+')} seconds there"
+        return f"Lap {cell['lap']}: {' and '.join([lost, *(f'{a} again' for a in again)])}."
+    if again:
+        return f"Lap {cell['lap']}: {' and '.join(again)} there again."
+    if rest:
+        fine = "it did not happen again" if about else "no time lost"
+        return f"Lap {cell['lap']}: {fine}, but you {' and '.join(_did(rest))} there."
     return f"Lap {cell['lap']}: no problem at {where}." if not where.startswith("Run ") else (
         f"Lap {cell['lap']}: no problem there.")
 
@@ -619,7 +674,9 @@ def others(data: dict | None, calls: list[Call], call: Call, lap: int | None = N
     def where(t: dict) -> str:
         c = t["call"]
         segment = next((s for s in data.get("segments") or [] if s["id"] == t["subject"]), None)
-        what = sm.segment_name(segment) if segment else sm.happened(c)
+        what = sm.off_map_name(c) or (
+            sm.segment_name(segment) if segment else sm.happened(c)
+        )
         return f"Lap {c.lap}, {what[:1].lower() + what[1:] if not segment else what}"
 
     seen = [t for t in topic_list if t["call"].id != call.id and is_num(t["lap"]) and t["lap"] >= 1]
