@@ -18,8 +18,8 @@ import { HEARD, intoLap } from './board-model.js';
 import { BLOCK_REASONS, sentence, toolLabel } from './call-model.js';
 import { AGENTS } from './race-model.js';
 import {
-  NO_RULE, PLACED, build as buildSheet, happened, heldBack, lapAt, rounds, segmentAt,
-  segmentName, topics, voice,
+  ISSUES, NO_RULE, PLACED, build as buildSheet, happened, heldBack, lapAt, offMapName, repeats,
+  rounds, segmentAt, segmentName, topics, voice,
 } from './sheet-model.js';
 
 /** The journal kinds `build` reads. `run_start` is left out: it holds the model's input. */
@@ -85,9 +85,22 @@ function whole(seconds) {
   return `${n} second${n === 1 ? '' : 's'}`;
 }
 
-/** An agent's written reason without tool names, payload keys and corner numbers. */
+/** The figures of a written reason, rounded the way the screens show them. */
+function figures(text) {
+  return text
+    // `slip 0.1742`: a share of one, said as a percentage.
+    .replace(/\b(slip|throttle|brake|worst)( of)? 0?\.(\d+)(?![\d.])/g,
+      (_, what, of, digits) => `${what}${of || ''} ${num(Number(`0.${digits}`) * 100, 0)}%`)
+    .replace(/(?<![\w.:/])(-?\d+\.\d{2,})(?![\d.])(\s?s\b)?/g, (_, digits, seconds) => {
+      const value = Number(digits);
+      const tenths = Math.abs(value) >= (seconds ? 0.1 : 1);
+      return `${num(value, tenths ? 1 : 2)}${seconds || ''}`;
+    });
+}
+
+/** An agent's written reason without tool names, payload keys, corner numbers, raw figures. */
 export function plain(text) {
-  return sentence(
+  return sentence(figures(
     String(text || '')
       .replace(
         /\b(?:[a-z]+_?)+\.(?:[a-z]+_)*[a-z]+\b(?=[^\w]|$)|\b[a-z]+(?:_[a-z]+)+\b/g,
@@ -100,7 +113,7 @@ export function plain(text) {
       .replace(/\bT\d+ (?=[A-Z])/g, '')
       .replace(/\s+/g, ' ')
       .trim(),
-  );
+  ));
 }
 
 // --- which part of a call is shown ---------------------------------------------------
@@ -150,7 +163,7 @@ function carStep(data, call) {
   const lines = [line(`${happened(call)}.`.replace('?.', '?'), 'strong')];
   const id = PLACED.includes(call.eventType) ? segmentAt(data, placePct(call)) : null;
   const segment = id === null ? null : (data.segments || []).find((s) => s.id === id);
-  const where = segment ? segmentName(segment) : call.payload?.place?.name;
+  const where = offMapName(call) || (segment ? segmentName(segment) : call.payload?.place?.name);
   const at = where ? [String(where)] : [];
   if (isNum(call.lap) && call.lap >= 1) at.push(`lap ${call.lap}`);
   if (at.length) lines.push(line(sentence(at.join(', ')), 'quiet'));
@@ -169,6 +182,11 @@ function whoStep(call) {
     if (call.blocked) {
       const why = sentence(BLOCK_REASONS[call.blocked] || humanise(call.blocked));
       return [...lines, line(`${why}, so nobody was asked.`)];
+    }
+    const told = call.agents.find((a) => a.reason === 'already_told');
+    if (told) {
+      return [...lines, line(`The ${voice(told.agent).toLowerCase()} had already told you about `
+        + 'this, so nobody took it.')];
     }
     const away = call.agents.some((a) => ['skipped', 'dropped'].includes(a.status));
     return [...lines,
@@ -261,6 +279,7 @@ export function lookedUp(tool, result) {
 export function reason(detail) {
   const text = String(detail || '');
   let what = text.split(/\s\((?!s\))/)[0].trim().replace(/(\d)\.0\b/g, '$1');
+  if (text.includes('every lap')) return 'It did not happen on every lap.';
   if (text.includes('figure from the radio')) {
     return `${what} is the strategist's number, not one it looked up itself.`;
   }
@@ -442,11 +461,24 @@ function radioStep(call, entry, start) {
   return lines;
 }
 
-function nextTime(cell, where) {
+/** `['locked up', 'spun the wheels']`. */
+const didWords = (kinds) => Object.keys(ISSUES).filter((k) => kinds.includes(k))
+  .map((k) => lowerFirst(ISSUES[k]));
+
+/** The first lap after a call. `made`: the mistakes the call was about (`about`: it was about
+ * any) that happened on it; `rest`: the other ones that did. */
+function nextTime(cell, where, made, rest, about) {
+  const again = didWords(made);
+  if (cell.tone === 'off' && !made.includes('offtrack')) again.unshift('ran wide');
   if (cell.tone === 'loss') {
-    return `Lap ${cell.lap}: lost ${cell.mark.replace(/^\++/, '')} seconds there.`;
+    const lost = `lost ${cell.mark.replace(/^\++/, '')} seconds there`;
+    return `Lap ${cell.lap}: ${[lost, ...again.map((a) => `${a} again`)].join(' and ')}.`;
   }
-  if (cell.tone === 'off') return `Lap ${cell.lap}: ran wide there again.`;
+  if (again.length) return `Lap ${cell.lap}: ${again.join(' and ')} there again.`;
+  if (rest.length) {
+    const fine = about ? 'it did not happen again' : 'no time lost';
+    return `Lap ${cell.lap}: ${fine}, but you ${didWords(rest).join(' and ')} there.`;
+  }
   return `Lap ${cell.lap}: no problem ${where.startsWith('Run ') ? 'there' : `at ${where}`}.`;
 }
 
@@ -482,9 +514,12 @@ function didStep(data, calls, call, entry, lap) {
   if (/^[^\w]*box\b/i.test(entry.text || '')) {
     return stopped(data, calls, sheet, Math.trunc(heard), lap);
   }
-  const subject = topics(data, calls).find((t) => t.call.id === call.id)?.subject ?? null;
-  const row = sheet.rows.find((r) => r.id === subject);
-  if (!PLACED.includes(call.eventType) || !row || !['corner', 'run'].includes(row.kind)) {
+  // What the call is about: where its event happened, else the corner its words name.
+  const topicList = topics(data, calls);
+  const said = topicList.find((t) => t.call.id === call.id)?.said
+    .find((s) => s.messageId === entry.messageId);
+  const row = said && sheet.rows.find((r) => r.id === said.subject);
+  if (!said?.advice || !row || !['corner', 'run'].includes(row.kind)) {
     return [line('Nothing to measure.', 'strong'),
       line('This call did not ask you to change how you drive.')];
   }
@@ -494,12 +529,22 @@ function didStep(data, calls, call, entry, lap) {
     return [line(lap === null ? 'The race ended before you came back here.'
       : 'The next lap will show whether it helped.', 'quiet')];
   }
-  const lines = [line(nextTime(after[0], row.name), 'strong')];
-  const again = after.slice(1).filter((c) => c.tone).length;
+  const made = repeats(data, topicList, row.id, said.mistakes);
+  const about = said.mistakes;
+  const rest = repeats(data, topicList, row.id,
+    Object.keys(ISSUES).filter((k) => !about.includes(k)));
+  const first = after[0].lap;
+  const lines = [line(nextTime(after[0], row.name, made.get(first) || [], rest.get(first) || [],
+    about.length > 0), 'strong')];
+  let since = 'It has not gone wrong there since.';
+  if (after.slice(1).some((c) => rest.has(c.lap))) {
+    since = about.length ? 'That has not happened there since.' : 'No time was lost there since.';
+  }
+  const again = after.slice(1).filter((c) => c.tone || made.has(c.lap)).length;
   if (after.length > 1) {
     lines.push(line(again
       ? `It went wrong again on ${again} of the ${after.length - 1} laps after that.`
-      : 'It has not gone wrong there since.'));
+      : since));
   }
   return lines;
 }
@@ -576,7 +621,9 @@ export function others(payload, calls, call, lap = null) {
   };
   const where = (t) => {
     const segment = (data.segments || []).find((s) => s.id === t.subject);
-    return `Lap ${t.call.lap}, ${segment ? segmentName(segment) : lowerFirst(happened(t.call))}`;
+    const what = offMapName(t.call)
+      || (segment ? segmentName(segment) : lowerFirst(happened(t.call)));
+    return `Lap ${t.call.lap}, ${what}`;
   };
   const out = [];
   const held = closest((c) => c.route === 'skipped' && c.agents[0].reason === 'cooldown');

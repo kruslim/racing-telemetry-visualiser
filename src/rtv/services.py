@@ -148,6 +148,18 @@ class AppServices:
     #: What happened in one corner on one lap (``GET /sessions/{id}/corner-study``).
     corner_study: CornerStudyService | None = None
 
+    def forget_race(self) -> None:
+        """Empty the event and activity histories before another race starts.
+
+        A screen that connects reads them to catch up (``/racestate/events``,
+        ``/pitwall/activity``), and the race plan reads the pit exits in them. With the last
+        race still there, its incidents and stops would count for the new one too.
+        """
+        if self.engine is not None:
+            self.engine.bus.clear_history()
+        if self.activity is not None:
+            self.activity.clear_history()
+
     def close(self) -> None:
         try:
             if self.vision is not None:

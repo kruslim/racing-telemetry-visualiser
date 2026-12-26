@@ -171,6 +171,16 @@ def working_line(calls: list[Call] | None, now: Any = None) -> str:
     return ""
 
 
+def _stop_calls(calls: list[Call]) -> list[Call]:
+    """The calls that can still be the words for a stop: the strategist's own."""
+    return [
+        c
+        for c in calls
+        if c.event_type != "driver_question"
+        and any(a["agent"] == "strategist" and a["status"] == "took" for a in c.agents)
+    ]
+
+
 def _find(calls: list[Call], call_id: str | None, message_id: str | None):
     for call in reversed(calls):
         if call.id == call_id:
@@ -271,7 +281,9 @@ def _driving_item(
     call: Call, entry: dict, segment: dict | None, row: dict | None, lap: int
 ) -> dict:
     place = _d(call.payload.get("place"))
-    name = sm.segment_name(segment) if segment else place.get("name") or place.get("label")
+    name = sm.off_map_name(call) or (
+        sm.segment_name(segment) if segment else place.get("name") or place.get("label")
+    )
     asks = cue(entry["text"])
     if call.event_type == "track_limits":
         head, sub = asks or "keep it on the track", f"{sm.happened(call)}."
@@ -441,7 +453,9 @@ def board(
             out["air"] = QUIET_RADIO
         elif not out["air"]:
             fixed = "From the race plan. " if item["kind"] == "stop" else ""
-            out["air"] = working_line(calls, now) or f"{fixed}Not said on the radio."
+            # Only a call about this instruction: another one is no news under "Box this lap".
+            mine = _stop_calls(calls) if item["kind"] == "stop" else [call] if call else []
+            out["air"] = working_line(mine, now) or f"{fixed}Not said on the radio."
         note = item["note"]
         if item["kind"] == "stop" and not note and not in_pits:
             if not _d(state.get("capabilities")).get("standings"):
@@ -475,12 +489,18 @@ def board(
     return out
 
 
+def _to_go(finish: float) -> str:
+    """``4 to go``, counting the lap you are on; ``last lap`` until the flag."""
+    laps = math.ceil(finish)
+    return f"{laps} to go" if laps > 1 else "last lap"
+
+
 def _fuel_line(state: dict) -> str:
     fuel = _d(state.get("fuel"))
     left, finish = fuel.get("laps_remaining"), fuel.get("laps_to_finish")
     if not is_num(left):
         return ""
-    to_go = f", {math.ceil(finish)} to go" if is_num(finish) else ""
+    to_go = f", {_to_go(finish)}" if is_num(finish) else ""
     return f"Fuel for {num(left, 1)} laps{to_go}"
 
 
@@ -535,7 +555,7 @@ def facts(data: dict | None, state: dict | None) -> list[dict]:
     else:
         value = f"{num(level, 1)} L" if is_num(level) else "Unknown"
     if is_num(finish) and not finished(state):
-        note = f"{math.ceil(finish)} to go"
+        note = _to_go(finish)
     elif not is_num(left) and is_num(level):
         note = "learning your use per lap"
     else:

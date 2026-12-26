@@ -27,7 +27,7 @@ short reference for the routes the UIs and the MCP server use. The vision routes
 | POST | `/import/upload?filename=x.ibt` | Upload an `.ibt` as the raw request body, then import it |
 | POST | `/live/start` · `/live/stop` · GET `/live/status` | Live poller control |
 | GET | `/racestate` · `/racestate/events` | Live race state + event log (pitwall) |
-| POST | `/replay/start` · `/replay/stop` · GET `/replay/status` | Replay a stored session through the live path (`{session_id, speed}`) |
+| POST | `/replay/start` · `/replay/stop` · GET `/replay/status` | Replay a stored session through the live path (`{session_id, speed}`). Starting one empties the event and activity history of the race before it |
 | GET | `/pitwall/status` · `/pitwall/radio` | Agent layer status + the merged radio feed |
 | POST | `/pitwall/enabled` · `/pitwall/agents/{name}/enabled` | Kill switch + per-agent flags |
 | GET | `/pitwall/tts` · `/pitwall/audio/{message_id}` | Role voice table + synthesised radio audio |

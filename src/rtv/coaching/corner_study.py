@@ -435,13 +435,14 @@ class CornerStudyService:
                     f"Be at full throttle about {_round(theirs.full_at - zero)} metres after the "
                     "slowest point.",
                 )
-        return self._where(session_id, lap, best, zero, start, end, speeds, like_best)
+        return self._where(session_id, lap, best, zero, start, end, speeds, like_best, theirs)
 
     def _where(
         self, session_id: str, lap: int, best: int, zero: float, start: float, end: float,
-        speeds: str, like_best: str,
+        speeds: str, like_best: str, best_lap: _Lap,
     ) -> tuple[str, str, str, str]:
-        """No single mistake: say on which side of the slowest point the time went."""
+        """No single mistake: say on which side of the slowest point the time went, and what
+        the best lap did on that side (not what it did at the slowest point itself)."""
         base = f"On lap {lap} you had {speeds}."
         mine = self._trace(session_id, "SessionTime", lap)
         theirs = self._trace(session_id, "SessionTime", best)
@@ -452,11 +453,20 @@ class CornerStudyService:
         before, after = float(at[1] - at[0]), float(at[2] - at[1])
         total = before + after
         if total > 0 and before >= MOST * total:
+            brake = best_lap.brake_at
+            until = ("until you brake, about "
+                     f"{_round(zero - brake)} metres before the slowest point"
+                     if brake is not None else "on the way in")
             return ("way_in", "you lost it on the way in",
-                    f"{base} Most of the time went before it.", like_best)
+                    f"{base} Most of the time went before it.",
+                    f"Do it like lap {best}: keep your speed up {until}.")
         if total > 0 and after >= MOST * total:
+            full = best_lap.full_at
+            out = ("be at full throttle about "
+                   f"{_round(full - zero)} metres after the slowest point"
+                   if full is not None and full - zero >= 5 else "build your speed earlier")
             return ("way_out", "you lost it on the way out",
-                    f"{base} Most of the time went after it.", like_best)
+                    f"{base} Most of the time went after it.", f"Do it like lap {best}: {out}.")
         return ("unclear", "no single mistake", f"{base} The time went a little at a time.",
                 like_best)
 

@@ -267,3 +267,22 @@ def test_upload_stores_the_file_and_starts_an_import_job(client):
             break
         time.sleep(0.02)
     assert job["status"] == "error"
+
+
+def test_a_second_replay_starts_with_an_empty_event_log(client):
+    """The first race's incidents must not be counted in the second one."""
+    keys = []
+    for _ in range(2):
+        r = client.post("/api/v1/replay/start", json={"session_id": "scenario", "speed": 0})
+        assert r.status_code == 200
+        _await_replay(client)
+        events = client.get("/api/v1/racestate/events", params={"limit": 500}).json()["events"]
+        keys.append([(e["key"], e["session_time"]) for e in events])
+    assert keys[0] and keys[1] == keys[0]
+
+
+def test_another_race_empties_the_activity_log_too(client):
+    services = client.app.state.services
+    services.activity.record("dispatch", event_key="offtrack")
+    services.forget_race()
+    assert services.activity.history() == [] and services.engine.bus.history() == []

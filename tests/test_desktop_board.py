@@ -142,3 +142,30 @@ def test_one_line_when_the_voices_are_off():
     assert bm.off_note(None) == "" and bm.off_note({"available": True}) == ""
     assert "not running" in bm.off_note({"available": False})
     assert "turned off" in bm.off_note({"available": True, "enabled": False})
+
+
+def test_a_call_about_something_else_is_no_news_under_box_this_lap(data, records, state):
+    at = next(r["start_s"] for r in data["laps"] if r["lap"] == 12) + 5
+    state["session_time"] = at
+    base = {"session_time": at, "agent": None, "data": {}}
+
+    def working(kind, agent):
+        return cm.build([
+            {**base, "seq": 1, "kind": "race_event", "event_key": kind,
+             "data": {"event_type": kind, "key": kind, "lap": 12}},
+            {**base, "seq": 2, "kind": "dispatch", "event_key": kind,
+             "data": {"accepted": [agent], "skipped": {}}},
+        ])
+
+    view = _board(data, state, working("driver_question", "spotter"))
+    assert view["head"] == "Box this lap"
+    assert view["air"] == "From the race plan. Not said on the radio."
+    view = _board(data, state, working("pit_window_closing", "strategist"))
+    assert view["air"].startswith("Strategist is working on a call about fuel and the stop")
+
+
+def test_the_last_lap_has_no_zero_to_go(data, state):
+    for left, words in ((3.2, "4 to go"), (1.0, "last lap"), (0.0, "last lap")):
+        state["fuel"]["laps_to_finish"] = left
+        fuel = next(f for f in bm.facts(data, state) if f["key"] == "fuel")
+        assert fuel["note"] == words

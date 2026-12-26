@@ -253,6 +253,8 @@ class _Table(QWidget):
             _elide(QFontMetricsF(painter.font()), first, rect.width()),
         )
         painter.setFont(font(14))
+        if QFontMetricsF(painter.font()).horizontalAdvance(second) > rect.width():
+            painter.setFont(font(13, narrow=True))
         painter.setPen(QColor(p.mute))
         painter.drawText(
             QRectF(rect.x(), middle, rect.width(), 19),
