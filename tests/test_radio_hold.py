@@ -215,6 +215,70 @@ def test_an_answer_to_the_driver_waits_less():
     assert len(radio.at(100 + hold.ANSWER_MAX_HOLD_S, CORNER)) == 1
 
 
+def test_a_remark_no_straight_had_room_for_is_dropped_not_said_in_a_corner():
+    """Spa, lap 3: 70 s of waiting to say "Nothing to do"."""
+    radio = Radio()
+    remark = _message("Nothing to do.", agent="vehicle_engineer", priority=RadioPriority.INFO)
+    read_out = _message("Incident, 1 of 17.", agent="race_control", subject="rc",
+                        priority=RadioPriority.INFO, source="template")
+    radio.feed.publish(remark)
+    radio.feed.publish(read_out)
+    assert radio.at(100, CORNER) == []
+    assert radio.at(100 + hold.DEFAULT_MAX_HOLD_S - 1, CORNER) == []
+    assert radio.at(100 + hold.DEFAULT_MAX_HOLD_S, CORNER) == ["Incident, 1 of 17."]
+    assert remark.expired and "no straight had room" in remark.expired_reason
+
+
+def _plan(made, lap, *, rec="plan_stop", fuel=15.0, **kw) -> RadioMessage:
+    critical = rec == "box_now"
+    return _message(
+        f"{rec} {lap} at {made}", agent="strategist", made=made,
+        subject=kw.pop("subject", "pit_stop"),
+        priority=RadioPriority.CRITICAL if critical else RadioPriority.INFO,
+        data={"recommendation": rec, "target_lap": lap, "fuel_to_add_l": fuel},
+        valid_until_lap=lap, **kw,
+    )
+
+
+def _said(radio, *messages) -> list[bool]:
+    """Whether each call airs, one after the other on an open straight."""
+    out = []
+    for m in messages:
+        radio.feed.publish(m)
+        out.append(bool(radio.at(m.session_time + 10, STRAIGHT)))
+    return out
+
+
+def test_an_unchanged_stop_plan_is_said_once():
+    """Spa: lap 13 three times, then lap 12 a minute after the driver asked for the plan."""
+    radio = Radio()
+    answer = _plan(1081, 12, in_reply_to="q", subject="answer:q")
+    calls = [_plan(227, 13), _plan(510, 13, fuel=17.0), _plan(573, 13), answer, _plan(1100, 12)]
+    assert _said(radio, *calls) == [True, False, False, True, False]
+    assert calls[1].expired_reason == "the driver already has this call"
+    # Asked again, it is answered again; and a plan that moves back is news.
+    again = _plan(1200, 12, in_reply_to="r", subject="answer:r")
+    assert _said(radio, again, _plan(1300, 13)) == [True, True]
+
+
+def test_box_this_lap_is_said_once_per_stop_lap():
+    radio = Radio()
+    first, second = _plan(100, 12, rec="box_now"), _plan(150, 12, rec="box_now")
+    assert _said(radio, first, second) == [True, False]
+    more_fuel = _plan(200, 12, rec="box_now", fuel=22.0)
+    radio.state.player.lap = 12
+    assert _said(radio, more_fuel) == [True]
+    radio.state.player.lap = 13  # missed it: the next lap's call is a new one
+    assert _said(radio, _plan(300, 13, rec="box_now")) == [True]
+
+
+def test_a_box_call_that_never_aired_is_not_a_reason_to_drop_the_next():
+    radio = Radio()
+    first, second = _plan(100, 12, rec="box_now"), _plan(150, 12, rec="box_now")
+    radio.feed.expire(first, "gone")
+    assert _said(radio, second) == [True]
+
+
 def test_the_pit_lane_is_a_good_moment():
     radio = Radio()
     radio.feed.publish(_message())

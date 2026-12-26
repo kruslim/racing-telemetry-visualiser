@@ -32,6 +32,9 @@ so the pitwall has one channel, and that channel needs discipline:
   still be superseded or expire, and airs on the next straight it fits on. Safety
   calls never wait and may pass a held call; nothing that can wait passes a held
   critical one. Time held does not count towards "Late call".
+* **Not twice.** A strategist's call that repeats the stop plan the driver last heard is
+  dropped when it reaches the front (:func:`rtv.pitwall.decisions.repeats`), a repeated
+  "box this lap" included.
 """
 
 from __future__ import annotations
@@ -443,6 +446,12 @@ class RadioFeed:
                     message.air_session_time = now
                     self.expire(message, reason or "no longer valid", age=age)
                 continue
+            repeat = decisions.repeats(message, self.history())
+            if repeat is not None:
+                if self._remove(message):
+                    message.air_session_time = now
+                    self.expire(message, repeat, age=age)
+                continue
             if stop_held and hold.can_wait(message):
                 continue
             decision = hold.decide(
@@ -457,6 +466,12 @@ class RadioFeed:
             if decision.hold:
                 self._hold(message, now, decision.reason, load)
                 stop_held = stop_held or message.priority is RadioPriority.CRITICAL
+                continue
+            if decision.reason == hold.NOT_NEEDED:
+                if self._remove(message):
+                    message.air_session_time = now
+                    waited = f"no straight had room for it in {message.held_s or 0.0:.0f} s"
+                    self.expire(message, f"{waited}, and nothing in it is urgent", age=age)
                 continue
             if not self._remove(message):
                 continue  # superseded between the look and the take

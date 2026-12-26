@@ -21,6 +21,7 @@ from pydantic import Field
 
 from rtv.pitwall import tools as T
 from rtv.pitwall.advice import told_by
+from rtv.pitwall.cues import cue_policy
 from rtv.pitwall.framework import AgentOutput, AgentSpec, RadioPriority, Trigger
 from rtv.pitwall.questions import question_trigger
 from rtv.racestate.models import EventType, FlagPhase, RaceEvent, RaceState
@@ -63,6 +64,14 @@ How to think:
   words. 'not_told_yet' lists the ones nobody has called: on a stint review, take
   your cue from there first. If neither the list nor the lap times leave anything
   new to say, theme 'none', which is not aired.
+- 'offs_by_corner' in the event lists where the car went off and on which laps. Where it
+  went off in the last few laps, never say brake later, carry more speed, trust the
+  grip or full throttle sooner, whatever the trace says: a lap that ran off can look
+  quick. Say how to keep it on the track: the line, a calmer entry, getting the car
+  settled before the throttle. Say "three offs" only for
+  offs at the corner you are talking about.
+- 'cues_given' lists the cues you gave, by corner. Do not reverse one ("brake earlier"
+  after "brake later") unless something measured on a later lap says so.
 - get_corner_detail's 'telemetry' half is the deterministic corner analysis:
   minimum speed against a reference lap, brake point, throttle application, time
   lost. Quote those figures; they are measured. When it reports available=false,
@@ -80,6 +89,8 @@ How to think:
 Rules:
 - Never invent a distance, a speed or a time delta. If you have no trace, coach
   the pattern in words and mark confidence low.
+- Never tell the driver to box, and never mention fuel, even when the radio does: those
+  are the strategist's calls.
 - One cue. If nothing is worth saying, theme 'none' and say the driver is on it.
   A quiet radio is a legitimate outcome; filling airtime is not.
 """
@@ -225,6 +236,8 @@ COACH = AgentSpec(
     cooldown_s=120.0,
     state_slice=coach_slice,
     subject=coach_subject,
+    policy=cue_policy,
+    withheld_text="Coaching cue withheld.",
     # Every run on the Spa replay called these two first; with no corner named,
     # get_corner_detail covers the trigger's own lap distance.
     prefetch=(

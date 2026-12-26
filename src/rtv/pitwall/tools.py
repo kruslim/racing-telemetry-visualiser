@@ -296,6 +296,18 @@ def _live_corner_events(ctx: ToolContext, pct: float | None, *, by_bucket: bool)
     return out
 
 
+def _offs_by_label(ctx: ToolContext, mapped: LiveCornerMap) -> dict[str, set[int]]:
+    """Corner label -> the laps the car went off there."""
+    out: dict[str, set[int]] = {}
+    for event in ctx.events:
+        if event.event_type.value != "offtrack" or event.lap is None:
+            continue
+        at = mapped.place((event.payload or {}).get("lap_dist_pct"))
+        if at is not None and not at.get("provisional"):
+            out.setdefault(at["label"], set()).add(event.lap)
+    return out
+
+
 def _layer1_corner(ctx: ToolContext, pct: float | None) -> dict[str, Any]:
     """The Layer-1 coach's corner findings for the nearest stored corner.
 
@@ -303,8 +315,15 @@ def _layer1_corner(ctx: ToolContext, pct: float | None) -> dict[str, Any]:
     coaching endpoints use -- deterministic NumPy over stored telemetry, no LLM.
     It needs a *written* session, so it is unavailable during the opening laps and
     in any deployment that is not recording; that is reported, never papered over.
+
+    A lap that went off at the corner is no measure of how to drive it, as the lap looked
+    at or as the reference, so such laps are left out (with no corner asked for, the
+    corners they went off at are).
     """
-    place = _corner_places(ctx).place(pct)
+    mapped = _corner_places(ctx)
+    place = mapped.place(pct)
+    offs = _offs_by_label(ctx, mapped)
+    off_here = offs.get(place["label"], set()) if place is not None else set()
     if place is not None and place.get("off_map"):
         return {
             "available": False,
@@ -329,6 +348,16 @@ def _layer1_corner(ctx: ToolContext, pct: float | None) -> dict[str, Any]:
                     f"Session {session_id} has fewer than two clean timed laps after lap 1."
                 ),
             }
+        laps = [r for r in laps if r["lap"] not in off_here]
+        if len(laps) < 2:
+            return {
+                "available": False,
+                "unavailable": (
+                    "The car went off at this corner on lap "
+                    f"{', '.join(str(n) for n in sorted(off_here))}, which leaves fewer than two "
+                    "clean laps to compare there."
+                ),
+            }
         # The latest clean lap against the best one, of those driven so far.
         ref = min(laps, key=lambda r: r["lap_time"])["lap"]
         main = [r["lap"] for r in laps if r["lap"] != ref][-1]
@@ -347,7 +376,9 @@ def _layer1_corner(ctx: ToolContext, pct: float | None) -> dict[str, Any]:
         target_m = pct * length
         corner = min(corners, key=lambda c: abs(c.distance - target_m))
     else:
-        corner = max(corners, key=lambda c: c.net_dt)
+        ran_off = {label for label, on in offs.items() if on & {main, ref}}
+        driven = [c for c in corners if c.label not in ran_off]
+        corner = max(driven or corners, key=lambda c: c.net_dt)
     return {
         "available": True,
         "session_id": session_id,
