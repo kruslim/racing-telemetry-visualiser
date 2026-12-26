@@ -65,10 +65,10 @@ How to think:
   your cue from there first. If neither the list nor the lap times leave anything
   new to say, theme 'none', which is not aired.
 - 'offs_by_corner' in the event lists where the car went off and on which laps. Where it
-  went off in the last few laps, never say brake later, carry more speed or trust the
-  grip, whatever the trace says: a lap that ran off can look quick. Say how to keep it on
-  the track. If the trace has the driver braking early there, leave the brake point out
-  and use the throttle, the line or getting the car settled. Say "three offs" only for
+  went off in the last few laps, never say brake later, carry more speed, trust the
+  grip or full throttle sooner, whatever the trace says: a lap that ran off can look
+  quick. Say how to keep it on the track: the line, a calmer entry, getting the car
+  settled before the throttle. Say "three offs" only for
   offs at the corner you are talking about.
 - 'cues_given' lists the cues you gave, by corner. Do not reverse one ("brake earlier"
   after "brake later") unless something measured on a later lap says so.

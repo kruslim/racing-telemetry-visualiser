@@ -8,8 +8,8 @@ earlier" and six before "brake earlier" again: every number was right, the advic
 :func:`cue_policy` is the coach's deterministic decision check (the ``policy`` of its
 :class:`~rtv.pitwall.framework.AgentSpec`: one repair turn, then the call is withheld):
 
-* **Never faster where the car just went off.** "Brake later" or "carry more speed" is
-  refused at a corner with an off in the last few laps.
+* **Never faster where the car just went off.** "Brake later", "carry more speed" or
+  "full throttle sooner" is refused at a corner with an off in the last few laps.
 * **No unexplained change of mind.** A cue opposite to the last one given at that corner
   needs a reason newer than it: a brake-point finding from a later lap, an off there
   since (for "slower"), or a repeated lock-up as the trigger.
@@ -47,6 +47,13 @@ _MORE_SPEED_RE = re.compile(
     r"|trust\s+(?:the|your)\s+(?:grip|car|front|fronts|tyres)|faster\s+(?:in|into|entry))\b",
     re.IGNORECASE,
 )
+_SOONER = r"(?:sooner|earlier|quicker)"
+_THROTTLE = r"(?:throttle|power|gas)"
+_THROTTLE_SOONER_RE = re.compile(
+    rf"\b{_THROTTLE}\b.*\b{_SOONER}\b|\b{_SOONER}\b.*\b{_THROTTLE}\b", re.IGNORECASE
+)
+#: "Settle it earlier before the throttle", "ease off the throttle sooner": not a push.
+_THROTTLE_WAIT_RE = re.compile(r"\b(?:before|until|off|lift|ease)\b", re.IGNORECASE)
 _STOP_CALL_RE = re.compile(
     r"\b(?:box|pitting|pit\s+(?:this|next|now|in|for|stop)"
     r"|fuel(?:['’]s|\s+is)?\s+(?:critical|short|low))\b",
@@ -83,6 +90,15 @@ def direction(text: str | None) -> tuple[str, str] | None:
         if _MORE_SPEED_RE.search(clause):
             return FASTER, "carry more speed in"
     return None
+
+
+def throttle_sooner(text: str | None) -> bool:
+    """Whether a cue asks for the throttle sooner ("get back to full throttle earlier")."""
+    return any(
+        _THROTTLE_SOONER_RE.search(clause)
+        and not (_NEGATED_RE.search(clause) or _THROTTLE_WAIT_RE.search(clause))
+        for clause in _CLAUSE_RE.split(text or "")
+    )
 
 
 def cue_direction(spoken: str | None, cue: str | None) -> tuple[str, str] | None:
@@ -149,17 +165,21 @@ def cue_policy(output: Any, state: Any, event: RaceEvent, *, facts: Any = None) 
                     )
 
     way = cue_direction(spoken, cue)
-    if way is None:
-        return None
-    side, words = way
+    side, words = way or (None, "")
     lap = event.lap
     recent = [n for n in offs if lap is None or lap - n < RECENT_OFF_LAPS]
-    if side == FASTER and recent:
+    if side != FASTER and (throttle_sooner(spoken) or throttle_sooner(cue)):
+        pushes, words_pushed = True, "get on the throttle sooner"
+    else:
+        pushes, words_pushed = side == FASTER, words
+    if pushes and recent:
         laps = ", ".join(str(n) for n in dict.fromkeys(recent))
         return (
-            f"it tells the driver to {words} at {where}, where the car went off on lap "
-            f"{laps}: say how to keep it on the track there, not how to arrive faster"
+            f"it tells the driver to {words_pushed} at {where}, where the car went off on lap "
+            f"{laps}: say how to keep it on the track there, not how to go faster"
         )
+    if side is None:
+        return None
     earlier = next(reversed(list(_rows_at(payload.get("cues_given"), keys))), None)
     if earlier is None or earlier.get("way") == side:
         return None

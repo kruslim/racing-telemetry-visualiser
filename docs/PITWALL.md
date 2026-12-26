@@ -1803,7 +1803,7 @@ by the prompt.
 **The coach does not contradict itself or the race** (`rtv.pitwall.cues.cue_policy`, the
 coach's `policy`: one repair turn, then withheld). For the whole session the ledger keeps
 where the car went off and which way each aired cue pointed, and shows both to the coach
-(`offs_by_corner`, `cues_given`). Refused: "brake later" or "carry more speed" at a corner
+(`offs_by_corner`, `cues_given`). Refused: "brake later", "carry more speed" or "full throttle sooner" at a corner
 with an off in the last five laps; a cue that reverses the last one there with nothing
 newer to justify it (a brake-point finding from a later lap, or, for "earlier", an off
 there since or a repeated lock-up); more "offs" than that corner had; and any call to box or about

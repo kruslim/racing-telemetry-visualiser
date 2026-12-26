@@ -13,7 +13,7 @@ from rtv.pitwall import tools as T
 from rtv.pitwall.advice import NOTHING_NEW, AdviceLedger
 from rtv.pitwall.agents.coach import CoachCall
 from rtv.pitwall.agents.vehicle_engineer import EngineerCall, vehicle_engineer_policy
-from rtv.pitwall.cues import cue_policy, direction
+from rtv.pitwall.cues import cue_policy, direction, throttle_sooner
 from rtv.pitwall.framework import EventRef, RadioMessage, RadioPriority, ToolContext
 from rtv.pitwall.validator import FactSet
 from rtv.racestate.models import EventType, RaceEvent, RaceState, Severity
@@ -112,6 +112,27 @@ def test_after_an_off_the_coach_may_not_say_go_faster_there():
     assert race.judge(_call("Brake later there.", "T3 Bruxelles"), event) is None
     review = _event(EventType.STINT_LAP_MILESTONE, lap=12)
     assert race.judge(_call("Brake later there."), review) is None
+
+
+@pytest.mark.parametrize(
+    ("text", "sooner"),
+    [
+        ("Get back to full throttle sooner, you're waiting 23 metres too long.", True),
+        ("Get settled on entry, then pick up full throttle earlier on the way out.", True),
+        ("Get the car settled earlier before you pick up the throttle.", False),
+        ("Ease off the throttle sooner.", False),
+        ("Don't chase the throttle earlier there.", False),
+        ("Squeeze the throttle on, don't stab it.", False),
+    ],
+)
+def test_after_an_off_the_coach_may_not_say_throttle_sooner_there(text, sooner):
+    assert throttle_sooner(text) is sooner
+    offs = [{"corner": "Campus", "label": "T7", "laps": [6]}]
+    after_off = _event(lap=6, place=CAMPUS, offs_by_corner=offs)
+    refused = cue_policy(_call(text, corner="T7 Campus"), None, after_off)
+    assert (refused is not None and "throttle sooner" in refused) is sooner
+    clean = _event(lap=6, place=CAMPUS, offs_by_corner=[])
+    assert cue_policy(_call(text, corner="T7 Campus"), None, clean) is None
 
 
 def test_a_cue_is_not_reversed_without_a_new_reason():
