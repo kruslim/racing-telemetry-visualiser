@@ -22,12 +22,17 @@ both answer a recurring lockup, but from different sides (the driver's technique
 the car's balance). They complement each other rather than decide the same thing,
 and dropping one for the other would lose information, so they stay separate.
 
+* :func:`repeats` says whether a strategist's call only repeats the stop plan the driver
+  has already heard. On the Spa re-test "stop lap 13, fuel only" was said three times in
+  laps 2 to 4, and "box this lap" twice on one lap.
+
 Deterministic and model-free, like the rest of the radio's rules. The radio
 applies them (see :meth:`RadioFeed.publish`).
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Any
 
 #: group -> the (agent, subject) pairs that answer it.
@@ -90,6 +95,53 @@ def action_of(message: Any) -> str | None:
         # The engineer and race control are in the group only when they asked for
         # a stop now (damage, a failing tyre, a penalty to serve).
         return "box_now"
+    return None
+
+
+#: A box call with this much more or less fuel (litres) than the last one is news.
+FUEL_CHANGE_L = 1.0
+
+
+def stop_stance(message: Any) -> tuple[str, int | None] | None:
+    """``(recommendation, stop lap)`` of a strategist's call, or ``None`` without a side.
+
+    Read from the structured answer. An answer to the driver has one too: it told them.
+    """
+    if getattr(message, "agent", "") != "strategist" or getattr(message, "refused", False):
+        return None
+    data = message.data or {}
+    rec = str(data.get("recommendation"))
+    if rec not in _STRATEGIST_ACTIONS:
+        return None
+    lap = message.valid_until_lap
+    if rec in ("plan_stop", "extend") and data.get("target_lap") is not None:
+        lap = data["target_lap"]
+    return rec, int(lap) if isinstance(lap, int | float) else None
+
+
+def repeats(message: Any, aired: Iterable[Any]) -> str | None:
+    """Why ``message`` tells the driver nothing new about the stop, or ``None``.
+
+    ``aired`` is what has been on the radio, oldest first: only the newest call that took
+    a side counts, so a plan that changed and changed back is said again. An answer to
+    the driver is never a repeat (they asked), and neither is a call with no stop lap to
+    compare where one is expected.
+    """
+    stance = stop_stance(message)
+    if stance is None or message.in_reply_to is not None:
+        return None
+    for earlier in reversed(list(aired)):
+        standing = stop_stance(earlier)
+        if standing is None:
+            continue
+        if standing != stance or earlier.session_time > message.session_time + 60.0:
+            return None  # another plan, or another session's clock
+        if action_of(message) == "box_now":
+            now, then = ((m.data or {}).get("fuel_to_add_l") for m in (message, earlier))
+            if None not in (now, then) and abs(now - then) > FUEL_CHANGE_L:
+                return None
+        lap = earlier.event_ref.lap
+        return "the driver already has this call" + (f", from lap {lap}" if lap else "")
     return None
 
 

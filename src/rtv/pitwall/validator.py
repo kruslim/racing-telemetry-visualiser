@@ -802,6 +802,7 @@ def layer1_corner(payload: Any) -> dict[str, Any] | None:
         return None
     return {
         "label": str(corner["label"]),
+        "lap": telemetry.get("main_lap"),
         "distance": corner.get("distance_m"),
         "lap_dist_pct": corner.get("lap_dist_pct"),
         "min_main": corner.get("min_speed_kmh"),

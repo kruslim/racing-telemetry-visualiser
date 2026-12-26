@@ -391,7 +391,12 @@ next braking point at every slice of the lap (`engine.driver_load()`, not part o
 | `straight` | flat out in a straight line, and the whole call fits before the next braking point (any straight until a lap has been learned; a call longer than every stretch takes one close to the longest) |
 | `idle` | rolling down the pit lane or slower than 12 m/s |
 | `deadline` | its stop lap's pit entry is about 10 s beyond the end of the call, or it is about to expire |
-| `max_wait` | held for `RTV_PITWALL_HOLD_MAX_S` (90; an answer to the driver 25, a stop call 40) and the brakes are off |
+| `max_wait` | held for `RTV_PITWALL_HOLD_MAX_S` (30; an answer to the driver 25) and the brakes are off |
+
+An agent's own `info` call (not an answer, not a template read-out) that found no straight
+in that time is dropped (`radio_expired`) rather than said in a corner: nobody has to act on
+it. The limit was 90 s until the 24 December re-test, where one waited 70 s to say "Nothing
+to do".
 
 Never held: critical calls other than the strategist's "box now", calls about one car,
 calls that expire within 15 s of being made ("Car left"), anything only shown, and
@@ -411,6 +416,12 @@ waiting calls in `pending` with `held`, `held_since_session_time`, `held_s` and 
 On the final Spa run's 39 spoken calls, replayed through the radio: 17 were spoken over
 braking without the rule and 6 with it (two yellows, which never wait, and four around the
 pit stop). 21 were held, 7 s in the median and 77 s at most, and none became late by it.
+
+**Not twice** (`decisions.repeats`, checked when the call reaches the front). A strategist's
+call with the same `recommendation` and stop lap as the last one the driver heard, an
+answer included, is dropped (`radio_expired`). That covers a second "box this lap" on the
+same lap, unless the fuel to add moved by more than 1 L. Answers to the driver are never
+dropped for it, and a plan that changed and changed back is said again.
 
 **Journal** (`rtv.store.journal.SessionRecorder`). One JSON-lines file per run of a
 session (live or replay) holding lifecycle, race events, aired radio, every activity
@@ -516,6 +527,8 @@ kept_sections, sections[{name, title, status, text | items, reason, issues, firs
 deterministic {result, laps, stints, fuel, tyres_by_lap, plan, reference_lap, time_lost,
 recurring, events, radio, notes}, references {laps, corners, reference_lap}, inputs`; each
 write also appends a `debrief` record (`journal.append_record`) to the closed run.
+A `priorities` list with one unsupported entry loses that entry (`dropped_issues`), not the
+section; "brake earlier" is supported by a lock-up at entry as well as by a brake-point finding.
 `GET /api/v1/sessions/{id}/debrief?run=` returns it plus a live `can_analyse` (404 when
 none); `POST` regenerates it from the recorded journal (409 for a run still recording) and
 never re-runs the agents. The notifier gets `notify_debrief` (`file`: one more line in
@@ -1380,7 +1393,7 @@ observation that caused it, so the UI can always show its working.
 | `RTV_PITWALL_AGENT_COOLDOWN_S` | `30` | Default per-trigger cooldown. |
 | `RTV_PITWALL_PIT_LANE_LOSS_S` | `25` | Input to the rejoin projection. |
 | `RTV_PITWALL_RADIO_HISTORY` | `200` | Radio ring buffer. |
-| `RTV_PITWALL_HOLD_MAX_S` | `90` | Longest a call that can wait is held for a straight. 0 = never hold. |
+| `RTV_PITWALL_HOLD_MAX_S` | `30` | Longest a call that can wait is held for a straight. 0 = never hold. |
 | `RTV_PITWALL_STINT_MILESTONE_LAPS` | `5` | Green laps between milestones. |
 | `RTV_PITWALL_FUEL_MARGIN_LAPS` | `1.0` | Threshold for `fuel_margin_low`. |
 
@@ -1775,15 +1788,27 @@ before it aired does not count as told. The orchestrator uses it in four places:
    event payload.
 4. **The channel.** On a `recurring_issue` or a `stint_lap_milestone`, a call that repeats
    a told tip, an engineer call with no `setup_note`, and a `none` answer are dropped with
-   the reason shown. Answers to the driver, offs and warnings are never held back.
+   the reason shown. So is the engineer's `none` at pit entry. Answers to the driver, offs
+   and warnings are never held back.
 
 A single off follows the same rule. The first at a corner gets a tip, the third within the
 window gets the `recurring_issue` call, and the offs between and after are not called.
 
 Tips are remembered for the stint. A mistake that stops for longer than the detector's
-window and then returns is untold again. The checks read structured fields only (`theme`,
+window and then returns is untold again. These checks read structured fields only (`theme`,
 `finding`, `corner`), so a tip slipped into the prose of another call is only discouraged
 by the prompt.
+
+**The coach does not contradict itself or the race** (`rtv.pitwall.cues.cue_policy`, the
+coach's `policy`: one repair turn, then withheld). For the whole session the ledger keeps
+where the car went off and which way each aired cue pointed, and shows both to the coach
+(`offs_by_corner`, `cues_given`). Refused: "brake later" or "carry more speed" at a corner
+with an off in the last five laps; a cue that reverses the last one there with nothing
+newer to justify it (a brake-point finding from a later lap, or, for "earlier", an off
+there since or a repeated lock-up); more "offs" than that corner had; and any call to box or about
+fuel being short. `get_corner_detail` leaves out laps that went off at the corner, both as
+the lap looked at and as the reference. The engineer has a policy too: at pit entry it may
+not talk as if the tyres had been changed.
 
 Why: in the Phillip Island F4 test both agents took every report and gave the same Honda
 corner lockup tip nine times. A first fix split the reports by number (first to the coach,

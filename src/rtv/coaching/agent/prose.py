@@ -17,8 +17,8 @@ finds against the corner the text is about:
 - **seconds**: a corner's ``net_dt`` or a diagnostic's ``time_loss``, or a lap-level delta.
 - **g**: the lateral-g figures of a grip diagnostic.
 - **brake direction**: "brake earlier"/"later" (an instruction) must correct the brake-point
-  finding, "N m late"/"early" (a description) must match it, and "from A m to B m" must move
-  the right way.
+  finding (with none, "brake earlier" may rest on a lock-up at entry), "N m late"/"early"
+  (a description) must match it, and "from A m to B m" must move the right way.
 - **corner labels**: a ``T<n>`` the findings don't have is hallucinated.
 - **corner names** (task A4): a circuit name must be the corner the text is about. "T7 La
   Source" where the map says T7 is Campus, "La Source" in T7's advice, a name next to a label
@@ -67,6 +67,7 @@ __all__ = [
     "CornerFacts",
     "ProseReport",
     "answer_prose",
+    "brake_instruction",
     "check_prose",
     "corner_facts",
     "result_prose",
@@ -98,6 +99,7 @@ class CornerFacts:
     brake_main: float | None = None  # main lap's brake point (m)
     brake_ref: float | None = None  # reference brake point (m), derived from the diagnostic
     brake_gap: float | None = None  # main - ref (m): + = the main lap braked later
+    lockup: bool = False  # the wheels locked on the way in
 
 
 def corner_facts(corner: dict[str, Any]) -> CornerFacts:
@@ -118,6 +120,7 @@ def corner_facts(corner: dict[str, Any]) -> CornerFacts:
     for d in corner.get("diags", []):
         text, at = d.get("text", ""), float(d.get("distance", 0.0))
         f.positions.append(at)
+        f.lockup = f.lockup or bool(d.get("lockup")) or text.startswith("Lock-up")
         if d.get("time_loss"):
             f.seconds.append(abs(float(d["time_loss"])))
         if m := _BRAKE_RE.search(text):
@@ -226,28 +229,49 @@ def _merge(facts: list[CornerFacts]) -> CornerFacts:
     return m
 
 
+def _claimed_direction(clause: str) -> tuple[str, str] | None:
+    """``(kind, direction)`` of a brake clause: kind is "fix" (an instruction) or "state"."""
+    if m := _FROM_TO_RE.search(clause):
+        a, b = _num(m.group("a")), _num(m.group("b"))
+        return ("fix", "earlier" if b < a else "later") if a != b else None
+    if m := _COMPARATIVE.search(clause):
+        word = m.group("w").lower()
+        word = "earlier" if word == "sooner" else word
+        # "braked 32 m later than the reference" describes; "brake earlier" instructs.
+        return ("state" if m.group("than") else "fix"), word
+    if m := _ADJECTIVE.search(clause):
+        return "state", "later" if m.group("w").lower() == "late" else "earlier"
+    return None
+
+
+def _is_brake_point_clause(clause: str) -> bool:
+    return bool(_BRAKE_WORD.search(clause)) and not _NOT_BRAKE_POINT.search(clause)
+
+
+def brake_instruction(text: str) -> str | None:
+    """``"earlier"`` or ``"later"`` when ``text`` tells the driver to move the brake point."""
+    for clause in _CLAUSE_RE.split(text or ""):
+        if _is_brake_point_clause(clause):
+            claimed = _claimed_direction(clause)
+            if claimed is not None and claimed[0] == "fix":
+                return claimed[1]
+    return None
+
+
 def _check_brake_clause(
     clause: str, f: CornerFacts, where: str, rep: ProseReport, mode: ProseMode = "lap"
 ) -> None:
     """A brake-point direction claim in ``clause`` must agree with the brake finding."""
-    claimed: tuple[str, str] | None = None  # (kind, direction): kind is "fix" or "state"
-    if m := _FROM_TO_RE.search(clause):
-        a, b = _num(m.group("a")), _num(m.group("b"))
-        if a != b:
-            claimed = ("fix", "earlier" if b < a else "later")
-    elif m := _COMPARATIVE.search(clause):
-        word = m.group("w").lower()
-        word = "earlier" if word == "sooner" else word
-        # "braked 32 m later than the reference" describes; "brake earlier" instructs.
-        claimed = ("state" if m.group("than") else "fix", word)
-    elif m := _ADJECTIVE.search(clause):
-        claimed = ("state", "later" if m.group("w").lower() == "late" else "earlier")
+    claimed = _claimed_direction(clause)
     if claimed is None:
         return
     kind, direction = claimed
     if f.brake_gap is None:
         if mode == "live":
             return  # the live detector events, not the lap findings, may be its basis
+        if kind == "fix" and direction == "earlier" and f.lockup:
+            rep.ok()  # the usual cure for a lock-up at entry needs no brake-point difference
+            return
         rep.bad(
             f"{where}: says the brake point should be or was {direction} at {f.label}, but the "
             f"findings have no brake-point difference there.",
@@ -303,7 +327,7 @@ def _check_sentence(
     # Brake-point direction, clause by clause, where the clause is about where braking starts
     # and the corner is known: a direction can't be checked against "some corner".
     for clause in _CLAUSE_RE.split(sentence):
-        if _BRAKE_WORD.search(clause) and not _NOT_BRAKE_POINT.search(clause):
+        if _is_brake_point_clause(clause):
             named = [facts[lb] for lb in _labels(clause) if lb in facts]
             target = named or (scope if len(scope) == 1 else [])
             for corner in target:

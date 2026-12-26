@@ -22,6 +22,10 @@ straight, and its hold ends well before the pit entry.
   lap is coming up, or it is about to expire).
 * ``max_wait``: it has waited long enough; it airs as soon as the brakes are off.
 
+An agent's ``info`` call that no straight had room for in that time is dropped instead
+(``not_needed``): nobody has to act on it, so it is not worth a corner. On the Spa
+re-test one waited 70 s to say "Nothing to do".
+
 Without pedal channels, or with a stopped feed, nothing is held. Deterministic: session
 clock and measured data only, so a replay holds and releases the same calls.
 """
@@ -36,10 +40,10 @@ from rtv.pitwall.framework import RadioMessage, RadioPriority
 from rtv.racestate.driving import DriverLoad
 
 #: Longest a call is held for a straight (``RTV_PITWALL_HOLD_MAX_S``; 0 = never hold).
-DEFAULT_MAX_HOLD_S = 90.0
+DEFAULT_MAX_HOLD_S = 30.0
 #: The driver asked and is listening, and a stop call is the race: both wait less.
 ANSWER_MAX_HOLD_S = 25.0
-STOP_MAX_HOLD_S = 40.0
+STOP_MAX_HOLD_S = 30.0
 #: Past the longest hold the call still waits for the brakes to come off, this long.
 BRAKES_OFF_GRACE_S = 10.0
 #: A call that expires this soon after it was made is about this very moment.
@@ -56,6 +60,8 @@ MAX_LOAD_AGE_S = 2.0
 UNKNOWN_ENTRY_S = 10.0
 
 STRAIGHT, IDLE, DEADLINE, MAX_WAIT = "straight", "idle", "deadline", "max_wait"
+#: The one reason that is not a release: drop the call.
+NOT_NEEDED = "not_needed"
 
 #: ``(start_pct, end_pct) -> seconds`` at the driver's own pace, or ``None``.
 SecondsBetween = Callable[[float, float], "float | None"]
@@ -63,7 +69,8 @@ SecondsBetween = Callable[[float, float], "float | None"]
 
 @dataclass(frozen=True)
 class Decision:
-    """Air it (``hold`` false, ``reason`` one of the release reasons) or hold it
+    """Air it (``hold`` false, ``reason`` one of the release reasons, or
+    :data:`NOT_NEEDED` = drop it) or hold it
     (``reason`` = what the driver is doing: ``braking``, ``cornering``, ``straight``
     when the straight is too short for the call)."""
 
@@ -123,9 +130,20 @@ def decide(
     if left is not None and left <= airtime_s:
         return Decision(False, DEADLINE)
     longest = max_hold_s(message, limit)
+    if held_s >= longest and _nice_to_know(message):
+        return Decision(False, NOT_NEEDED)
     if held_s >= longest and (not load.braking or held_s >= longest + BRAKES_OFF_GRACE_S):
         return Decision(False, MAX_WAIT)
     return Decision(True, load.doing)
+
+
+def _nice_to_know(message: RadioMessage) -> bool:
+    """An agent's own remark: not an answer, not a read-out of something that happened."""
+    return (
+        message.priority is RadioPriority.INFO
+        and message.source == "model"
+        and message.in_reply_to is None
+    )
 
 
 def _fits(load: DriverLoad, airtime_s: float) -> bool:

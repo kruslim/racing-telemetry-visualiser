@@ -16,6 +16,7 @@ pattern.
 
 from __future__ import annotations
 
+import re
 from typing import Literal
 
 from pydantic import Field
@@ -92,8 +93,10 @@ How to read what you are given:
 - car_health_warning carries the sim's own warning bits when it has them. Those
   are the car speaking; a temperature over a configured threshold is us judging.
   Say which it is.
-- On pit entry you are doing a stint review: what the set that just came off tells
-  us about the next one.
+- On pit entry you are doing a stint review: what this set did, and what that means for
+  the next stint. The tyres are still on the car and you are not told whether they will
+  be changed, so never say a set "came off" or call the next ones new. With nothing the
+  driver or the crew should do differently, finding 'none', which is not aired.
 
 The state's 'plan' is the strategist's race plan as far as it concerns you: the
 tyre posture (push / neutral / conserve) and the pace target the stint is run at.
@@ -162,6 +165,30 @@ class EngineerCall(AgentOutput):
 # --------------------------------------------------------------------------
 # triggers
 # --------------------------------------------------------------------------
+#: Words that say the tyres were changed. At pit entry nobody has touched them yet.
+_TYRES_CHANGED_RE = re.compile(
+    r"\b(?:came|come|coming|taken?|took)\s+(?:them\s+)?off\b"
+    r"|\b(?:new|fresh)\s+(?:set|tyres?|tires?|rubber|fronts?|rears?)\b"
+    r"|\b(?:old|last|previous)\s+(?:set|tyres?|tires?)\b",
+    re.IGNORECASE,
+)
+
+
+def vehicle_engineer_policy(
+    output: AgentOutput, state: RaceState, event: RaceEvent
+) -> str | None:
+    """At pit entry the engineer may not talk as if the tyres had been changed."""
+    if event.event_type is not EventType.PIT_ENTRY:
+        return None
+    said = _TYRES_CHANGED_RE.search(output.spoken_text or "")
+    if said is None:
+        return None
+    return (
+        f"it says {said.group(0)!r}, but the car is only entering the pit lane: the tyres are "
+        "still on it and nothing says they will be changed"
+    )
+
+
 def _is_car_issue(event: RaceEvent, state: RaceState) -> bool:
     """A repeated mistake the coach's tip did not cure, with a stop to fix the car at.
 
@@ -303,6 +330,8 @@ VEHICLE_ENGINEER = AgentSpec(
     cooldown_s=45.0,
     state_slice=vehicle_engineer_slice,
     subject=vehicle_engineer_subject,
+    policy=vehicle_engineer_policy,
+    withheld_text="Engineer call withheld.",
     # What its runs on the Spa replay called first, nearly every time.
     prefetch=(
         ("get_car_health", {}),

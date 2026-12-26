@@ -27,6 +27,7 @@ from evals.synthetic_debrief import (  # noqa: E402
     seed_debrief_session,
 )
 
+from rtv.coaching.agent.prose import check_prose
 from rtv.debrief.checks import check_section, fact_set, known_corners  # noqa: E402
 from rtv.debrief.contract import SECTIONS, DebriefAnswer  # noqa: E402
 from rtv.grounding.units import read_figures  # noqa: E402
@@ -312,6 +313,39 @@ def test_hermetic_debrief_cases(recorded, name):
     assert first["agent"] == "debrief" and first["output_model"] == "DebriefAnswer"
     assert first["tools"] == []  # no tool loop: everything is in the inputs
     assert inputs_of(first["messages"][0]["content"]) == json.loads(json.dumps(inputs))
+
+
+def _priorities(recorded, *priorities):
+    services, run_id, inputs = recorded
+    answer = _cases(inputs)["faithful"].answer.model_copy(update={"priorities": list(priorities)})
+    services.debrief.provider = ScriptedProvider(lambda **_kw: answer)
+    doc = services.debrief.generate(SID, run_id)
+    return next(s for s in doc["sections"] if s["name"] == "priorities")
+
+
+def test_one_bad_priority_costs_itself_not_what_to_work_on(recorded):
+    """Phillip Island, Dec 24: one brake claim cost the driver the whole section."""
+    good, second = _cases(recorded[2])["faithful"].answer.priorities[:2]
+    bad = good.model_copy(update={"text": "It cost 7.123 s there."})
+    section = _priorities(recorded, bad, good, second)
+    assert section["status"] == "repaired"
+    assert [i["text"] for i in section["items"]] == [good.text, second.text]
+    assert "7.123" in section["dropped_issues"][0]
+    section = _priorities(recorded, bad)
+    assert section["status"] == "refused" and "items" not in section
+
+
+def test_a_lockup_at_entry_backs_brake_earlier_but_not_brake_later():
+    lockup = {"text": "Lock-up - 7 km/h scrubbed at entry", "distance": 3327.3, "lockup": True}
+    speed = {"text": "Min speed -7 km/h vs reference", "distance": 3327.3}
+
+    def issues(text, *diags):
+        corner = {"label": "T5", "name": "MG Corner", "diags": list(diags)}
+        return check_prose([("priorities[0]", "T5", text)], {"corners": [corner]}).issues
+
+    assert issues("Brake a touch earlier into MG Corner.", speed, lockup) == []
+    assert issues("Brake later into MG Corner.", speed, lockup)
+    assert issues("Brake a touch earlier into MG Corner.", speed)
 
 
 def test_a_failed_call_still_produces_the_deterministic_debrief(recorded):

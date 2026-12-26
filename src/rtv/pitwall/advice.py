@@ -21,23 +21,30 @@ orchestrator uses it four ways:
   new, before it reaches the channel. The prompts ask for this; this makes sure.
 * :meth:`record` notes a call that did go on the channel.
 
+It also remembers, for the whole session and per corner, where the car went off and which
+way each of the coach's cues pointed ("brake earlier"). :meth:`context` shows both to the
+coach (``offs_by_corner``, ``cues_given``) and its policy (:mod:`rtv.pitwall.cues`) holds
+the next cue to them, so new tyres do not make it contradict itself.
+
 A single off is a pattern of its own (issue ``off``): the first at a corner gets a tip,
 three get the ``recurring_issue`` call, and the ones between and after are not called.
 
 Tips are remembered for the stint: new tyres are a new start. A pattern that stops for
 longer than the detector's window and then comes back is untold again.
 
-Deterministic, and it reads only structured fields (theme, finding, corner), never the
-spoken words.
+Deterministic. Who was told what is read from structured fields only (theme, finding,
+corner); the one thing read from the spoken words is a cue's direction.
 """
 
 from __future__ import annotations
 
+import re
 import threading
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from rtv.pitwall.cues import cue_direction
 from rtv.pitwall.framework import RadioMessage
 from rtv.racestate.detectors import DEFAULT_CONFIG, corner_label
 from rtv.racestate.models import EventType, RaceEvent, RaceState
@@ -70,6 +77,8 @@ class _Pattern:
     last_lap: int | None
     #: ``(message, stint)`` of each call made about it.
     calls: list[tuple[RadioMessage, int]] = field(default_factory=list)
+    #: The laps of single offs here, one entry per off (issue :data:`OFF` only).
+    offs: list[int] = field(default_factory=list)
 
     def told(self, stint: int) -> list[RadioMessage]:
         return [
@@ -93,17 +102,22 @@ class AdviceLedger:
     def __init__(self, buckets: int = DEFAULT_CONFIG.corner_buckets) -> None:
         self._buckets = buckets
         self._patterns: list[_Pattern] = []
+        #: ``(message, label, corner)`` of each coach's cue with a direction, oldest first.
+        self._cues: list[tuple[RadioMessage, str | None, str]] = []
         self._lock = threading.Lock()
 
     def reset(self) -> None:
         with self._lock:
             self._patterns.clear()
+            self._cues.clear()
 
     # ---- routing -----------------------------------------------------------
     def stamp(self, event: RaceEvent, state: RaceState, setup: Mapping[str, Any]) -> RaceEvent:
         """``event`` with what the ledger knows about its pattern (a copy)."""
         with self._lock:
             pattern = self._note(event)
+            if pattern is not None and pattern.issue == OFF and event.lap is not None:
+                pattern.offs.append(event.lap)
             told = pattern.told(state.player.stint) if pattern is not None else []
             if pattern is not None and pattern.issue == OFF:
                 # Once the repeated offs here have been called, a further one is not news.
@@ -188,19 +202,46 @@ class AdviceLedger:
                 elif p is not own and p.issue != OFF:
                     row = {"corner": corner, "issue": p.issue, "laps": p.payload.get("laps")}
                     untold.append({k: v for k, v in row.items() if v})
-        extra = {k: v for k, v in (("already_told", told), ("not_told_yet", untold)) if v}
+            offs, cues = self._history() if agent == "coach" else ([], [])
+        rows = {
+            "already_told": told,
+            "not_told_yet": untold,
+            "offs_by_corner": offs,
+            "cues_given": cues,
+        }
+        extra = {k: v for k, v in rows.items() if v}
         if not extra:
             return event
         return event.model_copy(update={"payload": {**event.payload, **extra}})
+
+    def _history(self) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        """Where the car went off and which way each aired cue pointed, by corner."""
+        offs = []
+        for p in self._patterns:
+            corner = p.place.get("name") or _label(p.place)
+            if p.offs and corner:
+                offs.append({"corner": corner, "label": _label(p.place), "laps": list(p.offs)})
+        cues = []
+        for m, label, corner in self._cues:
+            way = cue_direction(m.spoken_text, (m.data or {}).get("cue"))
+            if way is None or m.expired or m.superseded:
+                continue
+            row = {"corner": corner, "label": label, "lap": m.event_ref.lap}
+            cues.append({**row, "cue": way[1], "way": way[0]})
+        return offs, cues
 
     # ---- the channel ---------------------------------------------------------
     def withhold(self, message: RadioMessage, event: RaceEvent, state: RaceState) -> str | None:
         """Why ``message`` must not air, or ``None``."""
         if message.agent not in ADVISERS or message.refused:
             return None
+        data = message.data or {}
+        if event.event_type is EventType.PIT_ENTRY:
+            # A clean bill of health is not worth talking over the stop for.
+            quiet = data.get("finding") == "none" and not data.get("setup_note")
+            return NOTHING_NEW if quiet else None
         if event.event_type not in _WITHHOLDABLE:
             return None
-        data = message.data or {}
         if "none" in (data.get("theme"), data.get("finding")):
             return NOTHING_NEW
         recurring = event.event_type is EventType.RECURRING_ISSUE
@@ -228,6 +269,23 @@ class AdviceLedger:
         with self._lock:
             for pattern in self._about(message, event):
                 pattern.calls.append((message, state.player.stint))
+            if message.agent == "coach":
+                self._note_cue(message, event)
+
+    def _note_cue(self, message: RadioMessage, event: RaceEvent) -> None:
+        data = message.data or {}
+        if cue_direction(message.spoken_text, data.get("cue")) is None:
+            return
+        from rtv.coaching.agent.validation import split_corner  # pulls in the store
+
+        label, name = split_corner(data.get("corner") or None)
+        if label is not None and not re.fullmatch(r"T\d+", label):
+            label, name = None, label  # a name on its own
+        if label is None and name is None:
+            place = event.payload.get("place") or {}
+            label, name = _label(place), place.get("name")
+        if label is not None or name is not None:
+            self._cues.append((message, label, name or str(label)))
 
     def _pattern_of(self, event: RaceEvent) -> _Pattern | None:
         key = self._key(event)

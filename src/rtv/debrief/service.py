@@ -479,6 +479,15 @@ class DebriefService:
             out["priorities"] = _section(
                 "priorities", status, _content(answer, "priorities"), first_issues=first_issues
             )
+        elif sound := self._sound_priorities(verdicts, kept_obj, facts, inputs, corners):
+            # One claim that does not hold up costs that priority, not the whole list.
+            out["priorities"] = _section(
+                "priorities",
+                "repaired",
+                [p.model_dump() for p in sound],
+                first_issues=verdicts[0][1].issues,
+                dropped_issues=rep.issues,
+            )
         else:
             out["priorities"] = _section(
                 "priorities",
@@ -488,6 +497,25 @@ class DebriefService:
                 issues=rep.issues,
             )
         return [out[name] for name in SECTIONS]
+
+    @staticmethod
+    def _sound_priorities(
+        verdicts: list[tuple[DebriefAnswer, SectionReport]],
+        kept: dict[str, Any],
+        facts: Any,
+        inputs: dict[str, Any],
+        corners: dict[str, Any],
+    ) -> list[Any]:
+        """The priorities that pass on their own, from the latest answer that has any."""
+        for answer, _rep in reversed(verdicts):
+            sound = [
+                p
+                for p in answer.priorities
+                if check_priorities([p], kept, facts=facts, inputs=inputs, corners=corners).ok
+            ]
+            if sound:
+                return sound
+        return []
 
     # ---- the session-end hook --------------------------------------------
     def on_session_end(self, ended: Any) -> None:

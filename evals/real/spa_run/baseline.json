@@ -727,9 +727,9 @@
      "contradictions": [],
      "ok": false,
      "over_word_limit": true,
-     "policy": null,
+     "policy": "it says 'coming off', but the car is only entering the pit lane: the tyres are still on it and nothing says they will be changed",
      "repaired": false,
-     "same_as_recorded": true,
+     "same_as_recorded": false,
      "unsupported": []
     },
     {
@@ -912,7 +912,7 @@
   "corner_issues": 3,
   "final_answers_failing_checks": 4,
   "mean_check_score": 0.97,
-  "validator_changed_vs_recorded": 4,
+  "validator_changed_vs_recorded": 5,
   "validator_failures": 6,
   "validity_rules_changed": 0,
   "validity_verdicts_changed": 0

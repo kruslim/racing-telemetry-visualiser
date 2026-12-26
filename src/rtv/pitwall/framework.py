@@ -390,7 +390,7 @@ class AgentSpec:
     #: The validator proves the numbers are real; a policy proves the call is
     #: one the deterministic data allows (the strategist's stop plan, say). A
     #: violation gets one repair turn, then the message is withheld, not aired.
-    policy: Callable[[AgentOutput, RaceState, RaceEvent], str | None] | None = None
+    policy: Callable[..., str | None] | None = None
     #: Tools the runtime calls before the first model turn, as ``(name, args)``;
     #: ``args`` may be a callable of ``(state, event)``. Their results go into the
     #: first message and the fact set. On the Spa replay every run made the same
@@ -714,7 +714,7 @@ class AgentRuntime:
             return None
 
         report = self._validate(output, facts)
-        violation = self._check_policy(output, state, event, injected)
+        violation = self._check_policy(output, state, event, injected, facts)
         self._trace_validate(report, repaired=False, policy=violation, output=output)
         if violation is None and (report.unsupported or report.contradictions):
             trimmed = self._drop_untraceable_detail(output, facts)
@@ -728,7 +728,7 @@ class AgentRuntime:
             if repaired is not None:
                 output = repaired
                 report = self._validate(output, facts)
-                violation = self._check_policy(output, state, event, injected)
+                violation = self._check_policy(output, state, event, injected, facts)
                 self._trace_validate(report, repaired=True, policy=violation, output=output)
 
         return self._to_message(event, output, report, tools_used, violation)
@@ -785,13 +785,18 @@ class AgentRuntime:
         state: RaceState,
         event: RaceEvent,
         injected: Sequence[Mapping[str, Any]] = (),
+        facts: FactSet | None = None,
     ) -> str | None:
-        if self.spec.policy is None:
+        policy = self.spec.policy
+        if policy is None:
             return None
+        extra: dict[str, Any] = {}
+        if injected and _takes(policy, "injected"):
+            extra["injected"] = injected
+        if facts is not None and _takes(policy, "facts"):
+            extra["facts"] = facts
         try:
-            if injected and _takes_injected(self.spec.policy):
-                return self.spec.policy(output, state, event, injected=injected)
-            return self.spec.policy(output, state, event)
+            return policy(output, state, event, **extra)
         except Exception:
             log.exception("Policy check failed for %s", self.spec.name)
             return None
@@ -1416,10 +1421,11 @@ GROUNDING (absolute):
   grounding rule. Every extra word delays the call."""
 
 
-def _takes_injected(policy: Callable[..., Any]) -> bool:
-    """A policy that reads the director's overlay declares an ``injected`` keyword."""
+def _takes(policy: Callable[..., Any], keyword: str) -> bool:
+    """A policy that reads the director's overlay declares an ``injected`` keyword; one
+    that reads what the run was shown declares ``facts``."""
     try:
-        return "injected" in inspect.signature(policy).parameters
+        return keyword in inspect.signature(policy).parameters
     except (TypeError, ValueError):  # pragma: no cover - builtins, C callables
         return False
 

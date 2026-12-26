@@ -240,7 +240,8 @@ def debrief_cases(inputs: dict[str, Any]) -> list[DebriefCase]:
                     good.recurring[0].model_copy(update={"text": "It cost 7.123 s there."})
                 ]
             ),
-            expect={"recurring": "refused", "priorities": "refused"},
+            # Only the priority resting on it goes; the one on time_lost still stands.
+            expect={"recurring": "refused", "priorities": "repaired"},
         )
     )
     return cases
