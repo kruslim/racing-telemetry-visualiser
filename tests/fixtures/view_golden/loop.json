@@ -4317,8 +4317,13 @@
       "title": "6. What you did",
       "lines": [
        {
-        "text": "The next lap will show whether it helped.",
-        "tone": "quiet",
+        "text": "Nothing to measure.",
+        "tone": "strong",
+        "marks": []
+       },
+       {
+        "text": "This call did not ask you to change how you drive.",
+        "tone": "text",
         "marks": []
        }
       ]
@@ -6247,12 +6252,12 @@
       "title": "6. What you did",
       "lines": [
        {
-        "text": "Lap 7: ran wide there again.",
+        "text": "Nothing to measure.",
         "tone": "strong",
         "marks": []
        },
        {
-        "text": "It went wrong again on 3 of the 10 laps after that.",
+        "text": "This call did not ask you to change how you drive.",
         "tone": "text",
         "marks": []
        }
@@ -6431,8 +6436,13 @@
       "title": "6. What you did",
       "lines": [
        {
-        "text": "The next lap will show whether it helped.",
-        "tone": "quiet",
+        "text": "Nothing to measure.",
+        "tone": "strong",
+        "marks": []
+       },
+       {
+        "text": "This call did not ask you to change how you drive.",
+        "tone": "text",
         "marks": []
        }
       ]
@@ -7452,7 +7462,7 @@
     "spent_text": "Everything else took 0.5 seconds. This replay ran at double speed, which made the call later than it would be in a live race.",
     "reason": {
      "title": "The coach's full reason",
-     "text": "“Fourth off-track at T4 (laps 5, 6, 7, 11) at 149.8 km/h, with the corner trace showing min speed 8 km/h under the 139.02 km/h reference and a ±15 km/h spread — the entry-speed habit from lap 8 is still there.”",
+     "text": "“Fourth off-track at T4 (laps 5, 6, 7, 11) at 149.8 km/h, with the corner trace showing min speed 8 km/h under the 139.0 km/h reference and a ±15 km/h spread — the entry-speed habit from lap 8 is still there.”",
      "risks": []
     },
     "others": [
@@ -8032,12 +8042,12 @@
       "title": "6. What you did",
       "lines": [
        {
-        "text": "Lap 12: ran wide there again.",
+        "text": "Nothing to measure.",
         "tone": "strong",
         "marks": []
        },
        {
-        "text": "It went wrong again on 1 of the 5 laps after that.",
+        "text": "This call did not ask you to change how you drive.",
         "tone": "text",
         "marks": []
        }
@@ -8211,8 +8221,13 @@
       "title": "6. What you did",
       "lines": [
        {
-        "text": "The next lap will show whether it helped.",
-        "tone": "quiet",
+        "text": "Nothing to measure.",
+        "tone": "strong",
+        "marks": []
+       },
+       {
+        "text": "This call did not ask you to change how you drive.",
+        "tone": "text",
         "marks": []
        }
       ]
@@ -8449,7 +8464,7 @@
     "spent_text": "Everything else took less than a tenth of a second. This replay ran at double speed, which made the call later than it would be in a live race.",
     "reason": {
      "title": "The strategist's full reason",
-     "text": "“Stop plan calls box this lap on lap 12 with 17.408 L; fuel covers only 2.12 more laps against 6.0 to the finish, and lap 12 is the target with 0.5 laps reserve.”",
+     "text": "“Stop plan calls box this lap on lap 12 with 17.4 L; fuel covers only 2.1 more laps against 6.0 to the finish, and lap 12 is the target with 0.5 laps reserve.”",
      "risks": [
       "Rejoin position unknown - no standings gap basis, so traffic on exit is unpriced."
      ]

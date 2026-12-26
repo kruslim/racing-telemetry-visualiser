@@ -698,6 +698,8 @@ async function startReplay(sessionId) {
     notice('There is no recorded race to replay. Import one under After the race.');
     return;
   }
+  // Before asking: the new race's first events can be here before the answer is.
+  resetDerived();
   try {
     const response = await fetch(`${API}/replay/start`, {
       method: 'POST',
@@ -707,14 +709,15 @@ async function startReplay(sessionId) {
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
       notice(`The replay did not start: ${body.detail || response.status}`);
+      restoreHistory();
       return;
     }
-    resetDerived();
     await poll();
     app.startOpen = false;
     notice('');
   } catch (error) {
     notice('The replay did not start: the server cannot be reached.');
+    restoreHistory();
   }
 }
 
@@ -745,6 +748,12 @@ function resetDerived() {
   app.feeds = { activity: [], events: [], radio: [] };
   app.calls = [];
   app.callsDirty = true;
+}
+
+/** The race that was on is still the one on the server. */
+function restoreHistory() {
+  seedHistory();
+  seedActivity();
 }
 
 async function toggleLive() {

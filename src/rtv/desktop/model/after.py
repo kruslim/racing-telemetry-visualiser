@@ -172,7 +172,8 @@ def work_on(data: dict | None, calls: list | None, limit: int = TOP) -> list[dic
         row = rows.get(ident) or {}
         also = []
         if row.get("offs"):
-            also.append(f"ran wide {_often(row['offs'])}")
+            at = f" at {row['off_place']}" if row["off_place"] else ""
+            also.append(f"ran wide {_often(row['offs'])}{at}")
         if row.get("points"):
             also.append(f"took {_plural(row['points'], 'incident point')}")
         if also:

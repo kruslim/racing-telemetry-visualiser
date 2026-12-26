@@ -25,6 +25,7 @@ import re
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 from evals.pitwall_cases import _end_of_scenario_state
 from evals.real.offline import facts_of, payload_of
 
@@ -402,3 +403,22 @@ def test_an_incident_delta_is_an_incidents_figure():
     other = FactSet(typed=True)
     other.add("t", {"delta": 4})  # a delta with no incidents beside it is not one
     assert not validate_output("That was a 4x.", "", other).ok
+
+
+@pytest.mark.parametrize(
+    ("laps", "said", "ok"),
+    [
+        ([1, 2, 4, 5], "you're locking a front there every lap", False),
+        ([2, 3, 4], "you're locking a front there every lap", True),
+        ([1, 2, 4, 5], "you're locking a front there nearly every lap", True),
+        ([1, 2, 4, 5], "you're locking a front there again", True),
+    ],
+)
+def test_every_lap_is_only_said_when_no_lap_was_skipped(laps, said, ok):
+    facts = FactSet()
+    facts.add("event", {"issue": "lockup", "occurrences": len(laps), "laps": laps})
+    report = validate_output(said, "", facts)
+    assert report.ok is ok
+    assert ok or report.contradictions == [
+        "spoken_text says 'every lap', but it happened on laps 1, 2, 4, 5 only"
+    ]

@@ -140,7 +140,8 @@ def test_the_brake_point_is_said_in_metres_when_layer_one_blames_it():
 def test_with_no_single_mistake_it_says_where_the_time_went():
     study = _service().study("s", "T1", WAY_OUT)
     assert study["cause"] == "way_out" and "Most of the time went after it." in study["what"]
-    assert study["next"].startswith("Do it like lap 2: brake about 100 metres before")
+    # What to do is about that side too, not about the speed at the slowest point.
+    assert study["next"].startswith("Do it like lap 2: be at full throttle about ")
 
 
 def test_laps_with_nothing_to_explain_say_so():

@@ -23,6 +23,7 @@ against the best clean lap *so far*. Pure: no Qt, no clock, no network.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from .calls import BLOCK_REASONS, Call, sentence
@@ -60,6 +61,13 @@ CAR_EVENTS = ("tyre_out_of_band", "car_health_warning")
 VOICE_SUBJECT = {"strategist": FUEL, "vehicle_engineer": CAR}
 WHEELS = {"LF": "Front left", "RF": "Front right", "LR": "Rear left", "RR": "Rear right"}
 ISSUES = {"offtrack": "Ran wide", "lockup": "Locked up", "wheelspin": "Spun the wheels"}
+#: Words of a call that say which mistake it is about, when its event does not.
+MISTAKE_WORDS = {
+    "lockup": re.compile(r"\block(?:s|ed|ing|ups?)?\b", re.IGNORECASE),
+    "wheelspin": re.compile(r"\b(?:wheel ?)?spin(?:s|ning)?\b", re.IGNORECASE),
+}
+#: Whose silence is worth explaining: the agent a subject belongs to; corners are the coach's.
+OWNERS = {FUEL: "strategist", CAR: "vehicle_engineer"}
 
 
 # --- small helpers --------------------------------------------------------------------
@@ -89,6 +97,17 @@ def segment_name(segment: dict) -> str:
     if segment.get("kind") == "corner":
         return corner_title(segment)
     return f"Run to {corner_words(segment) if segment.get('label') else 'the line'}"
+
+
+def off_map_name(call: Call) -> str | None:
+    """``Blanchimont``: a named place the corner map has no corner for.
+
+    The radio says that name, but its row is the run it lies on ("Run to Chicane").
+    """
+    place = call.payload.get("place")
+    if isinstance(place, dict) and place.get("off_map") and place.get("name"):
+        return str(place["name"])
+    return None
 
 
 def segment_at(data: dict, pct: Any) -> str | None:
@@ -156,14 +175,34 @@ def _event_subject(data: dict, call: Call, last_off: str | None) -> str | None:
     return None
 
 
+def mistake(call: Call) -> str | None:
+    """The driving mistake an event is: ``offtrack``, ``lockup``, ``wheelspin`` or ``None``."""
+    kind = call.event_type
+    if kind == "recurring_issue":
+        kind = call.payload.get("issue")
+    elif kind == "track_limits":
+        kind = "offtrack"
+    return kind if kind in ISSUES else None
+
+
+def _mistakes(call: Call, text: str) -> list[str]:
+    """The mistakes a radio call is about: its event's, and the ones its words name."""
+    own = mistake(call)
+    return [
+        k for k in ISSUES if k == own or (k in MISTAKE_WORDS and MISTAKE_WORDS[k].search(text))
+    ]
+
+
 def topics(data: dict, calls: list[Call] | None) -> list[dict]:
     """Every call with the subject of its event and of each thing said about it.
 
-    ``[{call, subject, lap, said: [{subject, lap, aired, agent, text, status, late_by_s}]}]``,
-    oldest first. An event with a place belongs to that part of the track. Otherwise the
-    strategist talks about fuel, the engineer about the car, and anyone else about the first
-    corner they name; the spotter's calls (flags, traffic, the incident count) are on no row.
-    ``said`` keeps only what went on air; its ``lap`` is the lap it was heard on.
+    ``[{call, subject, lap, said: [{message_id, subject, lap, aired, agent, text, status,
+    late_by_s, advice, mistakes}]}]``, oldest first. ``advice`` is false for a fixed read-out
+    ("Incident, 1 of 17"), which asks for nothing; ``mistakes`` are the ones it is about. An
+    event with a place belongs to that part of the track. Otherwise the strategist talks
+    about fuel, the engineer about the car, and anyone else about the first corner they
+    name; the spotter's calls (flags, traffic, the incident count) are on no row. ``said``
+    keeps only what went on air; its ``lap`` is the lap it was heard on.
     """
     out = []
     last_off = None
@@ -180,6 +219,7 @@ def topics(data: dict, calls: list[Call] | None) -> list[dict]:
             heard = lap_at(data, r["air_time"])
             said.append(
                 {
+                    "message_id": r["message_id"],
                     "subject": about,
                     "lap": call.lap if heard is None else heard,
                     "aired": r["air_time"],
@@ -187,6 +227,8 @@ def topics(data: dict, calls: list[Call] | None) -> list[dict]:
                     "text": r["text"],
                     "status": r["status"],
                     "late_by_s": r["late_by_s"],
+                    "advice": not r["instant"],
+                    "mistakes": _mistakes(call, r["text"]),
                 }
             )
         out.append({"call": call, "subject": subject, "lap": call.lap, "said": said})
@@ -318,6 +360,38 @@ def _count(topic_list: list[dict], subject: str, lap: int | None, event: str) ->
     return out
 
 
+def repeats(
+    data: dict, topic_list: list[dict], subject: str, kinds: list[str]
+) -> dict[int, list[str]]:
+    """The laps a mistake of these kinds was made on one part of the track: ``{lap: [kind]}``.
+
+    Every single lock-up and wheelspin counts, also the ones that cost no time.
+    """
+    out: dict[int, list[str]] = {}
+    for t in topic_list:
+        call = t["call"]
+        kind = call.event_type
+        if kind not in kinds or not t["lap"] or segment_at(data, _event_pct(call)) != subject:
+            continue
+        found = out.setdefault(t["lap"], [])
+        if kind not in found:
+            found.append(kind)
+    return out
+
+
+def _off_place(topic_list: list[dict], subject: str, lap: int | None) -> str | None:
+    """Where every off of a run was, when that place has a name of its own."""
+    names = {
+        off_map_name(t["call"])
+        for t in topic_list
+        if t["subject"] == subject
+        and t["call"].event_type == "offtrack"
+        and t["lap"]
+        and (lap is None or t["lap"] <= lap)
+    }
+    return names.pop() if len(names) == 1 else None
+
+
 def _told_text(told: int, nothing: str) -> str:
     return f"told {_times(told)}" if told else nothing
 
@@ -424,6 +498,8 @@ def build(data: dict | None, calls: list[Call] | None = None, lap: int | None = 
             "name": name,
             "cost": None,
             "offs": 0,
+            #: "Blanchimont": the named place of those offs, when it is not the row's own.
+            "off_place": None,
             "points": 0,
             "told": sum(told.values()),
             "head": "",
@@ -449,7 +525,9 @@ def build(data: dict | None, calls: list[Call] | None = None, lap: int | None = 
         r = row(s["id"], s["kind"], segment_name(s), _told(topic_list, s["id"], lap))
         r["cost"] = sum(lost.values())
         r["offs"] = sum(offs.values())
+        r["off_place"] = _off_place(topic_list, s["id"], lap)
         r["points"] = sum(hits.values())
+        slow = sum(v for v in lost.values() if v >= LOSS_S)
         for c in r["cells"]:
             v = lost.get(c["lap"])
             if v is not None and v >= LOSS_S:
@@ -461,11 +539,14 @@ def build(data: dict | None, calls: list[Call] | None = None, lap: int | None = 
                 c["tone"] = "off"
         if best is None:
             r["head"] = "Not timed yet"
-        else:
-            r["head"] = f"{num(r['cost'], 1)} s lost" if r["cost"] >= COST_S else "No time lost"
+        elif r["cost"] >= COST_S:
+            r["head"] = f"{num(r['cost'], 1)} s lost"
+        else:  # quicker than the best lap there on some of the others
+            r["head"] = f"{num(slow, 1)} s lost, won back" if slow else "No time lost"
         parts = []
         if r["offs"]:
-            parts.append(_plural(r["offs"], "off"))
+            at = f" at {r['off_place']}" if r["off_place"] else ""
+            parts.append(f"{_plural(r['offs'], 'off')}{at}")
         if r["points"]:
             parts.append(_plural(r["points"], "point"))
         parts.append(_told_text(r["told"], "never told"))
@@ -594,6 +675,10 @@ def held_back(topic: dict, topic_list: list[dict]) -> str:
     call = topic["call"]
     if call.status == "working":
         return "The pit wall is working on it"
+    told = next((a for a in call.agents if a["reason"] == "already_told"), None)
+    if told:
+        return f"The {voice(told['agent']).lower()} had already told you about this"
+    owner = OWNERS.get(topic["subject"] or "", "coach")
     for a in call.agents:
         who = voice(a["agent"]).lower()
         if a["status"] == "skipped" and a["reason"] == "cooldown":
@@ -608,8 +693,11 @@ def held_back(topic: dict, topic_list: list[dict]) -> str:
                 return f"Held back. The {who} was busy with another call"
             ago = int(call.session_time - spoke + 0.5)
             return f"Held back. The {who} had spoken {_plural(ago, 'second')} earlier"
-        if a["status"] == "skipped":
-            return f"The {who} is turned off"
+        if a["status"] == "skipped" and a["agent"] == owner:
+            if a["reason"] == "disabled":
+                return f"The {who} is turned off"
+            if a["reason"] == "roster":
+                return f"The {who} is not on for this session"
         if a["status"] == "dropped":
             return f"Held back. The {who} answered something newer instead"
     if call.blocked:
@@ -646,7 +734,8 @@ def rounds(
 
     def entry(n: int) -> dict:
         if n not in by_lap:
-            by_lap[n] = {"offs": 0, "points": 0, "saw": [], "said": [], "silent": [], "call": None}
+            by_lap[n] = {"offs": 0, "at": set(), "points": 0, "saw": [], "said": [], "silent": [],
+                         "call": None}
         return by_lap[n]
 
     for t in topic_list:
@@ -664,6 +753,7 @@ def rounds(
         e = entry(n)
         if call.event_type == "offtrack":
             e["offs"] += 1
+            e["at"].add(off_map_name(call))
         elif call.event_type == "incident":
             size = call.payload.get("delta")
             e["points"] += int(size) if is_num(size) else 1
@@ -686,7 +776,9 @@ def rounds(
         e = by_lap[n]
         saw = []
         if e["offs"]:
-            saw.append("ran wide" if e["offs"] == 1 else f"ran wide {_times(e['offs'])}")
+            wide = "ran wide" if e["offs"] == 1 else f"ran wide {_times(e['offs'])}"
+            at = next(iter(e["at"])) if len(e["at"]) == 1 else None
+            saw.append(f"{wide} at {at}" if at else wide)
         if e.get("lost") is not None:
             saw.append(f"lost {num(e['lost'], 1)} s")
         if e["points"]:
@@ -775,46 +867,66 @@ def _fuel_verdict(data: dict, row: dict) -> dict | None:
                     "good")
 
 
-def _corner_verdict(data: dict, row: dict, lost: dict[int, float]) -> dict | None:
-    """One part of the track, by these rules in order.
+def _corner_verdict(
+    data: dict, row: dict, lost: dict[int, float], topic_list: list[dict]
+) -> dict | None:
+    """One part of the track, by these rules in order. Only advice is judged: a fixed
+    read-out ("Incident, 1 of 17") asked for nothing, so it cannot have worked.
 
-    * Missed: ``BIG_COST_S`` or more was lost before anyone spoke.
+    * Missed: ``BIG_COST_S`` or more was lost before anyone gave advice.
     * Too much talk: told ``TALK_CALLS`` times or more about something that cost less.
-    * Too early to tell: fewer than ``JUDGE_LAPS`` compared laps since the last call.
-    * Worked: no loss and no off since the last call. No change: anything else.
+    * Too early to tell: fewer than ``JUDGE_LAPS`` compared laps since the last advice.
+    * Worked: since the last advice no loss, no off and none of the mistakes the advice was
+      about, whether or not they cost time. No change: anything else.
     """
-    told_laps = [c["lap"] for c in row["cells"] if c["told"]]
+    columns = {c["lap"] for c in row["cells"]}
+    advice = [
+        s
+        for t in topic_list
+        for s in t["said"]
+        if s["subject"] == row["id"] and s["advice"] and s["lap"] in columns
+    ]
+    told_laps = sorted(s["lap"] for s in advice)
     if not told_laps:
         if row["cost"] < BIG_COST_S:
             return None
-        return _verdict(row, f"Cost {num(row['cost'], 1)} s and nobody said a word", "Missed",
-                        "bad")
+        quiet = "gave advice" if row["told"] else "said a word"
+        return _verdict(row, f"Cost {num(row['cost'], 1)} s and nobody {quiet}", "Missed", "bad")
     first, last = told_laps[0], told_laps[-1]
     before = sum(v for n, v in lost.items() if n < first and v > 0)
     if before >= BIG_COST_S:
         return _verdict(
-            row, f"{num(before, 1)} s was gone before the first call, on lap {first}", "Missed",
+            row, f"{num(before, 1)} s was gone before the first advice, on lap {first}", "Missed",
             "bad",
         )
-    trouble = [c["lap"] for c in row["cells"] if c["tone"]]
+    kinds = [k for k in ISSUES if any(k in s["mistakes"] for s in advice)]
+    made = repeats(data, topic_list, row["id"], kinds)
+    trouble = [c["lap"] for c in row["cells"] if c["tone"] or c["lap"] in made]
     if row["told"] >= TALK_CALLS and row["cost"] < BIG_COST_S:
         again = len([n for n in trouble if n > first])
         dear = row["cost"] >= COST_S
-        cost = f"It cost {num(row['cost'], 1)} s" if dear else "It cost no time"
+        cost = f"It cost {num(row['cost'], 1)} s" if dear else "It cost no time in all"
         points = _plural(row["points"], "incident point")
         also = f"{' and' if dear else ', only'} {points}" if row["points"] else ""
         did = f"Went wrong on {_plural(again, 'more lap')}" if again else "Did not happen again"
         return _verdict(row, f"{did}. {cost}{also}", "Too much talk", "bad")
     after = [n for n in lost if n > last]
     if len(after) < JUDGE_LAPS:
-        return _verdict(row, "Not enough laps after the last call", "Too early to tell", "muted")
-    again = len([n for n in trouble if n > last])
+        return _verdict(row, "Not enough laps after the last advice", "Too early to tell", "muted")
+    again = [n for n in trouble if n > last]
     if not again:
+        # Another mistake there does not undo the advice, but it is not "no problem" either.
+        rest = repeats(data, topic_list, row["id"], [k for k in ISSUES if k not in kinds])
+        fine = "No problem"
+        if any(n > last and n in columns for n in rest):
+            fine = "It did not happen again" if kinds else "No time lost"
         return _verdict(
-            row, f"No problem on the {_plural(len(after), 'lap')} after the last call", "Worked",
+            row, f"{fine} on the {_plural(len(after), 'lap')} after the last advice", "Worked",
             "good",
         )
-    return _verdict(row, f"Went wrong again on {_plural(again, 'lap')} after the last call",
+    same = next((k for k in kinds if all(k in made.get(n, ()) for n in again)), None)
+    what = ISSUES[same] if same else "Went wrong"
+    return _verdict(row, f"{what} again on {_plural(len(again), 'lap')} after the last advice",
                     "No change", "bad")
 
 
@@ -829,6 +941,7 @@ def verdicts(data: dict | None, calls: list[Call] | None) -> list[dict]:
     if best_lap(data) is None:
         return []
     losses = _losses(data, None)
+    topic_list = topics(data, calls)
     out = []
     for row in build(data, calls)["rows"]:
         if row["kind"] == FUEL:
@@ -836,7 +949,7 @@ def verdicts(data: dict | None, calls: list[Call] | None) -> list[dict]:
         elif row["kind"] == CAR:
             found = None  # nothing measured says whether tyre advice changed anything
         else:
-            found = _corner_verdict(data, row, losses[row["id"]])
+            found = _corner_verdict(data, row, losses[row["id"]], topic_list)
         if found:
             out.append(found)
     return out

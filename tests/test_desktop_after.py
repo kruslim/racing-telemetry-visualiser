@@ -382,3 +382,139 @@ def test_back_returns_to_the_screen_the_corner_was_opened_from(qapp):
     finally:
         hub.stop()
         window.close()
+
+
+# --- after the race: what counts as "worked" ------------------------------------------
+
+#: Two corners and a run; five clean laps, lap 1 the best. Made up, for tests only.
+_TOY = {
+    "segments": [
+        {"id": "T1", "kind": "corner", "label": "T1", "name": "Hairpin", "from": 0.0, "to": 0.5},
+        {"id": "to-T2", "kind": "run", "label": "T2", "name": "Chicane", "from": 0.5, "to": 0.9},
+        {"id": "T2", "kind": "corner", "label": "T2", "name": "Chicane", "from": 0.9, "to": 1.0},
+    ],
+    "laps": [
+        {"lap": n, "kind": "clean", "time_s": 90.0 + 0.1 * (n > 1), "start_s": 90.0 * n,
+         "split": [50.0, 30.0 + 0.1 * (n > 1), 10.0]}
+        for n in range(1, 7)
+    ],
+    "race": [],
+}
+
+
+def _records(*events):
+    """Journal records for ``(lap, event_type, pct, payload, agent, text, instant)``."""
+    out = []
+    for i, (lap, kind, pct, payload, agent, text, instant) in enumerate(events):
+        t, mid = 90.0 * lap + 100 * pct * 0.8, f"m{i}"
+        key = f"{kind}:{i}"
+        body = {"lap_dist_pct": pct, **payload}
+        base = {"session_time": t, "event_key": key, "agent": agent}
+        out.append({**base, "kind": "race_event",
+                    "data": {"event_type": kind, "key": key, "lap": lap, "payload": body}})
+        if text is None:
+            continue
+        if instant:
+            out.append({**base, "kind": "template_call",
+                        "data": {"message_id": mid, "spoken_text": text}})
+        out.append({**base, "kind": "radio", "data": {"message_id": mid, "spoken_text": text}})
+        out.append({**base, "kind": "radio_aired", "data": {"message_id": mid}})
+    return [{**r, "seq": n} for n, r in enumerate(out, 1)]
+
+
+def _lockup(lap, pct=0.3):
+    return (lap, "lockup", pct, {}, None, None, False)
+
+
+_TIP = (2, "recurring_issue", 0.3, {"issue": "lockup"}, "coach", "Brake earlier there.", False)
+
+
+def _verdicts(*events):
+    from rtv.desktop.model import calls as cm
+    from rtv.desktop.model import sheet as sm
+
+    return {v["id"]: v for v in sm.verdicts(_TOY, cm.build(_records(*events)))}
+
+
+def test_a_lockup_tip_has_not_worked_while_the_lockups_go_on():
+    found = _verdicts(_TIP, _lockup(3), _lockup(5))["T1"]
+    assert (found["verdict"], found["tone"]) == ("No change", "bad")
+    assert found["what"] == "Locked up again on 2 laps after the last advice"
+
+
+def test_it_worked_when_that_mistake_stopped():
+    assert _verdicts(_lockup(1), _TIP, _lockup(3, pct=0.95))["T1"]["verdict"] == "Worked"
+    spin = (4, "wheelspin", 0.4, {}, None, None, False)
+    found = _verdicts(_TIP, spin)["T1"]  # another mistake there: worked, but not "no problem"
+    assert found["verdict"] == "Worked"
+    assert found["what"] == "It did not happen again on the 4 laps after the last advice"
+
+
+def test_a_read_out_gives_no_advice_so_it_cannot_have_worked():
+    readout = (2, "incident", 0.3, {"delta": 1}, "race_control", "Incident, 1 of 17.", True)
+    assert "T1" not in _verdicts(readout)
+    # And one after the advice does not move the lap it is judged from.
+    late = (5, "incident", 0.3, {"delta": 1}, "race_control", "Incident, 2 of 17.", True)
+    assert "again on 1 lap" in _verdicts(_TIP, _lockup(3), late)["T1"]["what"]
+
+
+def test_time_won_back_on_other_laps_is_not_no_time_lost():
+    from rtv.desktop.model import sheet as sm
+
+    data = json.loads(json.dumps(_TOY))
+    for n, first in ((3, 50.5), (4, 49.6)):
+        data["laps"][n - 1]["split"][0] = first
+    head = {r["id"]: r["head"] for r in sm.build(data, [])["rows"]}
+    assert head["T1"] == "0.5 s lost, won back"
+
+
+def test_an_off_has_the_name_the_radio_uses():
+    from rtv.desktop.model import calls as cm
+    from rtv.desktop.model import sheet as sm
+
+    place = {"label": "Blanchimont", "name": "Blanchimont", "lap_dist_pct": 0.8, "off_map": True}
+    made = cm.build(_records((2, "offtrack", 0.8, {"place": place}, None, None, False)))
+    row = next(r for r in sm.build(_TOY, made)["rows"] if r["id"] == "to-T2")
+    assert row["name"] == "Run to Chicane" and row["sub"].startswith("1 off at Blanchimont")
+    assert sm.rounds(_TOY, made, "to-T2")[0]["saw"] == "Ran wide at Blanchimont"
+
+
+@pytest.mark.parametrize(
+    ("skipped", "words"),
+    [
+        ({"coach": "already_told"}, "The coach had already told you about this"),
+        ({"coach": "disabled"}, "The coach is turned off"),
+        ({"coach": "roster"}, "The coach is not on for this session"),
+        ({"spotter": "disabled", "coach": "already_told"},
+         "The coach had already told you about this"),
+        ({"spotter": "disabled"}, "No engineer was asked"),  # not the spotter's subject
+    ],
+)
+def test_why_nobody_spoke(skipped, words):
+    from rtv.desktop.model import calls as cm
+    from rtv.desktop.model import sheet as sm
+
+    records = _records((2, "offtrack", 0.3, {}, None, None, False))
+    records.append({"kind": "dispatch", "seq": 9, "session_time": 210.0, "agent": None,
+                    "event_key": "offtrack:0", "data": {"accepted": [], "skipped": skipped}})
+    assert sm.rounds(_TOY, cm.build(records), "T1")[0]["silent"] == words
+
+
+def test_how_a_call_was_made_says_the_same():
+    from rtv.desktop.model import calls as cm
+    from rtv.desktop.model import loop as lm
+
+    def did(*events, of=0):
+        made = cm.build(_records(*events))
+        return [x["text"] for x in lm.build(_TOY, made, made[of])["steps"][5]["lines"]]
+
+    assert did(_TIP, _lockup(3), _lockup(5)) == [
+        "Lap 3: locked up there again.", "It went wrong again on 1 of the 3 laps after that.",
+    ]
+    spin = (3, "wheelspin", 0.4, {}, None, None, False)
+    assert did(_TIP, spin)[0] == "Lap 3: it did not happen again, but you spun the wheels there."
+    # A tip from a review of the stint names its corner and its mistake in the words only.
+    review = (2, "stint_lap_milestone", 0.0, {}, "coach", "Hairpin: you're locking up.", False)
+    assert did(review, _lockup(3))[0] == "Lap 3: locked up there again."
+    readout = (2, "incident", 0.3, {}, "race_control", "Incident, 1 of 17.", True)
+    assert did(readout)[0] == "Nothing to measure."

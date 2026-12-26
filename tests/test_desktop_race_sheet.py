@@ -323,3 +323,19 @@ def test_the_window_takes_screens_and_opens_calls_and_corners_on_them(hub, day):
         assert window.night_button.text() == "Day"
     finally:
         window.close()
+
+
+def test_a_new_replay_forgets_the_race_before_it(hub):
+    off = {"event_type": "offtrack", "key": "offtrack", "lap": 2, "session_time": 200.0,
+           "payload": {}}
+    posted = []
+    hub.api.post = lambda path, body=None, ok=None, err=None: posted.append((path, ok, err))
+    hub._on_pitwall({"type": "event", "event": off})
+    hub.start_replay("s1", 2.0)
+    assert hub.calls() == [] and hub.events == []
+    hub._on_pitwall({"type": "event", "event": off})  # faster than the server's answer
+    posted[0][1]({"running": True})
+    assert len(hub.calls()) == 1 and len(hub.events) == 1
+    hub.start_replay("s1", 2.0)
+    posted[1][2](409, "A replay is already running")  # refused: the race on air is read again
+    assert "/racestate/events" in [a[0] for a in hub.api.asked]

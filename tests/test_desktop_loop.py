@@ -151,3 +151,12 @@ def test_an_agents_own_reason_loses_its_payload_keys():
     assert lm.plain(text) == (
         f"Stop later with fuel to add 13.1; {cm.tool_label('get_fuel_projection')} agrees at Campus"
     )
+
+
+def test_an_agents_own_reason_has_no_raw_figures():
+    text = ("Four lockups in five laps (mean slip 0.1742, worst 0.2133), 0.3057 s lost, 0.046 s of "
+            "it there; margin -15.447 L (-3.886 laps) at 0.981 L/lap, lap 1:32.617, 2.4 kPa.")
+    assert lm.plain(text) == (
+        "Four lockups in five laps (mean slip 17%, worst 21%), 0.3 s lost, 0.05 s of "
+        "it there; margin -15.4 L (-3.9 laps) at 0.98 L/lap, lap 1:32.617, 2.4 kPa."
+    )
